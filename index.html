@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="application-version" content="EDIT STUDIO v5.1; Plan Doctor; Local AI pilot; direct PDF">
+<meta name="application-version" content="EDIT STUDIO v5.1; Plan Doctor; Local AI pilot; direct PDF; local autosave">
 <title>EDIT STUDIO v5.1 · PLAN DOCTOR</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/native-preview.css">
@@ -70,7 +70,7 @@
 <button class="btn primary full" id="exportBtn" disabled>▶ GENERUJ GOTOWY EDIT</button><button class="btn ghost full" id="cancelExportBtn" disabled>Przerwij renderowanie</button><div class="status" id="exportStatus">Dodaj materiały i wczytaj poprawny plan.</div><div class="progress"><i id="progressFill"></i></div><div class="downloadbox" id="downloadBox"><a id="downloadLink" href="#" download="edit-studio-v3.mp4">↓ Pobierz gotowy film</a><small id="downloadInfo"></small></div>
 <div class="notice">Profil jakości dobiera bitrate do rozdzielczości i FPS: 720p/30 ≈ 9 Mb/s, 720p/60 ≈ 13 Mb/s, 1080p/30 ≈ 16 Mb/s, 1080p/60 ≈ 22 Mb/s. Dźwięk AAC MP4: 256 kb/s. MP4 (H.264 + AAC) będzie wybrany, jeśli przeglądarka obsługuje odpowiednie enkodery. W przeciwnym razie silnik spróbuje WebM (VP8/Opus). Jeśli oba formaty są niedostępne, pokaże konkretny błąd zamiast tworzyć pusty plik.</div>
 </section>
-<section class="card"><div class="cardhead"><div><div class="eyebrow">06 / zapis</div><h2>Projekt</h2></div></div><div class="field"><label for="projectName">Nazwa projektu</label><input id="projectName" value="TikTok Edit 01" maxlength="60"></div><div class="actions"><button class="btn" id="saveProjectBtn">Zapisz plan</button><button class="btn ghost" id="downloadProjectBtn">Eksportuj JSON</button></div><div class="footnote">Projekt zapisuje plan w pamięci przeglądarki. Po ponownym otwarciu strony dodaj ponownie film i muzykę.</div></section>
+<section class="card"><div class="cardhead"><div><div class="eyebrow">06 / zapis</div><h2>Projekt</h2></div><span class="tiny">Automatyczny zapis lokalny</span></div><div class="field"><label for="projectName">Nazwa projektu</label><input id="projectName" value="TikTok Edit 01" maxlength="60"></div><div class="actions"><button class="btn" id="saveProjectBtn">Zapisz plan</button><button class="btn ghost" id="downloadProjectBtn">Eksportuj JSON</button></div><div class="message good" id="projectAutosaveStatus" role="status" aria-live="polite">Projekt zapisuje się automatycznie na tym urządzeniu.</div><div class="actions"><button class="btn ghost full" id="resetProjectBtn" type="button">＋ Nowy projekt / reset</button></div><div class="footnote">Automatyczny zapis obejmuje film, audio, prompt, odpowiedź Gemini, plan i ustawienia. Dane pozostają lokalnie w tej przeglądarce. Reset bieżącego projektu nie usuwa ręcznie zapisanych projektów z listy.</div></section>
 </aside>
 </div>
 </section>
@@ -105,5 +105,6 @@
 <script src="js/local-ai.js"></script>
 <script src="js/native-preview.js"></script>
 <script src="js/library.js"></script>
+<script src="js/project-autosave.js"></script>
 </body>
 </html>
