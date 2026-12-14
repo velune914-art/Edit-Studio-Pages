@@ -900,13 +900,23 @@ function bindPromptFreshnessGuards() {
 
 bindPromptFreshnessGuards();
 
+async function esLoadDirectorAlgorithm() {
+  const response = await fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V4_CANDIDATE_PL.txt', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V4 (HTTP ' + response.status + ').');
+  const algorithm = (await response.text()).trim();
+  const required = ['PRIORYTET','1. BRAMKA MATERIAŁÓW','3. MUZYKA: PEŁNY ODSŁUCH','4. FILM: PRZEGLĄD CAŁOŚCI I DOWODY','8. SEKWENCJA I PAIRWISE CUT REVIEW','9. PACING','10. KRYTYKA CAŁEJ SEKWENCJI'];
+  const missing = required.filter(token => !algorithm.includes(token));
+  if (missing.length) throw new Error('Algorytm V4 jest niekompletny: ' + missing.join(', '));
+  return algorithm;
+}
+
 async function createPrompt() {
   if (!videoFile || !audioFile) { setStatus('planMessage', 'Najpierw dodaj film i audio.', 'warn'); return; }
   const signatureAtStart = getPromptInputSignature();
   invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
   const generationToken = promptCreationToken;
   try {
-    const measurements = await getLocalAudioMeasurements();
+    const [measurements, directorAlgorithm] = await Promise.all([getLocalAudioMeasurements(), esLoadDirectorAlgorithm()]);
     if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
       throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania promptu. Kliknij ponownie „Przygotuj prompt”.');
     }
@@ -934,7 +944,10 @@ LOKALNE POMIARY AUDIO (READ-ONLY):
 ${JSON.stringify(measurements, null, 2)}
 Nie zmieniaj, nie poprawiaj i nie dopisuj żadnych wartości audio_measurements. Aplikacja wstawi rzeczywiste lokalne pomiary po imporcie. Używaj ich timestampów wyłącznie do propozycji anchorów w music_analysis/director_decisions.
 
-ZASADY:
+ALGORYTM REŻYSERSKI V4 — WYKONAJ CAŁY PROCES:
+${directorAlgorithm}
+
+KONTRAKT TECHNICZNY CREATE_EDIT V5 (NADRZĘDNY DLA WYKONYWANIA):
 - Dobierz strukturę narracyjną do celu, gatunku i zawartości materiału. Nie wymuszaj stałego schematu faz; użyj tylko etapów, które rzeczywiście pasują do danego filmu.
 - Używaj wyłącznie zwykłych cięć. Klipy muszą stykać się dokładnie na osi czasu: bez overlapów, bez przejść, bez gaps i bez równoczesnych warstw. Pierwszy klip zaczyna się na 0, a timeline_end ostatniego klipu wyznacza output.duration.
 - Wszystkie przedziały są [start,end). source_start/source_end to czas w źródłowym filmie. source_end < source_start = reverse. source_start === source_end = freeze.
@@ -977,7 +990,7 @@ Nie zwracaj przykładowego planu ani fikcyjnych danych. Wstaw faktycznie wybrane
     promptSnapshotManager.capture(getPromptInputSignature(), prompt, buildPdfContext(prompt));
     updatePreparedPromptButtons();
     window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PROMPT_READY'));
-    setStatus('planMessage', 'Prompt Gemini V5 przygotowany: clean cuts, bez efektów i trackingu, z lokalnymi pomiarami audio.', 'good');
+    setStatus('planMessage', 'Prompt Gemini V5 przygotowany: algorytm reżyserski V4, clean cuts i lokalne pomiary audio.', 'good');
   } catch (e) {
     if (generationToken !== promptCreationToken) return;
     invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
