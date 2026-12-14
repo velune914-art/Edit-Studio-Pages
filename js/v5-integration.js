@@ -822,6 +822,14 @@ async function parsePlan() {
   }
 }
 
+// Public hooks used by the local autosave layer when restoring a saved draft.
+window.EDIT_STUDIO_IMPORT_PLAN_TEXT = async function (text) {
+  $('planBox').value = String(text || '');
+  if (!$('planBox').value.trim()) return false;
+  await parsePlan();
+  return window.EDIT_STUDIO_CANONICAL_PLAN_READY === true;
+};
+
 function getPromptInputSignature() {
   const fileKey = file => file ? [
     String(file.name || ''),
@@ -967,6 +975,7 @@ Nie zwracaj przykładowego planu ani fikcyjnych danych. Wstaw faktycznie wybrane
     }
     promptSnapshotManager.capture(getPromptInputSignature(), prompt, buildPdfContext(prompt));
     updatePreparedPromptButtons();
+    window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PROMPT_READY'));
     setStatus('planMessage', 'Prompt Gemini V5 przygotowany: clean cuts, bez efektów i trackingu, z lokalnymi pomiarami audio.', 'good');
   } catch (e) {
     if (generationToken !== promptCreationToken) return;
@@ -1050,6 +1059,19 @@ window.EDIT_STUDIO_GET_FRESH_PROMPT = function () {
 };
 window.EDIT_STUDIO_IS_PROMPT_FRESH = function () {
   return promptSnapshotManager.isFresh(getPromptInputSignature(), $('promptBox')?.value || '');
+};
+window.EDIT_STUDIO_RESTORE_PROMPT_SNAPSHOT = function (value) {
+  const prompt = String(value || '').trim();
+  $('promptBox').value = prompt;
+  if (!prompt || !videoFile || !audioFile) {
+    promptSnapshotManager.invalidate();
+    updatePreparedPromptButtons();
+    return false;
+  }
+  promptSnapshotManager.capture(getPromptInputSignature(), prompt, buildPdfContext(prompt));
+  updatePreparedPromptButtons();
+  window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PROMPT_READY'));
+  return true;
 };
 
 window.EDIT_STUDIO_GET_LOCAL_AI_CONTEXT = function () {
