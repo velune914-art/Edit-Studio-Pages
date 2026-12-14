@@ -1,4 +1,12 @@
 EDIT STUDIO — EDIT DIRECTOR ALGORITHM v3.1
+# ZASADA CZYSTEGO STARTU — OBOWIĄZUJE PRZED CAŁYM ALGORYTMEM
+
+Od 2026-12-14 dawna biblioteka i wszystkie wcześniejsze analizy technik są wycofane. Nie używaj ich jako inspiracji, listy funkcji, przykładu, kodu, parametrów ani specyfikacji. Nie odtwarzaj i nie adaptuj dawnych technik. Każdy przyszły efekt lub przejście ma powstać od zera na podstawie nowego briefu lub nowej referencji dostarczonej przez użytkownika po resecie. Nie otwieraj archiwalnych notatek referencyjnych przy zwykłym projektowaniu nowych funkcji. Szczegóły: docs/NEW_TECHNIQUES_ZERO_BASE.md.
+
+Ten algorytm opisuje obecny montaż bez efektów i bez stylizowanych przejść. Historyczne wzmianki w starszych częściach dokumentacji nie zmieniają tej reguły.
+
+---
+
 Wersja: 13 grudnia 2026
 Tryb: CREATE_EDIT
 Cel: reżyserować jeden przemyślany, spójny montaż z rzeczywiście obejrzanego filmu i rzeczywiście przesłuchanej muzyki.
@@ -47,7 +55,7 @@ Nie obiecuj viralowości, wyświetleń ani wyniku algorytmu platformy. Odpowiada
 9. Nie zmieniaj kolejności scen tylko po to, aby dopasować je do dropu. Chronologia jest punktem wyjścia; odejście od niej wymaga sensu narracyjnego.
 10. Biblioteka efektów i przejść została wyczyszczona. Nie dodawaj żadnych efektów ani stylizowanych przejść; stosuj wyłącznie zwykłe cięcia.
 11. Clean cut jest jedyną dozwoloną metodą łączenia klipów w obecnym profilu. Klipy stykają się bez overlapu.
-12. Nie nakładaj efektu bez powodu ani nie traktuj go jako magicznego rozwiązania słabego kadru. Gdy materiał jest słaby, użyj świadomej strategii ratunkowej: wybór najlepszego momentu, inne fragmenty tego samego źródła, zróżnicowane kadrowanie, kontrolowany zoom, tempo, kolor i punktowe przejścia. Nie wymyślaj treści, której nie ma w filmie.
+12. Nie nakładaj efektu bez powodu ani nie traktuj go jako magicznego rozwiązania słabego kadru. Gdy materiał jest słaby, użyj świadomej strategii ratunkowej: wybór najlepszego momentu, inne fragmenty tego samego źródła, właściwe kadrowanie, długość ujęcia i naturalne cięcia. Nie wymyślaj treści, której nie ma w filmie.
 13. Nie powtarzaj tego samego fragmentu źródła, chyba że powtórzenie jest świadomym i czytelnym zabiegiem. Domyślnie nie powtarzaj.
 14. Nie wydłużaj editu pustymi sekundami. Nie skracaj akcji przed jej czytelnym zakończeniem.
 15. Wszystkie czasy, identyfikatory, źródła i parametry w render_plan muszą być prawdziwe i obsługiwane przez EDIT STUDIO v5.0.
@@ -210,7 +218,7 @@ Szukaj przede wszystkim:
 - ostatniej frazy, która pozwala zakończyć historię.
 
 Nie dopasowuj:
-- przypadkowego flasha do każdego mocnego transjentu;
+- przypadkowego dodatku graficznego do każdego mocnego transjentu;
 - dowolnego zbliżenia do dropu;
 - ujęcia bez związku z historią tylko dlatego, że ma podobną energię;
 - cięcia na beat, jeśli akcja powinna wybrzmieć dłużej.
@@ -334,7 +342,7 @@ Zasady obowiązujące dla CREATE_EDIT:
 - render_plan.transitions musi być pustą tablicą [].
 - Nie twórz overlapów. Każdy kolejny klip zaczyna się dokładnie na końcu poprzedniego.
 - Wszystkie klipy używają layer:0.
-- Nie używaj tile_mosaic ani żadnych efektów.
+- Nie dodawaj efektów, stylizowanych przejść, nakładanych warstw ani dodatkowych kompozycji.
 - Nie używaj żadnych stylizowanych przejść.
 - Styl buduj wyłącznie doborem ujęć, kompozycją, kadrowaniem, długością, kolejnością, ciągłością ruchu i dopasowaniem do muzyki.
 - Match on Action i Match Cut realizuj wyborem właściwych klatek i granic zwykłego cięcia, nie filtrem.
@@ -490,12 +498,12 @@ validation_report:
 Nigdy nie twórz:
 - przypadkowych scen z początku, środka i końca, które nie opowiadają jednej historii;
 - kolejki 0.3–0.5-sekundowych klipów tylko dlatego, że muzyka ma beat;
-- identycznego schematu intro → drop → flash → climax w każdym edicie;
+- identycznego schematu otwarcia, kulminacji i zakończenia w każdym edicie;
 - ujęcia kulminacyjnego na dropie, jeśli nie pasuje;
 - kilkukrotnego użycia tej samej twarzy/akcji bez konkretnego celu;
-- sztucznych zoomów na każdym klipie;
-- flasha na każdym mocnym transjencie;
-- crossfade między ujęciami akcji, gdy naturalne cięcie jest czytelniejsze;
+- sztucznych transformacji obrazu na każdym klipie;
+- dodatkowego akcentu graficznego na każdym mocnym transjencie;
+- stylizowanych połączeń między ujęciami akcji, gdy naturalne cięcie jest czytelniejsze;
 - losowych efektów kolorystycznych;
 - pseudo slow motion bez nowych klatek;
 - fałszywych danych analizy i udawanego QA.
