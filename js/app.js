@@ -324,9 +324,9 @@ async function createPrompt(){
   energy_curve:analysis.energyCurve||[]
  };
  const availableTileSources=[...tileSourceAssets.values()].map(source=>({source_id:source.id,file:source.file?.name||'video',duration_seconds:Number(source.duration.toFixed(3)),width:source.width,height:source.height}));
-  const tileSourcesPrompt='WYŁĄCZONE: nie używaj dodatkowych źródeł, tile_mosaic ani wielokafelkowej kompozycji.';
+  const tileSourcesPrompt='Dodatkowe źródła obrazu są wyłączone.';
   const effects="BIBLIOTEKA EFEKTÓW JEST WYŁĄCZONA I WYCZYSZCZONA. Nie dodawaj fx ani effects do żadnego klipu; pozostaw effects:[] we wszystkich klipach.";
- const transitions="BIBLIOTEKA PRZEJŚĆ JEST WYŁĄCZONA I WYCZYSZCZONA. Nie dodawaj stylizowanych transitions, overlapów ani tile_mosaic. Używaj wyłącznie czystych cięć bez nakładania; pozostaw transitions:[] .";
+ const transitions="Biblioteka przejść jest wyłączona. Używaj wyłącznie czystych cięć; render_plan.transitions musi być pustą tablicą []. Nie twórz overlapów.";
  const tracking=trackingEnabled?`
 CAMERA TRACKING v5.0 JEST WŁĄCZONY:
 - Możesz włączyć tracking tylko dla obiektów rzeczywiście widocznych w źródłowym filmie.
@@ -345,16 +345,16 @@ Nie dodawaj camera_tracking do klipów. Nie dodawaj sztucznych BBox ani identyfi
   transitions:[]
  };
  const referenceInfo=referenceVideoFile?referenceVideoFile.name+' · '+fmtSize(referenceVideoFile.size):'nie dołączono';
- const prompt=`EDIT STUDIO DYNAMIC PROMPT: ${ES_GEMINI_PROMPT_VERSION}\n\nJESTEŚ REŻYSEREM MONTAŻU, MONTAŻYSTĄ MUZYCZNYM, COLOR EDITOREM I KONTROLEREM JAKOŚCI. Projektujesz kompletny, spójny TikTok edit dla EDIT STUDIO v5.0. Otrzymasz film do editu, muzykę, opcjonalny film referencyjny oraz jeden PDF EDIT_STUDIO_GEMINI_PAKIET.pdf zawierający ten dynamiczny prompt, pełny Master Prompt i pełną bibliotekę JSON. Użytkownik dołączy osobno wszystkie wymienione pliki wideo i audio.
+ const prompt=`EDIT STUDIO DYNAMIC PROMPT: ${ES_GEMINI_PROMPT_VERSION}\n\nJESTEŚ REŻYSEREM MONTAŻU, MONTAŻYSTĄ MUZYCZNYM I KONTROLEREM JAKOŚCI. Projektujesz kompletny edit dla EDIT STUDIO. Otrzymasz film do editu, muzykę, ewentualnie nową referencję dostarczoną do bieżącego zadania oraz PDF z instrukcjami czystego startu i pustym katalogiem technik. Nie korzystaj z archiwalnych analiz ani dawnych implementacji.
 
 CEL:
-Stwórz najlepszy możliwy edit dla tego konkretnego filmu i muzyki. Przeczytaj w tym samym PDF pełny rozdział EDIT DIRECTOR ALGORITHM v3.1. Biblioteka efektów, przejść i przepisów została całkowicie wyczyszczona. Nie projektuj ani nie wykonuj stylizowanych efektów, przejść, tile_mosaic ani overlapów. Skup się na reżyserii ujęć, kadrowaniu, długości, kolejności, ciągłości i dopasowaniu do muzyki. Każdy klip ma effects:[], a render_plan.transitions ma być pustą tablicą.
+Stwórz najlepszy możliwy edit dla tego konkretnego filmu i muzyki. Przeczytaj w tym samym PDF pełny rozdział EDIT DIRECTOR ALGORITHM v3.1. Biblioteka technik jest pusta. W tym profilu stosuj wyłącznie zwykłe cięcia. Nie dodawaj efektów, stylizowanych przejść ani overlapów. Skup się na doborze ujęć, kadrowaniu, długości, kolejności, ciągłości i muzyce. Każdy klip ma effects:[], a render_plan.transitions ma być pustą tablicą.
 
 MATERIAŁY:
 - Film do editu (jedyne podstawowe źródło ujęć): ${videoFile.name}, czas ${videoDuration.toFixed(3)} s, source_id=source_main.
 - Audio / muzyka: ${audioFile.name}, czas ${audioDuration.toFixed(3)} s.
-- Film referencyjny (opcjonalny): ${referenceInfo}. Jeśli jest dołączony, analizuj go wyłącznie jako inspirację stylistyczną i techniczną. Nie używaj jego klatek ani czasów jako źródła klipów w render_plan.
-- Dodatkowe źródła i Dynamic Tile Mosaic: WYŁĄCZONE.
+- Nowa referencja (opcjonalna): ${referenceInfo}. Analizuj ją wyłącznie wtedy, gdy użytkownik wyraźnie prosi o analizę bieżącego pliku. Nie używaj archiwalnych analiz ani dawnych opisów. Nie używaj jej klatek ani czasów jako źródła klipów.
+- Dodatkowe źródła obrazu: WYŁĄCZONE.
 - Nie zakładaj istnienia dodatkowych filmów. Używaj wyłącznie źródeł z powyższej listy.
 - Rzeczywisty sample rate z lokalnego dekodera: ${audioRate} Hz.
 - Wyjście: ${w}x${h}, 9:16, ${fps} FPS.
@@ -373,7 +373,7 @@ OBOWIĄZKOWA PROCEDURA REŻYSERSKA — NIE POMIJAJ ETAPÓW:
 6. WYMYŚL JEDNĄ KONCEPCJĘ. Jedno zdanie ma wyjaśnić temat, emocję i ideę montażu. Dobierz formę do materiału: narracyjną, portretową, akcyjną, atmosferyczną, performance lub kontrastową. Nie wciskaj filmu w gotowy szablon.
 7. WYBIERZ TYLKO NAJMOCNIEJSZE UJĘCIA. Każdy klip ma wnosić nową informację, akcję, emocję lub celowy akcent. Ustawiaj sceny logicznie, zachowuj ciągłość ruchu i spojrzeń, nie powtarzaj tej samej informacji. Pozwól ważnym gestom dokończyć się na ekranie.
 8. DOPASUJ DŁUGOŚĆ KLIPÓW. W krótkim edicie 15–30 s rozważ najpierw 5–9 mocnych klipów, ale nie traktuj tego jako limitu. Większość ujęć powinna mieć czas potrzebny do odczytania obrazu. Nie dodawaj mikroujęć tylko dla tempa.
-9. ZAPROJEKTUJ WIZUALNY STYL PRZEZ DOBÓR UJĘĆ. Użyj rytmu, kontrastu planów, kierunku ruchu, kompozycji, właściwego kadrowania i naturalnych cięć. Nie dodawaj efektów ani stylizowanych przejść. Nie używaj tile_mosaic.
+9. ZAPROJEKTUJ STYL PRZEZ DOBÓR UJĘĆ, KOMPOZYCJĘ, KADROWANIE, DŁUGOŚĆ I RYTM. Stosuj wyłącznie czyste cięcia.
 10. WYKONAJ TRZY AUDYTY: (A) historia i czytelność ujęć; (B) rzeczywiste dopasowanie do przesłuchanej muzyki; (C) technika: ciągłość timeline, prawdziwe source ranges, brak overlapów, effects:[] i transitions:[]. Jeżeli nie możesz potwierdzić ważnego momentu, zgłoś NEEDS_REVIEW. Nie deklaruj finalnego render QA, jeśli plik nie został wygenerowany i obejrzany.
 
 ZASADY JAKOŚCI:
@@ -384,7 +384,7 @@ ZASADY JAKOŚCI:
 - Match on Action i Match Cut realizuj wyborem odpowiednich klatek.
 - Zachowaj czytelność obiektu, twarzy i akcji w 9:16.
 - Nie wymyślaj scen, BBox, sample rate, BPM, FPS ani timestampów.
-- Nie twierdź, że Optical Flow, rotoskopia lub funkcje new_engine_required są wykonywalne.
+- Nie deklaruj jako wykonywalnych funkcji, które nie zostały osobno zaimplementowane i przetestowane w tej wersji.
 - Prostych 6–8 świetnych ujęć nie rozcieńczaj 15 przeciętnymi przebitkami.
 - Film przesłany do montażu jest bazą materiałową, a nie gotowym montażem do skopiowania. Nie zachowuj automatycznie jego kolejności, długości ujęć ani istniejących punktów cięcia. Zbuduj nową oś timeline dopasowaną do muzyki. Wybieraj najlepsze fragmenty, przycinaj wewnątrz ujęć, pomijaj słabe lub powtarzalne części. Zachowuj chronologię tylko wtedy, gdy jest potrzebna dla zrozumienia akcji.
 
@@ -402,17 +402,17 @@ Zwróć dokładnie JEDEN kompletny obiekt JSON w JEDNEJ odpowiedzi. Bez Markdown
 UŻYJ WYŁĄCZNIE TEGO UKŁADU:
 {
  "clips":[
-  {"id":"clip_01","src":[1.2,4.25],"at":[0,3.05],"fx":[{"type":"zoom","from":1,"to":1.07}]},
-  {"id":"clip_02","src":[5.1,8.75],"at":[2.85,6.5]}
+  {"id":"clip_01","src":[1.2,4.25],"at":[0,3.05]},
+  {"id":"clip_02","src":[5.1,8.75],"at":[3.05,6.5]}
  ],
- "transitions":[{"from":"clip_01","to":"clip_02","type":"flash"}]
+ "transitions":[]
 }
 
 ZASADY SKRÓTU:
 - Preferuj 4–7 mocnych klipów; dodaj więcej tylko wtedy, gdy historia naprawdę tego wymaga. Każdy klip: id, src:[source_start,source_end], at:[timeline_start,timeline_end]. Czasy są w sekundach.
-- fx jest opcjonalną tablicą. Dodawaj tylko celowe efekty i minimalne potrzebne parametry. Bez at efekt obejmuje cały klip; at:[start,end] oznacza czas lokalny klipu.
-- transitions jest opcjonalne. Wpisuj wyłącznie {from,to,type}; nie wpisuj start ani duration. Aplikacja wyznaczy je z overlapu. Nie nakładaj trzech klipów naraz.
-- Nie używaj tile_mosaic ani dodatkowych źródeł. Funkcja została wyłączona.
+- Każdy klip ma effects:[] albo pominięte pole effects. Nie dodawaj efektów ani parametrów efektów.
+- render_plan.transitions musi być pustą tablicą []. Nie dodawaj transition ani overlapów.
+- Dodatkowe źródła obrazu są wyłączone.
 - Nie zwracaj layer, fit, output, gaps, ustawień audio, source_observations, music_analysis, audio_measurements, director_decisions, shots, technique_decisions, validation_report, field_status, BBox ani kopii biblioteki. Aplikacja uzupełni je lokalnie.
 - Nie przepisuj analizy filmu/muzyki do JSON. Dokładność i prawdziwe timestampy są ważniejsze niż liczba klipów.
 - Jeśli nie możesz potwierdzić czasu lub sceny, nie zgaduj. Zwróć tylko NEEDS_REVIEW zamiast uszkodzonego albo wymyślonego planu.
@@ -439,7 +439,7 @@ function updateGeminiPackageState(){
   (promptCurrent?'✓':'○')+' 2. Prompt: '+(promptCurrent?'wygenerowany dla aktualnych plików i ustawień':'kliknij „Generuj prompt” po wczytaniu materiałów'),
   (geminiDocsReady?'✓':'…')+' 3. PDF: '+(geminiDocsReady?'algorytm reżysera, Master Prompt i informacja o wyczyszczonej bibliotece gotowe':geminiDocsError||'wczytywanie dokumentacji…'),
   referenceVideoFile?'Opcjonalny film referencyjny: '+referenceVideoFile.name:'Film referencyjny: pominięty',
-  'Dodatkowe filmy do Dynamic Tile Mosaic: wyłączone'
+  'Dodatkowe filmy: wyłączone'
  ];
  host.textContent=lines.join('\n');
  const ready=!!(videoFile&&audioFile&&videoReady&&audioReady&&audioDiagnostics&&decodedAudioCache&&geminiDocsReady&&promptCurrent);
@@ -553,7 +553,7 @@ function buildGeminiPdfDefinition(extraSources){
    'Następnie dołącz ręcznie główny film do editu: '+videoFile.name+'.',
    'Dołącz ręcznie muzykę: '+audioFile.name+'.',
    referenceVideoFile?'Opcjonalnie dołącz film referencyjny '+referenceVideoFile.name+'. To inspiracja stylu, nigdy źródło klipów render_plan.':'Film referencyjny jest opcjonalny. Nie trzeba go dodawać.',
-   'Nie dodawaj dodatkowych filmów do mozaiki. Dynamic Tile Mosaic jest wyłączone.',
+   'Dodatkowe pliki obrazu są wyłączone w bieżącym profilu.',
    'Poproś Gemini o jeden poprawny JSON EDIT STUDIO v5. Wklej go w polu odpowiedzi i kliknij „Wczytaj plan”.'
   ],style:'bodyText'},
   {text:'CO ZAWIERA TEN PDF',style:'sectionTitle'},
