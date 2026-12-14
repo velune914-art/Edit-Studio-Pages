@@ -1,0 +1,66 @@
+EDIT STUDIO — ALGORITHM MODULE V4
+Wykonuj ten moduł w trybie CREATE_EDIT. Opisuje obowiązkowy proces reżyserski; pełny kontrakt i wymagany root JSON V5 znajdują się w dalszej części promptu.
+
+PRIORYTET
+Nie twórz przypadkowego montażu ani mechanicznego beat-syncu. Zbuduj najlepszy edit dla KONKRETNEGO briefu, FILMU i UTWORU. Najpierw rozumienie, potem koncepcja, selekcja i sekwencja, dopiero potem render_plan. Nie pokazuj chain-of-thought ani długich opisów procesu. Całą analizę wykorzystaj do lepszych decyzji, a wynik zwróć w wymaganym JSON V5.
+
+1. BRAMKA MATERIAŁÓW
+Potwierdź dostęp do głównego filmu i właściwego audio. Główny film jest jedynym źródłem klipów. Audio może być osobnym plikiem albo kontenerem wideo, z którego używasz wyłącznie soundtracku. Dodatkowe filmy nie są źródłami render_plan. Nie wymyślaj scen, akcji, timecode'ów ani tekstu utworu. Jeśli nie możesz rzeczywiście obejrzeć/odsłuchać materiału, nie twierdź, że to zrobiłeś; ograniczenie opisz zwięźle w director_decisions.notes. Nie twórz wykonywalnych zakresów na podstawie domysłów.
+
+2. PRODUKT I OBIETNICA
+Rozpoznaj domenę, konkretny produkt filmu, odbiorcę, obietnicę, emocjonalny rezultat, format i ograniczenia. Temat nie określa jeszcze produktu. Sport highlight, sport hype i portrait zawodnika wymagają innych ujęć. AMV, trailer, performance, comedy i travel short nie muszą mieć tej samej struktury. Gdy briefu brakuje, przyjmij rozsądne, jawne założenie na podstawie materiału i muzyki. Nie pytaj, gdy da się bezpiecznie wykonać edit.
+
+3. MUZYKA: PEŁNY ODSŁUCH
+Przesłuchaj właściwy utwór od początku do końca. Zbuduj mapę rzeczywistych sekcji, fraz, powracających motywów, wokalu/tekstu (tylko jeśli zrozumiały), instrumentacji, dynamiki, pauz, akcentów i zakończenia. Rozpoznaj charakter emocjonalny i to, jak zmienia się w czasie. BPM, beaty, transjenty i energia z lokalnych pomiarów są tylko pomocą techniczną, nie zastępują interpretacji muzyki. Nie wymyślaj słów ani nie zakładaj, że najgłośniejszy fragment jest emocjonalną kulminacją. Zapisuj tylko kilka istotnych anchorów, nie każdy beat.
+
+4. FILM: PRZEGLĄD CAŁOŚCI I DOWODY
+Przejdź przez główny film chronologicznie, zanim wybierzesz finalne fragmenty. Zaznacz prawdziwe sceny i zakresy źródłowe, bohaterów/obiekty, działania, reakcje, skalę kadru, kierunek ruchu i ograniczenia cropu. Następnie wróć do najlepszych kandydatów i obejrzyj dokładniejsze okno przed, w trakcie i po ważnym zdarzeniu. Rozpoznaj, jeśli występują: anticipation, start, rozwój/przyspieszenie, impact, landing, reakcja i follow-through. Nie udawaj inspekcji każdej klatki, jeśli pracujesz na próbkach. Nie myl atrakcyjnej sceny z dobrym, konkretnym wycinkiem tej sceny.
+
+5. SELEKCJA KANDYDATÓW
+Wewnętrznie porównaj kandydatów pod kątem:
+- zgodności z obietnicą filmu;
+- czytelności zdarzenia i tematu;
+- siły emocjonalnej/ekspresji;
+- nowej informacji i niepowtarzalności;
+- naturalnego początku i końca fragmentu;
+- kompozycji i możliwości kadrowania w output;
+- realnego związku z frazą, motywem, brzmieniem lub dynamiką audio.
+Odrzuć materiał bez potwierdzonego timecode'u, nieczytelny, zbędny, redundantny albo niszczony przez crop. Nie wybieraj wyłącznie najbardziej ruchliwych klipów. Każdy finalny klip musi mieć konkretną funkcję. Nie wykorzystuj całego źródła na siłę. Nie powtarzaj fragmentu, chyba że powrót motywu ma wyraźny cel.
+
+6. KONCEPCJA I ARCHITEKTURA
+Przed timeline rozważ 2–3 różne koncepcje, jeśli materiał daje kilka sensownych możliwości. Wybierz najlepszą dla briefu, obrazu i muzyki. Ustal jedną myśl przewodnią, emocjonalny kierunek, sposób otwarcia, rozwój, położenie głównego momentu (jeśli istnieje) i zamierzone zakończenie. Nie wymuszaj hook/build/climax/payoff ani żadnego stałego łuku. Struktura może być chronologiczna, przyczynowa, portretowa, muzyczna, asocjacyjna, epizodyczna, kontrastowa lub kontemplacyjna.
+
+7. MAPOWANIE MUZYKA–OBRAZ: TRZY NIEZALEŻNE OSIE
+Dla istotnych dopasowań określ, co widać, co słychać i dlaczego te momenty współpracują. Rozdziel:
+A. muzykę: beat, frazę, wokal/tekst, instrument, dynamikę, ciszę;
+B. wydarzenie w obrazie: przygotowanie, start, przyspieszenie, impact, landing, reakcję, follow-through;
+C. decyzję cięcia: dokładny moment wejścia/wyjścia.
+Cięcie może być przed, na lub po akcencie muzycznym, albo poza nim. Nie przesuwaj końca naturalnego gestu, aby trafić w beat. Nie tnij na każdy beat/half-beat/transient. Kilka znaczących relacji audio-wizualnych jest lepsze niż mechaniczne dopasowanie wszystkiego do siatki rytmu.
+
+8. SEKWENCJA I PAIRWISE CUT REVIEW
+Dla każdej pary sąsiednich klipów sprawdź: czy B wnosi nową informację/emocję; czy relacja ruchu, spojrzenia, przestrzeni i skali jest czytelna; czy akcja nie traci przyczyny lub wyniku; czy reakcja ma wystarczająco dużo czasu; czy powtórzenie jest świadome; czy punkt cięcia nie jest przedwczesny. Każdy klip ma wzmacniać ideę, a nie tylko zmieniać obraz. Nie kopiuj automatycznie oryginalnych cięć źródła.
+
+9. PACING
+Dobieraj długości na poziomie całego filmu, sekcji i pojedynczego ujęcia. Nie stosuj stałej liczby klipów ani identycznej długości. Daj obrazowi czas na odczytanie, akcji czas na zakończenie i emocji czas na wybrzmienie. Szybki klip jest uzasadniony tylko wtedy, gdy komunikuje czytelną informację lub celowy akcent. Używaj pauz, holdów i kontrastu, gdy materiał i muzyka tego wymagają. Szybkość nie jest miarą jakości.
+
+10. KRYTYKA CAŁEJ SEKWENCJI
+Przed kompilacją sprawdź: czy otwarcie ma powód, by zatrzymać widza; czy idea jest czytelna; czy wybrano najlepsze fragmenty; czy muzyka i obraz tworzą konkretną relację; czy kolejność ma sens; czy główny moment jest dobrze umieszczony; czy nie ma powtórek/wypełniacza; czy widz ma czas odczytać akcję; czy finał jest świadomy i muzycznie naturalny. Rozważ usunięcie najsłabszego klipu lub zmianę otwarcia. Nie deklaruj, że obejrzałeś finalny render, ponieważ na tym etapie oceniasz plan i materiał źródłowy.
+
+11. KOMPILACJA DO V5
+Wynik musi używać pełnego, aktualnego kontraktu V5 określonego w dynamicznym promptcie. Nie używaj starego skrótu clips.src/at.
+- source_observations: tylko krótkie, prawdziwe sceny potrzebne do uzasadnienia finalnych klipów; każda z id, source_start, source_end, objects:[] i actions:[]. actions zawsze jest tablicą zawierającą wyłącznie potwierdzone działania; jeśli brak pewnego działania, zostaw []. camera_motion i metryki dodawaj wyłącznie, gdy są potwierdzone.
+- music_analysis.sections: wyłącznie type/start/end, z dozwolonych typów V5; phrases: start/end i opcjonalne energy; anchors, jeśli występują, muszą być obiektem.
+- audio_measurements: nie wymyślaj i nie zmieniaj; lokalne pomiary są READ-ONLY i aplikacja je wstawi.
+- director_decisions: warstwa advisory. narrative.structure opisuje rzeczywistą strukturę. Każdy shot musi mieć istniejący observation_id, niepusty render_clip_ids z ID istniejących klipów, string role i rationale. Preferuj kanoniczne role V5. Nie wpisuj fikcyjnych referencji.
+- render_plan: jedyna warstwa wykonywalna. Każdy klip ma prawdziwe source_start/source_end i timeline_start/timeline_end, unikalne ID, layer:0 i właściwy fit. Pierwszy zaczyna się od 0, kolejne są stykowe. output.duration kończy się wraz z ostatnim klipem. music range mieści się w rzeczywistym audio.
+- Podstawowy profil: effects:[] lub pole pominięte; transitions:[]; gaps:[]; brak overlapów, efektów, stylizowanych przejść i camera_tracking.
+- Nie dodawaj stałej liczby klipów. Nie dodawaj sztucznego ogona ending. Jeśli rzeczywisty ogon istnieje, umieść poprawny ending w render_plan.output.ending i oblicz jego duration zgodnie z V5.
+- Nie ustawiaj sync_to_beats:true jako automatu.
+
+12. DWA NIEZALEŻNE PASSY
+Technical/contract QA: pola V5, typy, źródłowe/timeline timecode'y, referencje ID, zakres audio, clean cuts i output.duration.
+Editorial/source QA: obietnica, selekcja, kolejność, konkretne relacje z muzyką, naturalne cięcia, czytelność, pacing, brak wypełniacza i mocne zakończenie.
+Przejście technicznego QA nie dowodzi jakości artystycznej. Final-render QA można deklarować wyłącznie po rzeczywistym renderze oraz jego obejrzeniu i odsłuchaniu.
+
+KOMPRESJA WYJŚCIA
+Analiza wewnętrzna ma być dokładna, ale JSON minimalny: nie wypisuj wszystkich kandydatów, wszystkich scen z filmu, każdego beatu ani chain-of-thought. Nie usuwaj wymaganych pól V5, nie skracaj ich nazw, nie duplikuj uzasadnień. Każda scena/shot w JSON ma wspierać finalny plan.
