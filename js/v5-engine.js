@@ -98,7 +98,7 @@ function validateObservations(block,errors,warnings,context={}){
     if(finite(s.source_start)&&finite(s.source_end)&&s.source_end<=s.source_start)
       add(errors,p+'.source_end','source_end sceny musi być większe od source_start.');
     if(finite(context.videoDuration)&&finite(s.source_end)&&s.source_end>context.videoDuration+EPS)
-      add(errors,p+'.source_end','Zakres sceny advisory wychodzi poza długość źródłowego wideo.');
+      warn(warnings,p+'.source_end','Zakres sceny advisory wychodzi poza długość źródłowego wideo; ta obserwacja nie blokuje importu wykonywalnego render_plan.');
     for(const metric of ['quality','motion','readability','emotion','uniqueness']) if(metric in s) number(s,metric,p,errors,{min:0,max:1});
     if('camera_motion' in s) string(s,'camera_motion',p,errors,{allowEmpty:true});
     if('actions' in s) stringArray(s.actions,p+'.actions',errors);
