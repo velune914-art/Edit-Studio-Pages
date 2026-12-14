@@ -1922,7 +1922,7 @@ function esInstallOverrides() {
   $('downloadProjectBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); downloadFullPlan(); }, true);
   $('exportPlanBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); downloadFullPlan(); }, true);
   $('clearPlanBtn')?.addEventListener('click', e => {
-    e.preventDefault(); e.stopImmediatePropagation(); canonicalPlan = null; compiledPlan = null; plan = null; trackingFramesByClip.clear(); $('planBox').value = ''; $('downloadBox').style.display = 'none'; renderClipList(); renderTimeline(); updateReadyPlan(); drawPlaceholder('OCZEKIWANIE NA PLAN GEMINI'); showV5Diagnostics({ status: 'NOT_CHECKED', errors: [], warnings: [] }); setStatus('planMessage', 'Wyczyszczono plan v5.', '');
+    e.preventDefault(); e.stopImmediatePropagation(); canonicalPlan = null; compiledPlan = null; plan = null; window.EDIT_STUDIO_CANONICAL_PLAN_READY = false; trackingFramesByClip.clear(); $('planBox').value = ''; $('downloadBox').style.display = 'none'; renderClipList(); renderTimeline(); updateReadyPlan(); drawPlaceholder('OCZEKIWANIE NA PLAN GEMINI'); showV5Diagnostics({ status: 'NOT_CHECKED', errors: [], warnings: [] }); window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PLAN_INVALID')); setStatus('planMessage', 'Wyczyszczono plan v5.', '');
   }, true);
   $('resolution')?.addEventListener('change', e => { if (!canonicalPlan) return; e.preventDefault(); e.stopImmediatePropagation(); plan.output.width = Number($('resolution').value); plan.output.height = plan.output.width === 1080 ? 1920 : 1280; refreshCurrentCompilation(); }, true);
   $('resolution')?.addEventListener('change', () => updateSourceQualitySummary());
