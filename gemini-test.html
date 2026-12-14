@@ -4,83 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="description" content="Testowy prompt EDIT STUDIO do sprawdzenia przejść, efektów i Dynamic Tile Mosaic w Gemini.">
-<title>EDIT STUDIO · Test Gemini</title>
+<meta name="description" content="Informacja o wyłączonym teście efektów i przejść EDIT STUDIO.">
+<title>EDIT STUDIO · Test Gemini wyłączony</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div class="app">
-<header class="topbar">
-  <div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI LAB · TEST PRZEJŚĆ I SIATKI</small></div></div>
-  <div class="engine-pill"><i class="led ok"></i><span>PROMPT TESTOWY</span></div>
-</header>
-<nav class="nav">
-  <a class="nav-link" href="index.html">Studio</a>
-  <a class="nav-link" href="index.html#tab-library">Biblioteka</a>
-  <a class="nav-link active" href="gemini-test.html">Test Gemini</a>
-</nav>
-<div class="gt-layout">
-  <main class="gt-stack">
-    <section class="card">
-      <div class="eyebrow">01 / test renderera</div>
-      <h2 style="margin:5px 0 8px;font-size:20px">Sprawdź nasze przejścia, efekty i siatkę</h2>
-      <p class="gt-intro">Ten test ma sprawdzić, czy Gemini potrafi zbudować montaż wykorzystujący prawdziwe funkcje EDIT STUDIO v5.0. Najważniejszy punkt: jeden widoczny fragment Dynamic Tile Mosaic w układzie wielokafelkowym.</p>
-      <div class="gt-actions">
-        <button class="btn" id="copyTestPromptBtn" disabled>Kopiuj cały prompt do Gemini</button>
-        <a class="btn ghost" href="prompts/GEMINI_TEST_BEST_EFFECTS_AND_TILE_GRID_PL.txt" target="_blank" rel="noopener">Otwórz plik promptu</a>
-      </div>
-      <div class="gt-status" id="testPromptStatus" role="status" aria-live="polite">Ładowanie promptu…</div>
-    </section>
-    <section class="card">
-      <div class="cardhead"><div><div class="eyebrow">02 / schemat siatki</div><h2>Dynamic Tile Mosaic · 2×2</h2></div><span class="gt-tag">4 kafelki</span></div>
-      <div class="gt-grid-preview" role="img" aria-label="Schemat siatki Dynamic Tile Mosaic z czterema równymi kafelkami">
-        <div class="gt-tile"><strong>KADR 01</strong><span>SCENA A</span></div>
-        <div class="gt-tile"><strong>KADR 02</strong><span>SCENA B</span></div>
-        <div class="gt-tile"><strong>KADR 03</strong><span>SCENA C</span></div>
-        <div class="gt-tile"><strong>KADR 04</strong><span>SCENA D</span></div>
-      </div>
-      <p class="gt-note">To schemat układu, nie gotowa klatka z filmu. Gemini ma wypełnić każdy panel prawdziwym fragmentem Twojego materiału. Gdy urządzenie ogranicza siatkę do dwóch kafelków, prompt wymaga układu dwupanelowego.</p>
-    </section>
-    <section class="card">
-      <div class="eyebrow">03 / prompt do skopiowania</div>
-      <h2 style="margin:5px 0 10px;font-size:16px">Pełna instrukcja dla Gemini</h2>
-      <textarea class="gt-prompt" id="geminiTestPrompt" readonly spellcheck="false" placeholder="Prompt zostanie wczytany z repozytorium…"></textarea>
-      <div class="gt-actions"><button class="btn" id="copyTestPromptBtnBottom" disabled>Kopiuj prompt</button></div>
-      <div class="gt-status" id="testPromptStatusBottom" role="status" aria-live="polite"></div>
-    </section>
-  </main>
-  <aside class="gt-stack">
-    <section class="card">
-      <div class="eyebrow">Przygotuj pliki</div>
-      <h2 style="margin:5px 0 8px;font-size:16px">Co dołączyć w Gemini?</h2>
-      <ol class="gt-steps">
-        <li><b>1</b><span>Główny film, z którego Gemini wybierze zwykłe ujęcia.</span></li>
-        <li><b>2</b><span>Osobny plik muzyczny MP3, M4A lub WAV.</span></li>
-        <li><b>3</b><span>PDF pakietu EDIT STUDIO z biblioteką i zasadami silnika.</span></li>
-        <li><b>4</b><span>Opcjonalnie dodatkowe filmy, które mają być użyte tylko w siatce.</span></li>
-      </ol>
-    </section>
-    <section class="card">
-      <div class="eyebrow">Kontrola zgodności</div>
-      <h2 style="margin:5px 0 8px;font-size:16px">Co testujemy?</h2>
-      <ul class="gt-steps">
-        <li><b>✓</b><span>Przejścia: whip, zoom, spin, flash, glitch i crossfade.</span></li>
-        <li><b>✓</b><span>Efekty: zoom, shake, blur, speed ramp i korekcje obrazu.</span></li>
-        <li><b>✓</b><span>Prawdziwa mozaika z 2–4 niezależnych kafelków.</span></li>
-        <li><b>✓</b><span>Walidacja czasów, źródeł i overlapów klipów.</span></li>
-      </ul>
-      <p class="gt-note">Smoke matte, radial zoom blur, optical flow i rotoskopowanie nie są jeszcze wykonywalne w aktualnym rendererze. Prompt nie pozwoli Gemini udawać, że działają.</p>
-    </section>
-    <section class="card">
-      <div class="eyebrow">Powrót do montażu</div>
-      <h2 style="margin:5px 0 8px;font-size:16px">EDIT STUDIO</h2>
-      <p class="gt-note">Po otrzymaniu JSON z Gemini wróć do Studio, wklej plan, sprawdź komunikaty walidatora i uruchom podgląd oraz eksport.</p>
-      <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="index.html">Otwórz Studio</a>
-    </section>
-  </aside>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI LAB · STATUS</small></div></div></header>
+<nav class="nav"><a class="nav-link" href="index.html">Studio</a><a class="nav-link" href="index.html#tab-library">Biblioteka</a></nav>
+<section class="card" style="margin-top:24px">
+<div class="eyebrow">STATUS BIBLIOTEKI</div>
+<h2 style="margin:5px 0 12px">Test efektów i przejść jest wyłączony</h2>
+<p class="help">Stary pakiet testowy, Dynamic Tile Mosaic, efekty i stylizowane przejścia zostały wycofane. Biblioteka zawiera obecnie zero pozycji.</p>
+<p class="help">Nowe techniki wrócą dopiero po osobnym zaprojektowaniu oraz sprawdzeniu każdej pozycji na prawdziwym materiale, zarówno w podglądzie, jak i w eksporcie.</p>
+<a class="btn primary" href="index.html">Wróć do EDIT STUDIO</a>
+</section>
 </div>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.0 · GEMINI TEST PAGE · LOCAL WORKFLOW</div>
-</div>
-<script src="js/gemini-test.js"></script>
 </body>
 </html>
