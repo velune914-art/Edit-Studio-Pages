@@ -916,6 +916,27 @@ function normalizePlan(plan,options={}){
     record('render_plan.output.ending','removed_zero_duration_fade','Usunięto fade_out o czasie 0 s, ponieważ nie ma żadnego efektu i nie tworzy ogona timeline.');
   }
 
+  // Gemini often uses descriptive role labels rather than the canonical V5 role enum.
+  // Map only known semantic aliases; keep the original value in the normalization report.
+  const roleAliases = new Map([
+    ['escalation', 'build'],
+    ['establishing', 'establish'],
+    ['title_hook', 'hook'],
+    ['climax_build', 'anticipation']
+  ]);
+  const shots = normalized?.director_decisions?.shots;
+  if (Array.isArray(shots)) {
+    shots.forEach((shot, i) => {
+      if (!isObject(shot) || typeof shot.role !== 'string') return;
+      const originalRole = shot.role.trim();
+      const canonicalRole = roleAliases.get(originalRole.toLowerCase());
+      if (!canonicalRole) return;
+      shot.role = canonicalRole;
+      record('director_decisions.shots[' + i + '].role', 'mapped_known_narrative_role_alias',
+        'Znany alias roli Gemini „' + originalRole + '” zamieniono na kanoniczną rolę V5 „' + canonicalRole + '”.');
+    });
+  }
+
   const cleanProfile=options.profile==='create_edit_clean';
   if(Array.isArray(rp?.clips)){
     rp.clips.forEach((clip,i)=>{
