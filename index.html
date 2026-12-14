@@ -24,12 +24,12 @@
 <div class="uploadbox" id="audioBox"><div><div class="uploadtitle">♫ Muzyka / dźwięk</div><div class="filename" id="audioName">Nie wybrano muzyki</div></div><button class="pickerbtn" id="chooseAudioBtn">WYBIERZ AUDIO Z URZĄDZENIA</button><input id="audioInput" class="hidden-input" type="file" accept="audio/*"><audio id="musicAudio" class="audio-preview" controls preload="metadata"></audio></div>
 </div>
 <div class="tile-source-upload">
-  <div class="tile-source-heading">Dodatkowe filmy do mozaiki (opcjonalnie)</div>
-  <div class="help"><strong>source_main</strong> to główny film wybrany wyżej, dodawany automatycznie. Dodatkowe pliki otrzymują nazwy <strong>tile_src_01–03</strong>. Zwykle nic więcej nie musisz dodawać: siatkę można zbudować z różnych fragmentów głównego filmu.</div>
-  <button class="btn ghost" id="chooseTileSourcesBtn" type="button">＋ WYBIERZ DO 3 DODATKOWYCH FILMÓW</button>
-  <input id="tileSourcesInput" class="hidden-input" type="file" accept="video/*" multiple>
-  <div id="tileSourcesList" class="tile-source-list">Najpierw wczytaj główny film.</div>
-  <div id="tileSourcesStatus" class="message">Dodatkowe filmy są opcjonalne. Wybierz wszystkie potrzebne pliki jednocześnie; nowy wybór zastąpi poprzednie dodatkowe filmy.</div>
+  <div class="tile-source-heading">Dodatkowe źródła obrazu</div>
+  <div class="help">Dynamic Tile Mosaic i import dodatkowych filmów są obecnie wyłączone. Do projektu wystarczy główny film i osobny plik audio.</div>
+  <button class="btn ghost" id="chooseTileSourcesBtn" type="button" disabled>MOZAICA WYŁĄCZONA</button>
+  <input id="tileSourcesInput" class="hidden-input" type="file" accept="video/*" multiple disabled>
+  <div id="tileSourcesList" class="tile-source-list">Dodatkowe źródła są wyłączone.</div>
+  <div id="tileSourcesStatus" class="message">Katalog technik jest pusty. Nie dodawaj filmów do kafelków.</div>
 </div>
 <details class="advanced-media-options">
 <summary>Film referencyjny (opcjonalnie)</summary>
@@ -42,10 +42,10 @@
 <div class="message" id="mediaMessage">Wybierz oba pliki. Android otworzy systemowy wybór plików. Przy muzyce wybierz kategorię Audio lub plik z pamięci urządzenia.</div>
 <div class="message" id="sessionSaveStatus">Automatyczny zapis lokalny: pliki i plan zostaną przywrócone po ponownym otwarciu strony.</div>
 <div class="actions"><button class="btn ghost" id="clearAllProjectBtn" type="button">WYCZYŚĆ WSZYSTKO I ZACZNIJ OD NOWA</button></div>
-<div class="help">Usuwa bieżące pliki, prompt, plan, gotowy eksport i zapisane projekty z tej przeglądarki. Biblioteka technik pozostaje.</div>
+<div class="help">Usuwa bieżące pliki, prompt, plan, gotowy eksport i zapisane projekty z tej przeglądarki. Biblioteka technik jest obecnie pusta.</div>
 <div class="message" id="sourceQualitySummary">Kontrola jakości źródła pojawi się po wybraniu filmu.</div>
 <div class="actions" style="margin-top:9px"><button class="btn ghost" id="deviceCheckBtn">Sprawdź urządzenie i silnik</button><button class="btn ghost" id="audioAnalyseBtn" disabled>Analizuj rytm muzyki</button></div>
-<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" style="width:17px;height:17px;accent-color:var(--purple)"> Opcjonalnie dopasuj cięcia i przejścia do rytmu muzyki</label><div class="help">Domyślnie wyłączone. Po włączeniu aplikacja może przesunąć granice cięć do pobliskich beatów. Używaj tylko wtedy, gdy chcesz takiej korekty.</div></div>
+<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" style="width:17px;height:17px;accent-color:var(--purple)"> Opcjonalnie dopasuj cięcia do rytmu muzyki</label><div class="help">Domyślnie wyłączone. Po włączeniu aplikacja może przesunąć granice cięć do pobliskich beatów. Używaj tylko wtedy, gdy chcesz takiej korekty.</div></div>
 <div class="message" id="audioAnalysisSummary">Analiza rytmu nie została jeszcze wykonana.</div>
 </section>
 <section class="card">
@@ -58,11 +58,11 @@
 </div>
 <div class="divider"></div>
 <div class="workflow-step">
-  <div class="workflow-step-heading"><span class="workflow-step-number">3</span><div><strong>Pobierz jeden kompletny PDF</strong><p>Dokument zawiera dynamiczny prompt, algorytm reżysera, Master Prompt, opisy wszystkich efektów i przejść oraz pełny JSON biblioteki.</p></div></div>
+  <div class="workflow-step-heading"><span class="workflow-step-number">3</span><div><strong>Pobierz jeden kompletny PDF</strong><p>Dokument zawiera dynamiczny prompt, algorytm reżysera, Master Prompt i potwierdzenie wyczyszczenia biblioteki technik.</p></div></div>
   <div id="geminiPackageChecklist" class="gemini-package-checklist">1. Wczytaj film i dźwięk. 2. Wygeneruj prompt. 3. Pobierz PDF.</div>
   <button class="btn primary full" id="shareGeminiBtn" type="button" disabled>↓ POBIERZ GOTOWY PDF DLA GEMINI</button>
   <div id="geminiPackageStatus" class="message">PDF będzie pobierany bez okna drukowania. Filmy i audio dołączysz osobno w Gemini.</div>
-  <div class="notice">W Gemini dołącz PDF, główny film i muzykę. Opcjonalny film referencyjny lub dodatkowe źródła dodaj tylko wtedy, gdy są potrzebne i wskazane w checkliście PDF. Żadne media nie trafiają do PDF ani na serwer EDIT STUDIO.</div>
+  <div class="notice">W Gemini dołącz PDF, główny film i muzykę. Opcjonalny film referencyjny możesz dodać jako inspirację. Dodatkowe filmy do kafelków są wyłączone. Żadne media nie trafiają do PDF ani na serwer EDIT STUDIO.</div>
 </div>
 <div class="divider"></div>
 <div class="field"><label for="planBox">Odpowiedź Gemini / JSON planu</label><textarea id="planBox" placeholder="Wklej krótki JSON z Gemini: clips + opcjonalne transitions. Resztę uzupełni EDIT STUDIO."></textarea><div class="help">Możesz edytować JSON ręcznie. Po zmianach kliknij „Wczytaj plan Gemini”, żeby sprawdzić i zastosować edycję, a potem „Zapisz zmiany”, żeby aktualizować zapisany projekt.</div></div>
@@ -94,20 +94,8 @@
 </section>
 <section class="tab" id="tab-library">
 <section class="card">
-<div class="cardhead"><div><div class="eyebrow">EDIT STUDIO / KNOWLEDGE BASE</div><h2>Biblioteka montażu</h2></div><span class="tiny"><span id="libraryCount">Ładowanie…</span> · zapisane: <span id="librarySavedCount">0</span></span></div>
-
-<p class="help">Przepisy montażowe, przejścia i efekty. Wybierz efekt lub przejście, a następnie przetestuj je na własnym filmie bez wysyłania go do Gemini.</p>
-<div class="library-principles" id="libraryPrinciples"></div>
-<p class="help">Pełna zawartość tej biblioteki jest automatycznie dołączana do PDF generowanego w zakładce Studio. Tutaj możesz przeglądać techniki, sprawdzać ich ograniczenia i zapisywać ulubione.</p>
-
-<div class="library-toolbar">
-<input class="library-search" id="librarySearch" type="search" placeholder="Szukaj: whip pan, speed ramp, reveal, cinematic…" autocomplete="off">
-<div class="library-filters" id="libraryFilters"></div>
-</div>
-<div class="library-layout">
-<div class="library-grid" id="libraryGrid"><div class="library-empty">Ładowanie katalogu…</div></div>
-<aside class="library-detail" id="libraryDetail"><div class="library-detail-placeholder">Wybierz pozycję z biblioteki, aby zobaczyć pełny opis i parametry.</div></aside>
-</div>
+<div class="cardhead"><div><div class="eyebrow">EDIT STUDIO / LIBRARY RESET</div><h2>Biblioteka montażu</h2></div><span class="tiny" id="libraryCount">0 pozycji</span></div>
+<div class="library-empty" id="libraryEmptyState">Biblioteka została wyczyszczona. Wszystkie wcześniejsze przepisy, efekty, przejścia i techniki referencyjne zostały usunięte z katalogu. Odbudujemy ją od początku dopiero po osobnym zaprojektowaniu i przetestowaniu każdej pozycji.</div>
 <div class="library-status" id="libraryStatus" aria-live="polite"></div>
 </section>
 </section>
@@ -122,7 +110,6 @@
 <script id="editStudioV5Integration" src="js/v5-integration.js"></script>
 <script src="js/native-preview.js"></script>
 <script src="js/library.js"></script>
-<script src="js/library-preview.js"></script>
 <script src="js/session-persistence.js"></script>
 </body>
 </html>
