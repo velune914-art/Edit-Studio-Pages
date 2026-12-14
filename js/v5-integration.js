@@ -936,7 +936,7 @@ Bieżący renderer EDIT STUDIO V5 obsługuje dokładnie JEDEN główny plik źr�
 
 DANE MATERIAŁÓW:
 Film: ${videoFile.name}, długość ${videoDuration.toFixed(3)} s.
-Audio: ${audioFile.name}, długość ${audioDuration.toFixed(3)} s.
+Audio: ${audioFile.name}, długość ${audioDuration.toFixed(3)} s.\n\nTWARDY LIMIT CZASU ŹRÓDŁOWEGO — OBOWIĄZUJE BEZWZGLĘDNIE:\nFilm źródłowy trwa dokładnie ${videoDuration.toFixed(3)} s. Wszystkie source_start i source_end w source_observations.scenes ORAZ render_plan.clips muszą być czasami względnymi od początku tego jednego pliku Film. Każdy zakres musi spełniać: 0 ≤ source_start < source_end ≤ ${videoDuration.toFixed(3)} s. Żaden source_start ani source_end nie może przekraczać ${videoDuration.toFixed(3)} s. Nie używaj czasu z pliku Audio, dodatkowego filmu, PDF ani innego materiału jako czasu źródłowego klipu. output.duration jest długością montażu i NIE jest długością filmu źródłowego. Przed zwróceniem JSON sprawdź numerycznie każdy zakres sceny i każdego klipu względem tego limitu. Jeśli nie możesz potwierdzić zakresu w granicach filmu, pomiń go; nigdy nie zgaduj ani nie przekraczaj limitu.
 Output: ${width}x${height}, ${fps} FPS.
 Urządzenie docelowe: Xiaomi Redmi 14C. Projekt lokalny, bez API renderującego.
 
