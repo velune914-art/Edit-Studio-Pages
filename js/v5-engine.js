@@ -14,7 +14,7 @@ const STATUS_VALUES = {
 };
 const EFFECTS = new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp']);
 const TRANSITIONS = new Set(['crossfade','flash','whip_left','whip_right','whip_up','whip_down','zoom','spin','glitch']);
-const ROLES = new Set(['hook','establish','build','anticipation','climax','payoff','ending','outro']);
+const ROLES = new Set(['hook','establish','build','anticipation','climax','payoff','ending','outro','accent']);
 const MUSIC_SECTION_TYPES = new Set(['intro','build','drop','breakdown','outro','verse','chorus','bridge','other']);
 const MUSIC_ANCHOR_TYPES = new Set(['exact_beat','pre_beat','post_beat','half_beat','transient','off_grid_intentional']);
 const MUSIC_ANCHOR_EDGES = new Set(['clip_start','clip_end','transition_in','transition_out']);
@@ -922,7 +922,9 @@ function normalizePlan(plan,options={}){
     ['escalation', 'build'],
     ['establishing', 'establish'],
     ['title_hook', 'hook'],
-    ['climax_build', 'anticipation']
+    ['climax_build', 'anticipation'],
+    ['development', 'build'],
+    ['climax_setup', 'anticipation']
   ]);
   const shots = normalized?.director_decisions?.shots;
   if (Array.isArray(shots)) {
