@@ -155,7 +155,8 @@
       settings: {
         resolution: String($('resolution')?.value || '720'),
         fps: String($('fps')?.value || '30'),
-        fit: String($('fit')?.value || 'cover')
+        fit: String($('fit')?.value || 'cover'),
+        clipDensity: String($('clipDensity')?.value || 'auto')
       },
       prompt: String($('promptBox')?.value || pendingRecoveryDraft?.prompt || ''),
       planText: String($('planBox')?.value || pendingRecoveryDraft?.planText || ''),
@@ -253,6 +254,7 @@
       if (draft.settings?.resolution) $('resolution').value = String(draft.settings.resolution);
       if (draft.settings?.fps) $('fps').value = String(draft.settings.fps);
       if (draft.settings?.fit) $('fit').value = String(draft.settings.fit);
+      if (draft.settings?.clipDensity && $('clipDensity')) $('clipDensity').value = String(draft.settings.clipDensity);
       $('planBox').value = String(draft.planText || '');
       $('promptBox').value = String(draft.prompt || '');
 
@@ -287,7 +289,7 @@
   }
 
   function bindAutosave() {
-    for (const id of ['projectName', 'resolution', 'fps', 'fit', 'planBox', 'promptBox']) {
+    for (const id of ['projectName', 'resolution', 'fps', 'fit', 'clipDensity', 'planBox', 'promptBox']) {
       const node = $(id);
       if (!node) continue;
       node.addEventListener('input', scheduleSave);

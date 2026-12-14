@@ -26,7 +26,7 @@
 <div class="message" id="mediaMessage">Wybierz główny film oraz źródło dźwięku. Źródłem dźwięku może być MP3/M4A/WAV albo MP4 z muzyką. Jeśli wskażesz drugi film jako audio, jego obraz zostanie pominięty, a strona odczyta tylko soundtrack.</div>
 <div class="message" id="sourceQualitySummary">Kontrola jakości źródła pojawi się po wybraniu filmu.</div>
 <div class="actions" style="margin-top:9px"><button class="btn ghost" id="deviceCheckBtn">Sprawdź urządzenie i silnik</button><button class="btn ghost" id="audioAnalyseBtn" disabled>Analizuj rytm muzyki</button></div>
-<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--purple)"> Automatycznie dopasuj cięcia do rytmu muzyki</label><div class="help">Po wczytaniu planu strona sprawdzi pozycje cięć względem wykrytych beatów i skoryguje tylko niewielkie odchylenia.</div></div>
+<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" disabled style="width:17px;height:17px;accent-color:var(--purple)"> Automatyczne dociąganie cięć do beatów · wyłączone w trybie V5</label><div class="help">Gemini decyduje, czy cięcie ma wypaść przed, na czy po akcencie. Tryb V5 nie przesuwa później montażu mechanicznie do siatki rytmu.</div></div>
 <div class="message" id="audioAnalysisSummary">Analiza rytmu nie została jeszcze wykonana.</div>
 </section>
 <section class="card">
@@ -62,6 +62,7 @@
 <section class="card"><div class="cardhead"><div><div class="eyebrow">04 / ustawienia projektu</div><h2>Format i jakość</h2></div></div>
 <div class="field"><label for="resolution">Rozdzielczość eksportu</label><select id="resolution"><option value="720">720 × 1280 · zalecane na telefon</option><option value="1080">1080 × 1920 · Full HD</option></select></div>
 <div class="two"><div class="field"><label for="fps">Klatki na sekundę</label><select id="fps"><option value="30">30 FPS · zalecane</option><option value="60">60 FPS · płynniejszy ruch, większe obciążenie</option></select></div><div class="field"><label for="fit">Dopasowanie kadru</label><select id="fit"><option value="cover">Wypełnij 9:16 · może przyciąć</option><option value="contain">Pokaż cały obraz · bez przycinania</option></select></div></div>
+<div class="field"><label for="clipDensity">Gęstość montażu</label><select id="clipDensity"><option value="auto" selected>Auto · Gemini wybiera samodzielnie</option><option value="few">Mało · dłuższe, mocniejsze ujęcia</option><option value="medium">Średnio · zrównoważone tempo</option><option value="many">Dużo · gęstszy montaż i klastry cięć</option></select><div class="help">To preferencja stylu, nie sztywna liczba klipów. Gemini nadal ma dobierać ujęcia do muzyki, materiału i czytelności akcji.</div></div>
 <div class="help" style="margin:-3px 0 12px">FPS dotyczy gotowego eksportu. Podgląd na żywo korzysta z dekodera przeglądarki, więc zmiana 30/60 FPS nie musi być widoczna w oknie podglądu.</div><div class="help" style="margin:-7px 0 12px">60 FPS daje realną korzyść przy źródłach około 50–60 FPS. Przy źródle 30 FPS część klatek będzie powtórzona; aplikacja nie udaje interpolacji ruchu.</div><div class="message warn">Profil bazowy do testów Redmi 14C: 720p / 30 FPS. Nowy dekoder przygotowuje wymagane klatki w kolejności źródłowej, zamiast wielokrotnie przeszukiwać film podczas eksportu. Nie minimalizuj przeglądarki.</div>
 <div class="field"><input id="cameraTracking" type="checkbox" disabled aria-hidden="true" style="display:none"><div class="help">Camera tracking jest wyłączony w podstawowym profilu CREATE_EDIT. Najpierw dopracowujemy selekcję ujęć, rytm i płynność renderowania.</div></div>
 <div class="notice">Silnik eksportu korzysta z bezpłatnej biblioteki Mediabunny ładowanej z CDN. Pliki wideo i audio pozostają w przeglądarce i nie są wysyłane do serwera.</div>
@@ -100,11 +101,12 @@
 <script src="js/app.js?v=20261214-role-advisory-2"></script>
 <script id="editStudioV5Engine" src="js/v5-engine.js?v=20261214-source-range-advisory-1"></script>
 <script src="js/gemini-prompt-snapshot.js"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=20261214-source-bound-guard-1"></script>
+<script src="js/source-cut-map.js?v=20261215-editorial-cut-map-1"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=20261215-editorial-v5-1"></script>
 <script src="js/gemini-pdf.js"></script>
 <script src="js/local-ai.js"></script>
 <script src="js/native-preview.js"></script>
 <script src="js/library.js"></script>
-<script src="js/project-autosave.js?v=20261214-role-advisory-2"></script>
+<script src="js/project-autosave.js?v=20261215-density-v5-1"></script>
 </body>
 </html>

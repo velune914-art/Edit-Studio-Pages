@@ -3,6 +3,9 @@
 let canonicalPlan = null;
 const promptSnapshotManager = window.EDIT_STUDIO_PROMPT_SNAPSHOT.createManager();
 let promptCreationToken = 0;
+let esSourceCutMapCache = null;
+let esSourceCutMapCacheKey = '';
+let esSourceCutMapCacheFile = null;
 let compiledPlan = null;
 let trackingFramesByClip = new Map();
 let trackingWarnings = [];
@@ -789,7 +792,8 @@ async function parsePlan() {
     $('fps').value = String(plan.output.fps);
     $('fit').value = plan.output.fit;
     $('cameraTracking').checked = plan.clips.some(c => c.camera_tracking?.enabled);
-    $('snapBeats').checked = Boolean(plan.music.sync_to_beats);
+    $('snapBeats').checked = false;
+    $('snapBeats').disabled = true;
     setExportCanvas(plan.output.width, plan.output.height);
     previewTime = 0;
     renderClipList(); renderTimeline(); updateReadyPlan();
@@ -847,6 +851,7 @@ function getPromptInputSignature() {
     resolution: value('resolution'),
     fps: value('fps'),
     fit: value('fit') || 'cover',
+    clipDensity: value('clipDensity') || 'auto',
     cameraTracking: !!$('cameraTracking')?.checked,
     snapBeats: !!$('snapBeats')?.checked
   });
@@ -872,7 +877,7 @@ function invalidatePreparedPrompt(reason, options = {}) {
 function bindPromptFreshnessGuards() {
   const invalidateIds = [
     'videoInput', 'audioInput', 'projectName', 'resolution',
-    'fps', 'fit', 'cameraTracking', 'snapBeats'
+    'fps', 'fit', 'clipDensity', 'cameraTracking', 'snapBeats'
   ];
   for (const id of invalidateIds) {
     const node = $(id);
@@ -900,13 +905,109 @@ function bindPromptFreshnessGuards() {
 
 bindPromptFreshnessGuards();
 
+function esGetSourceCutMapKey() {
+  const file = videoFile;
+  return JSON.stringify({
+    name: String(file?.name || ''),
+    size: Number(file?.size) || 0,
+    lastModified: Number(file?.lastModified) || 0,
+    type: String(file?.type || ''),
+    duration: Number(videoDuration) || 0
+  });
+}
+
+async function esGetSourceCutMap() {
+  const key = esGetSourceCutMapKey();
+  if (esSourceCutMapCache && esSourceCutMapCacheFile === videoFile && esSourceCutMapCacheKey === key) return esSourceCutMapCache;
+
+  const analyzer = window.EDIT_STUDIO_SOURCE_CUT_MAP;
+  if (!analyzer || typeof analyzer.analyzeSourceCuts !== 'function' ||
+      typeof videoTrack === 'undefined' || !videoTrack ||
+      typeof MB === 'undefined' || !MB) {
+    return {
+      status: 'unavailable',
+      note: 'Lokalna mapa zmian ujęć nie była dostępna w tej sesji.'
+    };
+  }
+
+  setStatus('planMessage', 'Analizuję istniejące cięcia filmu lokalnie…', '');
+  try {
+    const result = await analyzer.analyzeSourceCuts({
+      videoTrack,
+      firstTimestamp: Number(videoFirstTimestamp) || 0,
+      duration: Number(videoDuration) || 0,
+      MediaBunny: MB,
+      options: { sampleHz: 6, maxSamples: 720, width: 96, maxPromptCuts: 120 },
+      onProgress: progress => {
+        setStatus(
+          'planMessage',
+          'Mapa cięć filmu: ' + progress.processed + '/' + progress.total + ' próbek…',
+          ''
+        );
+      }
+    });
+    esSourceCutMapCache = result;
+    esSourceCutMapCacheFile = videoFile;
+    esSourceCutMapCacheKey = key;
+    return result;
+  } catch (error) {
+    const unavailable = {
+      status: 'unavailable',
+      note: 'Lokalna mapa zmian ujęć nie powstała: ' + (error?.message || String(error))
+    };
+    esSourceCutMapCache = unavailable;
+    esSourceCutMapCacheFile = videoFile;
+    esSourceCutMapCacheKey = key;
+    return unavailable;
+  }
+}
+
+function esFormatSourceCutMap(map) {
+  if (!map || map.status !== 'complete') {
+    return 'STATUS: UNAVAILABLE. ' + String(map?.note || 'Brak lokalnej mapy. Gemini musi samodzielnie ocenić, czy film zawiera już istniejące cięcia. Nie zgaduj granic ujęć.');
+  }
+  const times = Array.isArray(map.candidates)
+    ? map.candidates.map(item => Number(item.time).toFixed(2) + 's [' +
+        String(item.confidence || 'medium') + '; ' + String(item.review_note || 'review_manually') + ']'
+      ).join(', ')
+    : '';
+  return [
+    'STATUS: COMPLETE · ADVISORY',
+    'Film: ' + Number(map.duration).toFixed(3) + ' s; próbki: ' + map.sample_count +
+      '; częstotliwość: ' + Number(map.sample_hz).toFixed(2) + ' Hz; dokładność orientacyjna około ±' +
+      Number(map.sample_interval).toFixed(3) + ' s.',
+    'Kandydaci granic ujęć (sekundy od początku głównego filmu): ' +
+      (times || 'nie wykryto wyraźnych zmian powyżej progu.'),
+    map.truncated ? 'Lista ograniczona do pierwszych ' + map.candidates.length + ' kandydatów; łączna liczba: ' + map.candidate_count + '.' : '',
+    'To automatyczne kandydaty zmian obrazu, nie potwierdzone granice klatka-po-klatce. Mogą obejmować błysk lub gwałtowny ruch kamery; bardzo krótkie ujęcia mogą zostać pominięte. Zweryfikuj kluczowe punkty i NIE ignoruj mapy, jeśli źródło jest już zmontowanym trailerem/edicie.'
+  ].filter(Boolean).join('\n');
+}
+
+function esGetClipDensityInstruction(value) {
+  const instructions = {
+    auto: 'AUTO: sam zdecyduj o gęstości i liczbie ujęć na podstawie filmu, muzyki, obietnicy i czytelności. Nie przyjmuj z góry liczby klipów.',
+    few: 'MAŁO: preferuj mniej, mocniejszych ujęć, dłuższe holdy i selekcję bez wypełniacza. Nie rozciągaj ujęć, które nie mają wartości.',
+    medium: 'ŚREDNIO: zachowaj zrównoważoną mieszankę dłuższych ujęć, regularnych zmian i krótkich akcentów tam, gdzie uzasadnia je muzyka.',
+    many: 'DUŻO: preferuj gęstszy montaż oraz klastry kilku krótkich, różnych ujęć wokół mocnych serii akcentów. Nadal nie tnij na każdy beat i nie poświęcaj czytelności.'
+  };
+  return instructions[value] || instructions.auto;
+}
+
 async function esLoadDirectorAlgorithm() {
-  const response = await fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V4_CANDIDATE_PL.txt', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V4 (HTTP ' + response.status + ').');
+  const response = await fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V5_CANDIDATE_PL.txt', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V5 (HTTP ' + response.status + ').');
   const algorithm = (await response.text()).trim();
-  const required = ['PRIORYTET','1. BRAMKA MATERIAŁÓW','3. MUZYKA: PEŁNY ODSŁUCH','4. FILM: PRZEGLĄD CAŁOŚCI I DOWODY','8. SEKWENCJA I PAIRWISE CUT REVIEW','9. PACING','10. KRYTYKA CAŁEJ SEKWENCJI'];
+  const required = [
+    '1. ODCZYTAJ JUŻ ISTNIEJĄCY MONTAŻ ŹRÓDŁA',
+    '3. ODSŁUCHAJ MUZYKĘ JAK MONTAŻYSTA',
+    '4. ZBUDUJ MAPĘ OCZEKIWANIA I WZORCÓW',
+    '5. DECYDUJ, KIEDY CIĄĆ WZGLĘDEM DŹWIĘKU',
+    '6. GŁOS, ŚPIEW I DIALOG',
+    '7. PREFERENCJA GĘSTOŚCI UŻYTKOWNIKA',
+    '10. KOMPILACJA DO ISTNIEJĄCEGO JSON V5'
+  ];
   const missing = required.filter(token => !algorithm.includes(token));
-  if (missing.length) throw new Error('Algorytm V4 jest niekompletny: ' + missing.join(', '));
+  if (missing.length) throw new Error('Algorytm reżyserski V5 jest niekompletny: ' + missing.join(', '));
   return algorithm;
 }
 
@@ -916,13 +1017,16 @@ async function createPrompt() {
   invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
   const generationToken = promptCreationToken;
   try {
-    const [measurements, directorAlgorithm] = await Promise.all([getLocalAudioMeasurements(), esLoadDirectorAlgorithm()]);
+    const [measurements, directorAlgorithm, sourceCutMap] = await Promise.all([getLocalAudioMeasurements(), esLoadDirectorAlgorithm(), esGetSourceCutMap()]);
     if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
       throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania promptu. Kliknij ponownie „Przygotuj prompt”.');
     }
     const width = Number($('resolution').value) || 720;
     const height = width === 1080 ? 1920 : 1280;
     const fps = Number($('fps').value) || 30;
+    const clipDensity = $('clipDensity')?.value || 'auto';
+    const densityInstruction = esGetClipDensityInstruction(clipDensity);
+    const sourceCutMapText = esFormatSourceCutMap(sourceCutMap);
     const tracking = false; // Camera tracking is disabled in the default CREATE_EDIT profile.
     const prompt = `PRIORYTET 0 — WYKONAJ ZADANIE TERAZ
 Ten prompt i załączony PDF są kompletnym poleceniem CREATE_EDIT. Sam fakt dołączenia materiałów wideo/audio oraz dokumentu projektu oznacza, że użytkownik chce gotowy plan montażu dla EDIT STUDIO. Nie pytaj „co mam zrobić?”, nie proś o wybór, nie przedstawiaj streszczenia załączników, nie proponuj menu opcji ani nie kończ odpowiedzi pytaniem. Przeanalizuj materiały i od razu zwróć JEDEN kompletny, importowalny JSON V5. Poza JSON-em nie zwracaj żadnego tekstu.
@@ -939,12 +1043,20 @@ Film: ${videoFile.name}, długość ${videoDuration.toFixed(3)} s.
 Audio: ${audioFile.name}, długość ${audioDuration.toFixed(3)} s.\n\nTWARDY LIMIT CZASU ŹRÓDŁOWEGO — OBOWIĄZUJE BEZWZGLĘDNIE:\nFilm źródłowy trwa dokładnie ${videoDuration.toFixed(3)} s. Wszystkie source_start i source_end w source_observations.scenes ORAZ render_plan.clips muszą być czasami względnymi od początku tego jednego pliku Film. Każdy zakres musi spełniać: 0 ≤ source_start < source_end ≤ ${videoDuration.toFixed(3)} s. Żaden source_start ani source_end nie może przekraczać ${videoDuration.toFixed(3)} s. Nie używaj czasu z pliku Audio, dodatkowego filmu, PDF ani innego materiału jako czasu źródłowego klipu. output.duration jest długością montażu i NIE jest długością filmu źródłowego. Przed zwróceniem JSON sprawdź numerycznie każdy zakres sceny i każdego klipu względem tego limitu. Jeśli nie możesz potwierdzić zakresu w granicach filmu, pomiń go; nigdy nie zgaduj ani nie przekraczaj limitu.
 Output: ${width}x${height}, ${fps} FPS.
 Urządzenie docelowe: Xiaomi Redmi 14C. Projekt lokalny, bez API renderującego.
+ 
+PREFERENCJA GĘSTOŚCI MONTAŻU (MIĘKKI CEL, NIE QUOTA):
+${densityInstruction}
+Nie wymuszaj konkretnej liczby klipów, identycznych długości ani pustych przebitek. Jeżeli wybrana preferencja szkodzi rytmowi, czytelności lub sile edita, zachowaj jakość i krótko uzasadnij kompromis.
+
+LOKALNA MAPA KANDYDATÓW ZMIAN UJĘCIA (ADVISORY, NIE JEST CZĘŚCIĄ JSON):
+${sourceCutMapText}
+Traktuj to jako indeks istniejącego montażu źródła. Nie ignoruj go, szczególnie w gotowym trailerze/edicie. Zweryfikuj najważniejsze granice w obrazie; nie zakładaj, że wszystkie są dokładne. Unikaj nieświadomego łączenia kilku źródłowych ujęć w jeden wybrany klip.
 
 LOKALNE POMIARY AUDIO (READ-ONLY):
 ${JSON.stringify(measurements, null, 2)}
 Nie zmieniaj, nie poprawiaj i nie dopisuj żadnych wartości audio_measurements. Aplikacja wstawi rzeczywiste lokalne pomiary po imporcie. Używaj ich timestampów wyłącznie do propozycji anchorów w music_analysis/director_decisions.
 
-ALGORYTM REŻYSERSKI V4 — WYKONAJ CAŁY PROCES:
+ALGORYTM REŻYSERSKI V5 — WYKONAJ CAŁY PROCES:
 ${directorAlgorithm}
 
 KONTRAKT TECHNICZNY CREATE_EDIT V5 (NADRZĘDNY DLA WYKONYWANIA):
@@ -990,7 +1102,7 @@ Nie zwracaj przykładowego planu ani fikcyjnych danych. Wstaw faktycznie wybrane
     promptSnapshotManager.capture(getPromptInputSignature(), prompt, buildPdfContext(prompt));
     updatePreparedPromptButtons();
     window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PROMPT_READY'));
-    setStatus('planMessage', 'Prompt Gemini V5 przygotowany: algorytm reżyserski V4, clean cuts i lokalne pomiary audio.', 'good');
+    setStatus('planMessage', 'Prompt Gemini V5 przygotowany: algorytm reżyserski V5, mapa źródłowych cięć, preferencja gęstości i lokalne pomiary audio.', 'good');
   } catch (e) {
     if (generationToken !== promptCreationToken) return;
     invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
