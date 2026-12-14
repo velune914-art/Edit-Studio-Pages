@@ -1,21 +1,37 @@
 (() => {
   'use strict';
-  const byId = id => document.getElementById(id);
-  async function init() {
-    const count = byId('libraryCount'), empty = byId('libraryEmptyState'), status = byId('libraryStatus');
-    if (count) count.textContent = '0 pozycji';
+  const $ = id => document.getElementById(id);
+  async function load() {
+    const count=$('libraryCount'), empty=$('libraryEmptyState'), status=$('libraryStatus');
+    const field=$('libraryMasterPrompt'), button=$('copyMasterPromptBtn'), promptStatus=$('libraryPromptStatus');
+    if(count)count.textContent='0 pozycji';
     try {
-      const response = await fetch('./data/edit-library.json', { cache: 'no-cache' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json();
-      if (data?.schema !== 'edit-studio-library' || !Array.isArray(data.items)) throw new Error('Nieprawidłowy katalog.');
-      if (data.items.length + (data.principles || []).length + (data.references || []).length !== 0) throw new Error('Znaleziono stare wpisy.');
-      if (empty) empty.textContent = 'Biblioteka jest pusta. Stare pozycje są wyłączone. Nowe efekty lub przejścia dodamy dopiero po osobnym zaprojektowaniu i teście w podglądzie oraz eksporcie.';
-      if (status) status.textContent = 'Katalog sprawdzony: 0 przepisów, 0 efektów, 0 przejść, 0 referencji.';
-    } catch (error) {
-      if (status) { status.textContent = 'Nie udało się potwierdzić pustej biblioteki: ' + (error.message || String(error)); status.dataset.type = 'error'; }
+      const [masterResponse,catalogResponse]=await Promise.all([
+        fetch('./prompts/GEMINI_MASTER_PROMPT_PL.txt',{cache:'no-cache'}),
+        fetch('./data/edit-library.json',{cache:'no-cache'})
+      ]);
+      if(!masterResponse.ok)throw new Error('Master Prompt HTTP '+masterResponse.status);
+      if(!catalogResponse.ok)throw new Error('Katalog HTTP '+catalogResponse.status);
+      const master=await masterResponse.text(), catalog=await catalogResponse.json();
+      if(field)field.value=master;
+      if(button)button.disabled=!master.trim();
+      if(promptStatus){promptStatus.textContent='Master Prompt gotowy. Tryb CREATE_EDIT używa czystych cięć.';promptStatus.dataset.type='success';}
+      if(catalog?.schema!=='edit-studio-library'||!Array.isArray(catalog.items))throw new Error('Nieprawidłowy katalog.');
+      const total=catalog.items.length+(catalog.principles||[]).length+(catalog.references||[]).length;
+      if(total!==0)throw new Error('Znaleziono stare wpisy w wyczyszczonej bibliotece.');
+      if(empty)empty.textContent='Biblioteka jest pusta: 0 przepisów, 0 efektów, 0 przejść i 0 referencji. Nowe techniki dodamy dopiero po osobnych testach podglądu i eksportu.';
+      if(status)status.textContent='Katalog sprawdzony: 0 pozycji.';
+    } catch(error) {
+      if(status){status.textContent='Nie udało się potwierdzić pustej biblioteki: '+(error.message||String(error));status.dataset.type='error';}
+      if(promptStatus){promptStatus.textContent='Błąd ładowania: '+(error.message||String(error));promptStatus.dataset.type='error';}
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-  else void init();
+  async function copyPrompt(){
+    const field=$('libraryMasterPrompt'),status=$('libraryPromptStatus');
+    if(!field?.value)return;
+    try{await navigator.clipboard.writeText(field.value);status.textContent='Skopiowano cały Gemini Master Prompt.';status.dataset.type='success';}
+    catch(_){field.focus();field.select();let ok=false;try{ok=document.execCommand('copy')}catch{}status.textContent=ok?'Skopiowano cały Gemini Master Prompt.':'Schowek niedostępny. Zaznaczyłem tekst do ręcznego skopiowania.';status.dataset.type=ok?'success':'error';}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{void load();$('copyMasterPromptBtn')?.addEventListener('click',copyPrompt);},{once:true});
+  else {void load();$('copyMasterPromptBtn')?.addEventListener('click',copyPrompt);}
 })();

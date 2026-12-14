@@ -26,8 +26,6 @@
   let manualAudioFallbackBase = 0;
   let reverseSeekAt = 0;
   let activeVideos = [];
-  let mosaicFrameBusy=false, mosaicPendingTime=null, lastMosaicDrawAt=0;
-  let mosaicFrameSamples=[], mosaicFrameCount=0, lastMosaicPerformancePaint=0;
   let destroyed = false;
 
   function installElements() {
@@ -342,67 +340,11 @@
     return false;
   }
 
-  function toggleMosaicCanvas(show) {
-    if (show) {
-      if (typeof setPreviewCanvas === 'function') setPreviewCanvas();
-      canvas.classList.remove('edit-export-canvas');
-      canvas.classList.add('edit-mosaic-preview-canvas');
-      stage.dataset.previewMode='tile-mosaic';
-    } else {
-      canvas.classList.remove('edit-mosaic-preview-canvas');
-      canvas.classList.add('edit-export-canvas');
-      if(stage.dataset.previewMode==='tile-mosaic')stage.dataset.previewMode='native-video';
-    }
-  }
-
-  async function drawMosaicCanvasFrame(t) {
-    mosaicPendingTime=Number(t)||0;
-    if(mosaicFrameBusy)return;
-    mosaicFrameBusy=true;
-    toggleMosaicCanvas(true);
-    try {
-      while(mosaicPendingTime!==null) {
-        const requested=mosaicPendingTime;
-        mosaicPendingTime=null;
-        if(typeof window.composeFrameAt!=='function')throw new Error('Kompozytor kafelków nie został załadowany.');
-        const frameStarted=performance.now();
-        await window.composeFrameAt(requested);
-        const frameEnded=performance.now();
-        lastMosaicDrawAt=frameEnded;
-        mosaicFrameSamples.push(frameEnded-frameStarted);
-        if(mosaicFrameSamples.length>20)mosaicFrameSamples.shift();
-        mosaicFrameCount++;
-        if(frameEnded-lastMosaicPerformancePaint>1000){
-          lastMosaicPerformancePaint=frameEnded;
-          const average=mosaicFrameSamples.reduce((sum,value)=>sum+value,0)/Math.max(1,mosaicFrameSamples.length);
-          const fps=1000/Math.max(1,average);
-          $('previewState').textContent='Mozaika · '+fps.toFixed(1)+' kl./s · '+average.toFixed(0)+' ms/kl. · '+canvas.width+'×'+canvas.height;
-        }
-      }
-    } finally {
-      mosaicFrameBusy=false;
-      if(mosaicPendingTime!==null)void drawMosaicCanvasFrame(mosaicPendingTime);
-    }
-  }
-
   async function applyLiveFrame(t, shouldPlay=false, forceSeek=false) {
     if (!plan?.clips?.length || !videoUrl) return;
     const active = activeClipsAt(t);
-    if (!active.length) { toggleMosaicCanvas(false); applyGapOrEnding(t); return; }
+    if (!active.length) { applyGapOrEnding(t); return; }
     setOverlay();
-    if(active.length===1) {
-      const clip=active[0];
-      const mosaicEffect=window.ES_TILE_MOSAIC?.activeEffect(clip,t);
-      if(mosaicEffect) {
-        lastCompositionKey='mosaic:'+String(clip.id);
-        for(const v of [videoA,videoB]){if(v){v.pause();v.style.opacity='0';}}
-        activeVideos=[];
-        await drawMosaicCanvasFrame(t);
-        setOverlay(0,0,false,0);
-        return;
-      }
-    }
-    toggleMosaicCanvas(false);
     if (active.length === 1) {
       const clip = active[0];
       const reserved = new Set();
@@ -446,22 +388,6 @@
     }
 
     const active = activeClipsAt(previewTime);
-    const mosaicClip=active.length===1?active[0]:null;
-    const mosaicEffect=mosaicClip?window.ES_TILE_MOSAIC?.activeEffect(mosaicClip,previewTime):null;
-    if(mosaicEffect) {
-      const mosaicKey='mosaic:'+String(mosaicClip.id);
-      if(mosaicKey!==lastCompositionKey) {
-        lastCompositionKey=mosaicKey;
-        void applyLiveFrame(previewTime,true,false).catch(error=>setStatus('planMessage','Podgląd mozaiki: '+(error?.message||error),'warn'));
-      } else if(now-lastMosaicDrawAt>=50) {
-        void drawMosaicCanvasFrame(previewTime).catch(error=>setStatus('planMessage','Podgląd mozaiki: '+(error?.message||error),'warn'));
-      }
-      return;
-    }
-    if(String(lastCompositionKey).startsWith('mosaic:')) {
-      toggleMosaicCanvas(false);
-      lastCompositionKey='';
-    }
     const key = active.map(c => String(c.id)).join('|') || 'gap';
     const changed = key !== lastCompositionKey;
     if (changed) {
@@ -544,9 +470,6 @@
 
   function stopNativePreview() {
     previewPlaying = false;
-    toggleMosaicCanvas(false);
-    mosaicPendingTime=null;
-    lastCompositionKey='';
     cancelAnimationFrame(liveRaf); liveRaf=0;
     if (previewRaf) cancelAnimationFrame(previewRaf);
     previewRaf = 0;

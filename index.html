@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="application-version" content="EDIT STUDIO v5.0; smoothness and quality fix; local runtime">
-<title>EDIT STUDIO v5.0 SMOOTHNESS QUALITY FIX</title>
+<meta name="application-version" content="EDIT STUDIO v5.1; Plan Doctor; Local AI pilot; direct PDF">
+<title>EDIT STUDIO v5.1 · PLAN DOCTOR</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/native-preview.css">
 <link rel="stylesheet" href="css/library.css">
@@ -13,67 +13,49 @@
 <body>
 <div class="app">
 <header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>LOCAL NON-LINEAR EDIT ENGINE · v5.0</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
-<nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button><a class="nav-link" href="gemini-test.html">Test Gemini</a></nav>
+<nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
 <div class="workspace">
 <div class="stack">
 <section class="card">
-<div class="cardhead"><div><div class="eyebrow">01 / materiały</div><h2>Film do editu i muzyka</h2></div><span class="tiny">Lokalnie na urządzeniu</span></div>
+<div class="cardhead"><div><div class="eyebrow">01 / materiały</div><h2>Film źródłowy i muzyka</h2></div><span class="tiny">Lokalnie na urządzeniu</span></div>
 <div class="uploadgrid">
-<div class="uploadbox" id="videoBox"><div><div class="uploadtitle">🎬 Film do editu</div><div class="filename" id="videoName">Nie wybrano filmu</div></div><button class="pickerbtn" id="chooseVideoBtn">WYBIERZ FILM Z URZĄDZENIA</button><input id="videoInput" class="hidden-input" type="file" accept="video/*"></div>
-<div class="uploadbox" id="audioBox"><div><div class="uploadtitle">♫ Muzyka / dźwięk</div><div class="filename" id="audioName">Nie wybrano muzyki</div></div><button class="pickerbtn" id="chooseAudioBtn">WYBIERZ AUDIO Z URZĄDZENIA</button><input id="audioInput" class="hidden-input" type="file" accept="audio/*"><audio id="musicAudio" class="audio-preview" controls preload="metadata"></audio></div>
+<div class="uploadbox" id="videoBox"><div><div class="uploadtitle">🎬 Film źródłowy</div><div class="filename" id="videoName">Nie wybrano filmu</div></div><button class="pickerbtn" id="chooseVideoBtn">WYBIERZ FILM Z URZĄDZENIA</button><input id="videoInput" class="hidden-input" type="file" accept="video/*"></div>
+<div class="uploadbox" id="audioBox"><div><div class="uploadtitle">♫ Muzyka / dźwięk</div><div class="filename" id="audioName">Nie wybrano audio / filmu z muzyką</div></div><button class="pickerbtn" id="chooseAudioBtn">WYBIERZ AUDIO LUB FILM Z MUZYKĄ</button><input id="audioInput" class="hidden-input" type="file" accept="audio/*,video/*"><audio id="musicAudio" class="audio-preview" controls preload="metadata"></audio></div>
 </div>
-<div class="tile-source-upload">
-  <div class="tile-source-heading">Dodatkowe źródła obrazu</div>
-  <div class="help">Dynamic Tile Mosaic i import dodatkowych filmów są obecnie wyłączone. Do projektu wystarczy główny film i osobny plik audio.</div>
-  <button class="btn ghost" id="chooseTileSourcesBtn" type="button" disabled>MOZAIKA WYŁĄCZONA</button>
-  <input id="tileSourcesInput" class="hidden-input" type="file" accept="video/*" multiple disabled>
-  <div id="tileSourcesList" class="tile-source-list">Dodatkowe źródła są wyłączone.</div>
-  <div id="tileSourcesStatus" class="message">Katalog technik jest pusty. Nie dodawaj filmów do kafelków.</div>
-</div>
-<details class="advanced-media-options">
-<summary>Film referencyjny (opcjonalnie)</summary>
-<div class="uploadbox reference-upload" id="referenceVideoBox">
-  <div><div class="uploadtitle">🎞 Film referencyjny</div><div class="filename" id="referenceVideoName">Nie wybrano filmu referencyjnego</div><div class="help">Przykład editu do analizy stylu. Nie będzie używany jako źródło ujęć w gotowym montażu.</div></div>
-  <button class="pickerbtn" id="chooseReferenceVideoBtn" type="button">WYBIERZ FILM REFERENCYJNY</button>
-  <input id="referenceVideoInput" class="hidden-input" type="file" accept="video/*">
-</div>
-</details>
-<div class="message" id="mediaMessage">Wybierz oba pliki. Android otworzy systemowy wybór plików. Przy muzyce wybierz kategorię Audio lub plik z pamięci urządzenia.</div>
-<div class="message" id="sessionSaveStatus">Automatyczny zapis lokalny: pliki i plan zostaną przywrócone po ponownym otwarciu strony.</div>
-<div class="actions"><button class="btn ghost" id="clearAllProjectBtn" type="button">WYCZYŚĆ WSZYSTKO I ZACZNIJ OD NOWA</button></div>
-<div class="help">Usuwa bieżące pliki, prompt, plan, gotowy eksport i zapisane projekty z tej przeglądarki. Biblioteka technik jest obecnie pusta.</div>
+<div class="message" id="mediaMessage">Wybierz główny film oraz źródło dźwięku. Źródłem dźwięku może być MP3/M4A/WAV albo MP4 z muzyką. Jeśli wskażesz drugi film jako audio, jego obraz zostanie pominięty, a strona odczyta tylko soundtrack.</div>
 <div class="message" id="sourceQualitySummary">Kontrola jakości źródła pojawi się po wybraniu filmu.</div>
 <div class="actions" style="margin-top:9px"><button class="btn ghost" id="deviceCheckBtn">Sprawdź urządzenie i silnik</button><button class="btn ghost" id="audioAnalyseBtn" disabled>Analizuj rytm muzyki</button></div>
-<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" style="width:17px;height:17px;accent-color:var(--purple)"> Opcjonalnie dopasuj cięcia do rytmu muzyki</label><div class="help">Domyślnie wyłączone. Po włączeniu aplikacja może przesunąć granice cięć do pobliskich beatów. Używaj tylko wtedy, gdy chcesz takiej korekty.</div></div>
+<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--purple)"> Automatycznie dopasuj cięcia do rytmu muzyki</label><div class="help">Po wczytaniu planu strona sprawdzi pozycje cięć względem wykrytych beatów i skoryguje tylko niewielkie odchylenia.</div></div>
 <div class="message" id="audioAnalysisSummary">Analiza rytmu nie została jeszcze wykonana.</div>
 </section>
 <section class="card">
-<div class="cardhead"><div><div class="eyebrow">02 / prompt dla Gemini</div><h2>Zaprojektuj montaż dla tego filmu</h2></div><span class="tiny">Najpierw prompt, potem PDF</span></div>
-<div class="workflow-step">
-  <div class="workflow-step-heading"><span class="workflow-step-number">2</span><div><strong>Wygeneruj prompt reżyserski</strong><p>Prompt uwzględni temat filmu, analizę audio, wybór scen, ciągłość, rytm i realne możliwości EDIT STUDIO.</p></div></div>
-  <div class="actions"><button class="btn primary full" id="makePromptBtn" disabled>✦ GENERUJ PROMPT DLA GEMINI</button></div>
-  <div class="field"><label for="promptBox">Gotowy prompt dla tego materiału</label><textarea id="promptBox" readonly placeholder="Najpierw wczytaj film i muzykę, a następnie kliknij „Generuj prompt”." rows="10"></textarea><div class="help">Prompt jest przygotowany dla aktualnie wczytanych plików. Po zmianie filmu, muzyki lub ustawień wygeneruj go ponownie.</div></div>
-  <div id="planMessage" class="status"></div>
-</div>
-<div class="divider"></div>
-<div class="workflow-step">
-  <div class="workflow-step-heading"><span class="workflow-step-number">3</span><div><strong>Pobierz jeden kompletny PDF</strong><p>Dokument zawiera dynamiczny prompt, algorytm reżysera, Master Prompt i potwierdzenie wyczyszczenia biblioteki technik.</p></div></div>
-  <div id="geminiPackageChecklist" class="gemini-package-checklist">1. Wczytaj film i dźwięk. 2. Wygeneruj prompt. 3. Pobierz PDF.</div>
-  <button class="btn primary full" id="shareGeminiBtn" type="button" disabled>↓ POBIERZ GOTOWY PDF DLA GEMINI</button>
-  <div id="geminiPackageStatus" class="message">PDF będzie pobierany bez okna drukowania. Filmy i audio dołączysz osobno w Gemini.</div>
-  <div class="notice">W Gemini dołącz PDF, główny film i muzykę. Opcjonalny film referencyjny możesz dodać jako inspirację. Dodatkowe filmy do kafelków są wyłączone. Żadne media nie trafiają do PDF ani na serwer EDIT STUDIO.</div>
-</div>
-<div class="divider"></div>
-<div class="field"><label for="planBox">Odpowiedź Gemini / JSON planu</label><textarea id="planBox" placeholder="Wklej krótki JSON z Gemini: clips + opcjonalne transitions. Resztę uzupełni EDIT STUDIO."></textarea><div class="help">Możesz edytować JSON ręcznie. Po zmianach kliknij „Wczytaj plan Gemini”, żeby sprawdzić i zastosować edycję, a potem „Zapisz zmiany”, żeby aktualizować zapisany projekt.</div></div>
-<div class="actions"><button class="btn green" id="parsePlanBtn">✓ WCZYTAJ PLAN GEMINI</button><button class="btn" id="clearPlanBtn">Wyczyść</button><button class="btn ghost" id="exportPlanBtn">Zapisz JSON</button></div>
-</section>
-<section class="card">
-<div class="cardhead"><div><div class="eyebrow">03 / podgląd</div><h2>Podgląd montażu 9:16</h2></div><span class="tiny" id="previewState">Oczekiwanie na film</span></div>
+<div class="cardhead"><div><div class="eyebrow">02 / podgląd</div><h2>Podgląd montażu 9:16</h2></div><span class="tiny" id="previewState">Oczekiwanie na film</span></div>
 <div class="previewwrap"><div class="stage"><canvas id="stageCanvas" width="720" height="1280"></canvas><div class="stagehint" id="stageHint">DODAJ FILM I WCZYTAJ PLAN GEMINI</div></div>
 <div class="sidecontrols"><button class="btn primary" id="playBtn">▶ Odtwórz</button><button class="btn" id="stopBtn">■ Zatrzymaj</button><button class="btn" id="toStartBtn">↤ Początek</button><div class="filemeta"><div class="meta-row"><span>Film</span><strong id="videoMeta">—</strong></div><div class="meta-row"><span>Muzyka</span><strong id="audioMeta">—</strong></div><div class="meta-row"><span>Plan</span><strong id="planMeta">Brak</strong></div><div class="meta-row"><span>Silnik</span><strong id="decoderMeta">Nieaktywny</strong></div></div></div></div>
 <div class="timebar"><span class="timecode" id="timeCurrent">00:00.00</span><input id="scrubber" type="range" min="0" max="1" step="0.01" value="0"><span class="timecode" id="timeTotal">00:00.00</span></div>
 <div class="divider"></div><div class="cardhead"><h3>Oś montażowa / wybrane ujęcia</h3><span class="tiny" id="clipCount">0 klipów</span></div><div id="timelineRuler" class="timeline-ruler"><span>0 s</span><span>100%</span></div><div id="timelineView" class="timeline"><div class="empty">Po wczytaniu planu Gemini zobaczysz kolejność, długość i powtórzenia ujęć.</div></div><div class="divider"></div><div class="cliplist" id="clipList"><div class="empty">Lista klipów pojawi się po wczytaniu planu.</div></div>
+</section>
+<section class="card">
+<div class="cardhead"><div><div class="eyebrow">03 / analiza AI</div><h2>Prompt dla Gemini</h2></div><span class="tiny">Kopiuj → Gemini → wklej</span></div>
+<div class="field"><label for="promptBox">Prompt montażowy</label><textarea id="promptBox" readonly placeholder="Dodaj film i muzykę, a następnie przygotuj prompt."></textarea><div class="help">Prompt generuje kompaktowy plan JSON V5. Pomiar audio i kontrola techniczna są wykonywane lokalnie przez EDIT STUDIO. Podstawowy profil używa czystych cięć bez efektów i trackingu.</div></div>
+<div class="actions"><button class="btn primary" id="makePromptBtn" disabled>✦ Przygotuj prompt</button><button class="btn" id="copyPromptBtn" disabled>▣ Kopiuj</button><button class="btn ghost" id="openGeminiBtn">↗ Gemini + kopiuj prompt</button><button class="btn ghost" id="downloadGeminiPdfBtn" disabled>↓ Pobierz pakiet PDF</button></div>
+<div class="message" id="geminiPdfStatus" aria-live="polite">Pierwsza strona PDF jest poleceniem wykonawczym: Gemini ma od razu zwrócić JSON V5, bez pytań. Film i osobny plik audio dołączasz w Gemini. Przycisk Gemini kopiuje prompt i otwiera rozmowę.</div>
+<div class="divider"></div><div class="field"><label for="planBox">Odpowiedź Gemini / JSON planu</label><textarea id="planBox" placeholder="Wklej odpowiedź Gemini z jednym obiektem JSON. Możesz wkleić również tekst zawierający blok ```json ... ```."></textarea><div class="help">Obsługiwane są: dowolna kolejność scen, powtórzenia, freeze i reverse. Używaj wyłącznie czystych cięć, bez efektów, przejść stylizowanych i overlapów.</div></div>
+<div class="actions"><button class="btn green" id="parsePlanBtn">✓ Wczytaj plan</button><button class="btn" id="clearPlanBtn">Wyczyść</button><button class="btn ghost" id="exportPlanBtn">Zapisz JSON</button></div><div id="planMessage" class="status"></div>
+</section>
+<section class="card">
+<div class="cardhead"><div><div class="eyebrow">04 / AI NA URZĄDZENIU</div><h2>EDIT STUDIO Plan Doctor</h2></div><span class="tiny">Bez klucza API</span></div>
+<p class="tiny">Najpierw działa deterministyczna kontrola V5. Opcjonalny model lokalny może dodatkowo ocenić metadane montażu. Nie widzi filmu ani muzyki, nie zmienia planu i nie zastępuje walidatora. Najlepiej rozumie opisy po angielsku; polskie opisy mogą obniżyć jakość recenzji.</p>
+<div class="actions">
+<button class="btn ghost" id="localAiCheckBtn">Sprawdź urządzenie</button>
+<button class="btn" id="localAiLoadBtn" disabled>Pobierz model AI (~276 MB)</button>
+<button class="btn" id="localAiCpuBtn" disabled>Spróbuj tryb CPU</button>
+<button class="btn primary" id="localAiReviewBtn" disabled>Sprawdź plan AI</button>
+</div>
+<div class="message" id="localAiStatus" aria-live="polite">Model nie jest pobrany. Nic nie pobiera się automatycznie. Sprawdź zgodność urządzenia, a dopiero potem zdecyduj o pobraniu.</div>
+<div class="progress"><i id="localAiProgressFill"></i></div>
+<div class="message" id="localAiReport" aria-live="polite">Lokalna ocena AI pojawi się po poprawnym wczytaniu planu V5.</div>
 </section>
 </div>
 <aside class="stack">
@@ -81,35 +63,47 @@
 <div class="field"><label for="resolution">Rozdzielczość eksportu</label><select id="resolution"><option value="720">720 × 1280 · zalecane na telefon</option><option value="1080">1080 × 1920 · Full HD</option></select></div>
 <div class="two"><div class="field"><label for="fps">Klatki na sekundę</label><select id="fps"><option value="30">30 FPS · zalecane</option><option value="60">60 FPS · płynniejszy ruch, większe obciążenie</option></select></div><div class="field"><label for="fit">Dopasowanie kadru</label><select id="fit"><option value="cover">Wypełnij 9:16 · może przyciąć</option><option value="contain">Pokaż cały obraz · bez przycinania</option></select></div></div>
 <div class="help" style="margin:-3px 0 12px">FPS dotyczy gotowego eksportu. Podgląd na żywo korzysta z dekodera przeglądarki, więc zmiana 30/60 FPS nie musi być widoczna w oknie podglądu.</div><div class="help" style="margin:-7px 0 12px">60 FPS daje realną korzyść przy źródłach około 50–60 FPS. Przy źródle 30 FPS część klatek będzie powtórzona; aplikacja nie udaje interpolacji ruchu.</div><div class="message warn">Profil bazowy do testów Redmi 14C: 720p / 30 FPS. Nowy dekoder przygotowuje wymagane klatki w kolejności źródłowej, zamiast wielokrotnie przeszukiwać film podczas eksportu. Nie minimalizuj przeglądarki.</div>
-<div class="field"><label style="display:flex;align-items:center;gap:8px"><input id="cameraTracking" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--purple)"> Włączyć tracking BBox z Gemini</label><div class="help">Gemini wskaże położenie głównej postaci lub obiektu w kilku klatkach. EDIT STUDIO będzie płynnie prowadzić kadr za tym punktem podczas całego ujęcia. Renderer używa znormalizowanych BBox x/y/w/h i confidence. Tracking wymaga fit=cover; brak wiarygodnego BBox oznacza enabled:false.</div></div>
+<div class="field"><input id="cameraTracking" type="checkbox" disabled aria-hidden="true" style="display:none"><div class="help">Camera tracking jest wyłączony w podstawowym profilu CREATE_EDIT. Najpierw dopracowujemy selekcję ujęć, rytm i płynność renderowania.</div></div>
 <div class="notice">Silnik eksportu korzysta z bezpłatnej biblioteki Mediabunny ładowanej z CDN. Pliki wideo i audio pozostają w przeglądarce i nie są wysyłane do serwera.</div>
 </section>
 <section class="card"><div class="cardhead"><div><div class="eyebrow">05 / renderowanie</div><h2>Wykonaj edit</h2></div></div><p class="tiny">Renderer dekoduje źródłowe klatki bez skakania po dwóch elementach video, układa je według osi czasu i koduje wyjście z kontrolowanym znacznikiem czasu każdej klatki.</p>
 <button class="btn primary full" id="exportBtn" disabled>▶ GENERUJ GOTOWY EDIT</button><button class="btn ghost full" id="cancelExportBtn" disabled>Przerwij renderowanie</button><div class="status" id="exportStatus">Dodaj materiały i wczytaj poprawny plan.</div><div class="progress"><i id="progressFill"></i></div><div class="downloadbox" id="downloadBox"><a id="downloadLink" href="#" download="edit-studio-v3.mp4">↓ Pobierz gotowy film</a><small id="downloadInfo"></small></div>
 <div class="notice">Profil jakości dobiera bitrate do rozdzielczości i FPS: 720p/30 ≈ 9 Mb/s, 720p/60 ≈ 13 Mb/s, 1080p/30 ≈ 16 Mb/s, 1080p/60 ≈ 22 Mb/s. Dźwięk AAC MP4: 256 kb/s. MP4 (H.264 + AAC) będzie wybrany, jeśli przeglądarka obsługuje odpowiednie enkodery. W przeciwnym razie silnik spróbuje WebM (VP8/Opus). Jeśli oba formaty są niedostępne, pokaże konkretny błąd zamiast tworzyć pusty plik.</div>
 </section>
-<section class="card"><div class="cardhead"><div><div class="eyebrow">06 / zapis</div><h2>Projekt</h2></div></div><div class="field"><label for="projectName">Nazwa projektu</label><input id="projectName" value="TikTok Edit 01" maxlength="60"></div><div class="actions"><button class="btn" id="saveProjectBtn">Zapisz plan</button><button class="btn ghost" id="downloadProjectBtn">Eksportuj JSON</button></div><div class="footnote">Plan, filmy i muzyka są automatycznie zapisywane lokalnie w przeglądarce. Po ponownym otwarciu strony aplikacja spróbuje odtworzyć całą sesję. Pliki nie są wysyłane na serwer.</div></section>
+<section class="card"><div class="cardhead"><div><div class="eyebrow">06 / zapis</div><h2>Projekt</h2></div></div><div class="field"><label for="projectName">Nazwa projektu</label><input id="projectName" value="TikTok Edit 01" maxlength="60"></div><div class="actions"><button class="btn" id="saveProjectBtn">Zapisz plan</button><button class="btn ghost" id="downloadProjectBtn">Eksportuj JSON</button></div><div class="footnote">Projekt zapisuje plan w pamięci przeglądarki. Po ponownym otwarciu strony dodaj ponownie film i muzykę.</div></section>
 </aside>
 </div>
 </section>
 <section class="tab" id="tab-library">
 <section class="card">
 <div class="cardhead"><div><div class="eyebrow">EDIT STUDIO / LIBRARY RESET</div><h2>Biblioteka montażu</h2></div><span class="tiny" id="libraryCount">0 pozycji</span></div>
-<div class="library-empty" id="libraryEmptyState">Biblioteka została wyczyszczona. Wszystkie wcześniejsze przepisy, efekty, przejścia i techniki referencyjne zostały usunięte z katalogu. Odbudujemy ją od początku dopiero po osobnym zaprojektowaniu i przetestowaniu każdej pozycji.</div>
+<section class="library-master">
+<div class="library-master-head"><div><div class="eyebrow">INSTRUKCJA DLA GEMINI</div><h3>Gemini Master Prompt</h3></div><span class="library-support">ANALIZA REFERENCJI + TWORZENIE EDITU</span></div>
+<p class="library-detail-copy">Master Prompt nadal obsługuje analizę referencji. W trybie CREATE_EDIT Gemini ma teraz tworzyć montaż wyłącznie z czystych cięć. Biblioteka technik jest pusta, a stare efekty i przejścia są wyłączone.</p>
+<textarea id="libraryMasterPrompt" class="library-master-text" rows="8" readonly placeholder="Ładowanie Master Prompt…"></textarea>
+<div class="library-detail-actions">
+<button class="library-action primary" id="copyMasterPromptBtn" type="button" disabled>Kopiuj cały prompt</button>
+<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt TXT</a>
+</div>
+<div class="library-status" id="libraryPromptStatus" aria-live="polite"></div>
+</section>
+<div class="library-empty" id="libraryEmptyState">Biblioteka została wyczyszczona: 0 przepisów, 0 efektów, 0 przejść i 0 referencji. Dawne pozycje są wyłączone. Nowe techniki dodamy dopiero po osobnym zaprojektowaniu i testach.</div>
 <div class="library-status" id="libraryStatus" aria-live="polite"></div>
 </section>
 </section>
 
-<section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 8px;font-size:20px">Zapisane plany</h2><p class="help">Wybierz „Edytuj”, żeby otworzyć plan w Studio. Zmień jego JSON, kliknij „Wczytaj plan Gemini”, a potem „Zapisz zmiany”. Zmiany zastąpią ten sam zapis, nie utworzą kopii.</p><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.0 · native video preview · smoother motion updates · quality Canvas export</div>
+<section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.1 · Plan Doctor · Local AI pilot · direct PDF package</div>
 </div>
+
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
 <script src="js/app.js"></script>
 <script id="editStudioV5Engine" src="js/v5-engine.js"></script>
-<script src="js/tile-mosaic.js"></script>
+<script src="js/gemini-prompt-snapshot.js"></script>
 <script id="editStudioV5Integration" src="js/v5-integration.js"></script>
+<script src="js/gemini-pdf.js"></script>
+<script src="js/local-ai.js"></script>
 <script src="js/native-preview.js"></script>
 <script src="js/library.js"></script>
-<script src="js/session-persistence.js"></script>
 </body>
 </html>

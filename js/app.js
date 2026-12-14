@@ -13,37 +13,9 @@ ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 const musicAudio = $('musicAudio');
 const MEDIABUNNY_URL = 'https://esm.sh/mediabunny@1.66.7';
 let MB = null, mediaInput = null, videoTrack = null, videoSink = null;
-let videoFile=null,audioFile=null,referenceVideoFile=null,videoUrl=null,audioUrl=null,videoDuration=0,audioDuration=0,videoFirstTimestamp=0,videoReady=false,audioReady=false;
-let geminiMasterPromptText='',geminiDirectorAlgorithmText='',geminiLibraryJsonText='',geminiLibraryData=null,geminiDocsReady=false,geminiDocsError='';
-const ES_GEMINI_PROMPT_VERSION='EDIT-DIRECTOR-v3.3-CLEAN-CUT';
-let generatedPromptText='',generatedPromptSignature='',pdfMakePromise=null,pdfMakeReady=false;
-const geminiDocsPromise=Promise.all([
- fetch('./prompts/GEMINI_MASTER_PROMPT_PL.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Master Prompt HTTP '+r.status);return r.text()}),
- fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_PL.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Algorytm reżysera HTTP '+r.status);return r.text()}),
- fetch('./data/edit-library.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Biblioteka HTTP '+r.status);return r.text()})
-]).then(([master,algorithm,library])=>{
- geminiMasterPromptText=master;
- geminiDirectorAlgorithmText=algorithm;
- const parsed=JSON.parse(library);
- if(parsed?.schema!=='edit-studio-library'||!Array.isArray(parsed.items))throw new Error('Nieprawidłowa biblioteka JSON.');
- if(!Array.isArray(parsed.principles)||!Array.isArray(parsed.references))throw new Error('Nieprawidłowe sekcje biblioteki.');
- const ids=parsed.items.map(item=>item.id);
- if(new Set(ids).size!==ids.length)throw new Error('Biblioteka zawiera powtórzone identyfikatory.');
- geminiLibraryData=parsed;
- geminiLibraryJsonText=JSON.stringify(parsed,null,2);
-}).catch(error=>{geminiDocsError=error.message||String(error)}).finally(()=>{
- geminiDocsReady=!geminiDocsError;
- updateReadyState();
- updateGeminiPackageState();
-});
+let videoFile=null,audioFile=null,videoUrl=null,audioUrl=null,videoDuration=0,audioDuration=0,videoFirstTimestamp=0,videoReady=false,audioReady=false;
 let sourceVideoWidth=0,sourceVideoHeight=0,sourceVideoFps=0,sourceVideoBitrate=0,sourceVideoStatsEstimated=false;
-const tileSourceAssets = new Map();
-let tileSourceGeneration=0;
-window.EDIT_STUDIO_TILE_SOURCES = tileSourceAssets;
-const TILE_MOSAIC_DEVICE_LIMIT = Number(navigator.deviceMemory)>0 && Number(navigator.deviceMemory)<=3 ? 2 : 4;
-window.EDIT_STUDIO_TILE_LIMIT = TILE_MOSAIC_DEVICE_LIMIT;
 let plan=null,previewTime=0,previewPlaying=false,previewRaf=0,previewStartClock=0,previewStartTime=0,previewDrawBusy=false,previewToken=0;
-let activeSavedProjectId=null;
 let audioDiagnostics=null,decodedAudioCache=null,outputBlobUrl=null,rendering=false,renderCancelled=false;
 const frameCache = new Map();
 const sourceFrameBlobs = new Map();
@@ -73,35 +45,18 @@ const IMPLEMENTED_EFFECTS = {
  contrast:{name:'Contrast',desc:'Animowana regulacja kontrastu.',params:'amount'},
  brightness:{name:'Brightness',desc:'Regulacja jasności; pulse:true tworzy krótki akcent z miękkim wejściem i powrotem do neutralnej ekspozycji.',params:'amount, pulse (true/false)'},
  rotate:{name:'Rotation',desc:'Obrót kadru z interpolacją.',params:'from, to, easing'},
- speed_ramp:{name:'Speed Ramp',desc:'Nieliniowe mapowanie czasu klipu na czas źródłowy.',params:'points: [{at, speed}]'},
-  tile_mosaic:{name:'Dynamic Tile Mosaic Composite',desc:'Siatka 2–4 kafelków. Minimalnie używaj version:1, replace_base:true i tiles; każdy tile wymaga tylko id, source_id, source_start, source_end, rect. Keyframes i easing są opcjonalne i domyślnie pomijane.',params:'params:{version:1,replace_base:true,tiles:[{id,source_id,source_start,source_end,rect}]}; nie dodawaj keyframes/easing bez realnej potrzeby'},
+ speed_ramp:{name:'Speed Ramp',desc:'Nieliniowe mapowanie czasu klipu na czas źródłowy.',params:'points: [{at, speed}]'}
 };
+const REPEAT_TECHNIQUES = [
+ ['Stutter Repeat','Kilka krótkich kopii tego samego fragmentu na rytmicznych akcentach.','DUPLIKATY KLIPÓW'],
+ ['Echo Repeat','Powtórne użycie ujęcia z przesunięciem w czasie.','DUPLIKATY KLIPÓW'],
+ ['Freeze Frame','source_start = source_end utrzymuje wybraną klatkę.','STOP-KLATKA'],
+ ['Repeated Scene','Wiele klipów może odwoływać się do tego samego zakresu źródłowego.','NIELINIOWO'],
+ ['Reverse','source_end < source_start odtwarza źródło wstecz.','ODWRÓCONY CZAS'],
+ ['Velocity Ramp','Speed ramp zmienia tempo ruchu przez krzywą prędkości.','REMAPOWANIE CZASU']
+];
 function formatTime(s){s=Number(s);if(!Number.isFinite(s)||s<0)s=0;const m=Math.floor(s/60),sec=(s%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+sec}
 function fmtSize(n){if(!n)return '—';const u=['B','KB','MB','GB'];let i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++}return v.toFixed(i?1:0)+' '+u[i]}
-function fileSignature(file){
- if(!file)return null;
- return {name:file.name,size:file.size,lastModified:file.lastModified,type:file.type};
-}
-function getPromptInputSignature(){
- const extra=[...tileSourceAssets.entries()].filter(([id,source])=>id!=='source_main'&&source?.file).map(([id,source])=>({
-  id,file:fileSignature(source.file),duration:Number(source.duration)||0,width:Number(source.width)||0,height:Number(source.height)||0
- }));
- return JSON.stringify({
-  promptVersion:ES_GEMINI_PROMPT_VERSION,video:fileSignature(videoFile),audio:fileSignature(audioFile),reference:fileSignature(referenceVideoFile),
-  videoDuration,audioDuration,sourceVideoWidth,sourceVideoHeight,sourceVideoFps,sourceVideoStatsEstimated,
-  sampleRate:decodedAudioCache?.sampleRate||null,audioDiagnostics,
-  resolution:$('resolution')?.value,fps:$('fps')?.value,fit:$('fit')?.value,
-  cameraTracking:$('cameraTracking')?.checked,snapBeats:$('snapBeats')?.checked,extra
- });
-}
-function resetPreparedPrompt(){
- generatedPromptText='';
- generatedPromptSignature='';
- const field=$('promptBox');
- if(field)field.value='';
- updateGeminiPackageState();
-}
-
 function setStatus(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className=kind?'message '+kind:'status'}
 function setEngineState(text,state=''){ $('engineStatus').textContent=text; $('engineLed').className='led'+(state?' '+state:''); $('decoderMeta').textContent=text; }
 function switchTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+name))}
@@ -130,89 +85,18 @@ async function loadVideoEngine(file){
  }
  sourceVideoStatsEstimated=sourceVideoFps>0||sourceVideoBitrate>0;
  videoSink=new lib.CanvasSink(videoTrack,{width:Math.min(1280,Math.max(1,sourceVideoWidth||1280)),poolSize:2});
- tileSourceAssets.set('source_main',{id:'source_main',file:videoFile,input:mediaInput,track:videoTrack,sink:videoSink,duration:videoDuration,firstTimestamp:videoFirstTimestamp,width:sourceVideoWidth,height:sourceVideoHeight});
- renderTileSourceList();
  frameCache.clear();sourceFrameBlobs.clear();sourceFrameBlobBytes=0;setEngineState('DEKODER GOTOWY','ok');videoReady=true;
  $('previewState').textContent='Dekoder klatek gotowy';$('videoMeta').textContent=formatTime(videoDuration);$('decoderMeta').textContent='CanvasSink / uporządkowane dekodowanie';
  updateSourceQualitySummary();drawPlaceholder('FILM ZAŁADOWANY · CZEKA NA PLAN');updateReadyState();
  if(window.EDIT_STUDIO_V5_MEDIA_READY)await window.EDIT_STUDIO_V5_MEDIA_READY();
 }
-function clearAdditionalTileSources(){
-  for(const [id,source] of [...tileSourceAssets.entries()]){
-    if(id==='source_main')continue;
-    try{source.input?.dispose?.()}catch(_){}
-    const prefix=id+'::';
-    for(const [key,value] of [...frameCache.entries()])if(key.startsWith(prefix)){try{value?.close?.()}catch(_){}frameCache.delete(key)}
-    for(const key of [...sourceFramePromises.keys()])if(key.startsWith(prefix))sourceFramePromises.delete(key);
-    sourceDecodeQueues.delete(id+'::'+String(source.cacheKey||''));
-    tileSourceAssets.delete(id);
-  }
-  renderTileSourceList();
-}
-function renderTileSourceList(){
-  const host=$('tileSourcesList');if(!host)return;
-  host.replaceChildren();
-  const sources=[...tileSourceAssets.values()];
-  if(!sources.length){host.textContent='Najpierw wczytaj główny film.';return;}
-  for(const source of sources){
-    const row=document.createElement('div');row.className='tile-source-row';
-    const name=document.createElement('strong');name.textContent=source.id==='source_main'?'Główny film · source_main':'Dodatkowy film · '+source.id;
-    const meta=document.createElement('span');
-    meta.textContent=(source.file?.name||'film')+' · '+formatTime(source.duration||0)+' · '+(source.width||'?')+'×'+(source.height||'?');
-    row.append(name,meta);host.append(row);
-  }
-  updateGeminiPackageState();
-}
-async function importAdditionalTileSources(files){
-  if(!videoReady||!tileSourceAssets.has('source_main'))throw new Error('Najpierw wczytaj główny film źródłowy.');
-  const inputFiles=Array.from(files||[]);if(!inputFiles.length)return;
-  const maxExtra=(Number(window.EDIT_STUDIO_TILE_LIMIT)||4)-1;
-  clearAdditionalTileSources();
-  const accepted=inputFiles.slice(0,maxExtra),lib=await ensureMediabunny(),failures=[];
-  for(let i=0;i<accepted.length;i++){
-    const file=accepted[i],id='tile_src_'+String(i+1).padStart(2,'0');let input=null;
-    try{
-      input=new lib.Input({formats:lib.ALL_FORMATS,source:new lib.BlobSource(file)});
-      const track=await input.getPrimaryVideoTrack();
-      if(!track)throw new Error('Nie znaleziono ścieżki wideo.');
-      if(!(await track.canDecode()))throw new Error('Przeglądarka nie ma zgodnego dekodera.');
-      const [endValue,firstValue,widthValue,heightValue]=await Promise.all([track.computeDuration(),track.getFirstTimestamp(),track.getDisplayWidth(),track.getDisplayHeight()]);
-      const firstTimestamp=Number.isFinite(Number(firstValue))?Number(firstValue):0,duration=Number(endValue)-firstTimestamp;
-      if(!(Number.isFinite(duration)&&duration>0))throw new Error('Nieprawidłowa długość filmu.');
-      const width=Number(widthValue)||0,height=Number(heightValue)||0,sink=new lib.CanvasSink(track,{width:Math.min(1280,Math.max(1,width||1280)),poolSize:1});
-      tileSourceAssets.set(id,{id,cacheKey:++tileSourceGeneration,file,input,track,sink,duration,firstTimestamp,width,height});
-    }catch(error){try{input?.dispose?.()}catch(_){}failures.push(file.name+': '+(error.message||error));}
-  }
-  renderTileSourceList();
-  const skipped=Math.max(0,inputFiles.length-accepted.length),messages=[];
-  if(skipped)messages.push('Pominięto '+skipped+' pliki. Limit: 3 dodatkowe filmy.');
-  if(failures.length)messages.push(failures.join(' '));
-  if(TILE_MOSAIC_DEVICE_LIMIT<4)messages.push('Limit sprzętowy tego urządzenia: maksymalnie '+TILE_MOSAIC_DEVICE_LIMIT+' kafelki w mozaice.');
-  if(!messages.length)messages.push('Dodano '+accepted.length+' dodatkowych źródeł. Dostępne identyfikatory są widoczne na liście.');
-  $('tileSourcesStatus').textContent=messages.join(' ');
-  $('tileSourcesStatus').className='message '+(failures.length||skipped?'warn':'good');
-  if(window.EDIT_STUDIO_V5_TILE_SOURCES_READY)await window.EDIT_STUDIO_V5_TILE_SOURCES_READY();
-}
-function updateReadyState(){const ok=!!(videoFile&&audioFile&&videoReady&&audioReady);$('makePromptBtn').disabled=!(ok&&geminiDocsReady);$('audioAnalyseBtn').disabled=!(audioFile&&audioReady);$('previewState').textContent=ok?'Materiały gotowe':videoFile?'Dodaj muzykę':audioFile?'Dodaj film':'Oczekiwanie na materiały'}
+function updateReadyState(){const ok=!!(videoFile&&audioFile&&videoReady&&audioReady);$('makePromptBtn').disabled=!ok;$('audioAnalyseBtn').disabled=!(audioFile&&audioReady);$('previewState').textContent=ok?'Materiały gotowe':videoFile?'Dodaj muzykę':audioFile?'Dodaj film':'Oczekiwanie na materiały'}
 function updateReadyPlan(){const ok=!!(videoFile&&audioFile&&videoSink&&plan&&plan.clips?.length);$('exportBtn').disabled=!ok;$('planMeta').textContent=plan?plan.clips.length+' ujęć':'Brak';$('clipCount').textContent=plan?plan.clips.length+' klipów':'0 klipów';$('timeTotal').textContent=formatTime(getDuration());$('scrubber').max=Math.max(.01,getDuration());$('scrubber').value=Math.min(previewTime,getDuration()||0)}
 function drawPlaceholder(text){ctx.fillStyle='#05070b';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#293347';ctx.lineWidth=3;ctx.strokeRect(canvas.width*.12,canvas.height*.12,canvas.width*.76,canvas.height*.76);ctx.textAlign='center';ctx.fillStyle='#9ca9be';ctx.font='bold 25px system-ui';ctx.fillText('EDIT STUDIO',canvas.width/2,canvas.height/2-18);ctx.font='16px system-ui';ctx.fillText(text,canvas.width/2,canvas.height/2+20);}
 $('chooseVideoBtn').addEventListener('click',()=>$('videoInput').click());
-$('chooseTileSourcesBtn').addEventListener('click',()=>{if(!videoReady){$('tileSourcesStatus').textContent='Najpierw wczytaj główny film.';$('tileSourcesStatus').className='message warn';return}$('tileSourcesInput').click()});
-$('tileSourcesInput').addEventListener('change',async e=>{try{await importAdditionalTileSources(e.target.files)}catch(error){$('tileSourcesStatus').textContent='Nie udało się dodać filmów: '+(error.message||error);$('tileSourcesStatus').className='message bad'}finally{resetPreparedPrompt();e.target.value=''}});
-
 $('chooseAudioBtn').addEventListener('click',()=>$('audioInput').click());
-$('chooseReferenceVideoBtn').addEventListener('click',()=>$('referenceVideoInput').click());
-$('referenceVideoInput').addEventListener('change',e=>{
- const f=e.target.files?.[0];if(!f)return;
- referenceVideoFile=f;
- resetPreparedPrompt();
- $('referenceVideoName').textContent=f.name+' · '+fmtSize(f.size);
- $('referenceVideoBox').classList.add('ready');
- updateGeminiPackageState();
- e.target.value='';
-});
-$('videoInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;stopPreview();clearAdditionalTileSources();try{mediaInput?.dispose?.()}catch(_){}mediaInput=null;tileSourceAssets.clear();videoFile=f;resetPreparedPrompt();videoReady=false;plan=null;videoDuration=0;updateGeminiPackageState();videoSink=null;videoTrack=null;sourceVideoWidth=0;sourceVideoHeight=0;sourceVideoFps=0;sourceVideoBitrate=0;sourceVideoStatsEstimated=false;updateSourceQualitySummary();frameCache.clear();sourceFrameBlobs.clear();sourceFrameBlobBytes=0;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('videoName').textContent=f.name+' · '+fmtSize(f.size);$('videoBox').classList.add('ready');$('planBox').value='';renderClipList();renderTimeline();updateReadyPlan();$('mediaMessage').textContent='Film wybrany. Przygotowuję dekoder klatek…';const meta=$('metadataVideo');meta.src=videoUrl;meta.load();meta.onloadedmetadata=()=>{if(Number.isFinite(meta.duration)){videoDuration=meta.duration;$('videoMeta').textContent=formatTime(videoDuration);updateReadyState()}};try{await loadVideoEngine(f);$('mediaMessage').textContent='Film załadowany. Plik pozostaje lokalnie w przeglądarce.';$('mediaMessage').className='message good'}catch(err){setEngineState('BŁĄD DEKODERA','');videoReady=false;$('mediaMessage').textContent=err.message;$('mediaMessage').className='message bad';setStatus('planMessage',err.message,'bad')}updateReadyState();updateGeminiPackageState();e.target.value=''});
-$('audioInput').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;audioFile=f;resetPreparedPrompt();audioReady=false;audioDiagnostics=null;decodedAudioCache=null;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(f);musicAudio.src=audioUrl;musicAudio.load();$('audioName').textContent=f.name+' · '+fmtSize(f.size);$('audioBox').classList.add('ready');musicAudio.onloadedmetadata=()=>{audioDuration=musicAudio.duration||0;audioReady=audioDuration>0;$('audioMeta').textContent=formatTime(audioDuration);updateReadyState();updateGeminiPackageState();if(window.EDIT_STUDIO_V5_AUDIO_READY)window.EDIT_STUDIO_V5_AUDIO_READY();if(audioReady&&!audioDiagnostics)void analyseAudio()};musicAudio.onerror=()=>{setStatus('planMessage','Nie udało się odczytać audio. Wybierz MP3, M4A, WAV lub inny format obsługiwany przez przeglądarkę.','bad')};$('mediaMessage').textContent='Muzyka wybrana. Możesz odsłuchać ją w odtwarzaczu.';$('mediaMessage').className='message good';updateReadyState();e.target.value=''});
+$('videoInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;stopPreview();videoFile=f;videoReady=false;plan=null;videoDuration=0;videoSink=null;videoTrack=null;sourceVideoWidth=0;sourceVideoHeight=0;sourceVideoFps=0;sourceVideoBitrate=0;sourceVideoStatsEstimated=false;updateSourceQualitySummary();frameCache.clear();sourceFrameBlobs.clear();sourceFrameBlobBytes=0;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('videoName').textContent=f.name+' · '+fmtSize(f.size);$('videoBox').classList.add('ready');$('planBox').value='';renderClipList();renderTimeline();updateReadyPlan();$('mediaMessage').textContent='Film wybrany. Przygotowuję dekoder klatek…';const meta=$('metadataVideo');meta.src=videoUrl;meta.load();meta.onloadedmetadata=()=>{if(Number.isFinite(meta.duration)){videoDuration=meta.duration;$('videoMeta').textContent=formatTime(videoDuration);updateReadyState()}};try{await loadVideoEngine(f);$('mediaMessage').textContent='Film załadowany. Plik pozostaje lokalnie w przeglądarce.';$('mediaMessage').className='message good'}catch(err){setEngineState('BŁĄD DEKODERA','');videoReady=false;$('mediaMessage').textContent=err.message;$('mediaMessage').className='message bad';setStatus('planMessage',err.message,'bad')}updateReadyState();e.target.value=''});
+$('audioInput').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;audioFile=f;audioReady=false;audioDiagnostics=null;decodedAudioCache=null;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(f);musicAudio.src=audioUrl;musicAudio.load();$('audioName').textContent=f.name+' · '+fmtSize(f.size);$('audioBox').classList.add('ready');musicAudio.onloadedmetadata=()=>{audioDuration=musicAudio.duration||0;audioReady=audioDuration>0;$('audioMeta').textContent=formatTime(audioDuration);updateReadyState();if(window.EDIT_STUDIO_V5_AUDIO_READY)window.EDIT_STUDIO_V5_AUDIO_READY()};musicAudio.onerror=()=>{setStatus('planMessage','Nie udało się odczytać ścieżki dźwiękowej. Wybierz MP3/M4A/WAV albo MP4/MOV zawierający obsługiwany dźwięk.','bad')};$('mediaMessage').textContent='Muzyka wybrana. Możesz odsłuchać ją w odtwarzaczu.';$('mediaMessage').className='message good';updateReadyState();e.target.value=''});
 async function checkDevice(){
  try{
   const lib=await ensureMediabunny(),width=Number(plan?.output?.width||$('resolution').value||720),height=Number(plan?.output?.height||Math.round(width*16/9)),fps=Number(plan?.output?.fps||$('fps').value||30),sampleRate=Number(plan?.output?.audio_sample_rate||48000);
@@ -227,7 +111,7 @@ async function checkDevice(){
  }catch(e){$('mediaMessage').textContent=e.message;$('mediaMessage').className='message bad'}
 }
 $('deviceCheckBtn').addEventListener('click',checkDevice);
-async function decodeAudioFile(file){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Web Audio nie jest dostępne w tej przeglądarce.');const ac=new AC();try{const data=await file.arrayBuffer();return await ac.decodeAudioData(data)}finally{await ac.close().catch(()=>{})}}
+async function decodeAudioFile(file){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Web Audio nie jest dostępne w tej przeglądarce.');const ac=new AC();try{const data=await file.arrayBuffer();try{return await ac.decodeAudioData(data)}catch(error){throw new Error('Nie udało się zdekodować ścieżki dźwiękowej z pliku '+(file?.name||'audio')+'. Jeśli to MP4/MOV, plik musi zawierać dźwięk w formacie obsługiwanym przez przeglądarkę. Możesz też wybrać osobny MP3/M4A/WAV.')}}finally{await ac.close().catch(()=>{})}}
 function fftInPlace(re,im){
  const n=re.length;let j=0;
  for(let i=1;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let tr=re[i];re[i]=re[j];re[j]=tr;tr=im[i];im[i]=im[j];im[j]=tr}}
@@ -293,22 +177,20 @@ async function analyseAudio(){
   const bpm=audioDiagnostics.bpm?audioDiagnostics.bpm+' BPM':'niepewne tempo';
   $('audioAnalysisSummary').textContent='Analiza gotowa: '+bpm+' · pewność '+Math.round(audioDiagnostics.tempoConfidence*100)+'% · '+audioDiagnostics.beats.length+' punktów siatki rytmu · '+audioDiagnostics.strongTransients.length+' mocnych ataków. Analiza obejmuje pierwsze '+audioDiagnostics.analysedDuration.toFixed(1)+' s utworu.';
   setStatus('planMessage','Analiza muzyki gotowa. Siatka rytmu i ataki zostaną przekazane Gemini oraz wykorzystane do korekty cięć.','good');
-  if(window.EDIT_STUDIO_SESSION_AUDIO_ANALYSED)window.EDIT_STUDIO_SESSION_AUDIO_ANALYSED();
  }catch(e){audioDiagnostics=null;$('audioAnalysisSummary').textContent='Nie udało się przeanalizować muzyki: '+e.message;setStatus('planMessage','Analiza muzyki nie powiodła się: '+e.message,'warn')}
- finally{$('audioAnalyseBtn').disabled=!audioFile;updateGeminiPackageState()}
+ finally{$('audioAnalyseBtn').disabled=!audioFile}
 }
 $('audioAnalyseBtn').addEventListener('click',analyseAudio);
 function currentTransitionList(){return Object.entries(IMPLEMENTED_TRANSITIONS).map(([k,v])=>'- '+k+': '+v.desc).join('\n')}
 function currentEffectList(){return Object.entries(IMPLEMENTED_EFFECTS).map(([k,v])=>'- '+k+': '+v.desc+' Parametry: '+v.params+'.').join('\n')}
 async function createPrompt(){
- resetPreparedPrompt();
  if(!videoFile||!audioFile){setStatus('planMessage','Najpierw dodaj film oraz muzykę.','warn');return}
  if(!audioDiagnostics) await analyseAudio();
  if(!decodedAudioCache || !Number.isInteger(decodedAudioCache.sampleRate)){
   setStatus('planMessage','Nie udało się potwierdzić sample rate audio. Ponownie wybierz plik lub sprawdź jego dekodowanie.','bad');
   return;
  }
- const w=Number($('resolution').value),h=Math.round(w*16/9),fps=Number($('fps').value),trackingEnabled=$('cameraTracking').checked;
+ const w=Number($('resolution').value),h=Math.round(w*16/9),fps=Number($('fps').value);
  const analysis=audioDiagnostics||{};
  const audioRate=decodedAudioCache.sampleRate;
  const beatInfo={
@@ -323,39 +205,48 @@ async function createPrompt(){
   transients:analysis.strongTransients||[],
   energy_curve:analysis.energyCurve||[]
  };
- const availableTileSources=[...tileSourceAssets.values()].map(source=>({source_id:source.id,file:source.file?.name||'video',duration_seconds:Number(source.duration.toFixed(3)),width:source.width,height:source.height}));
-  const tileSourcesPrompt='Dodatkowe źródła obrazu są wyłączone.';
-  const effects="BIBLIOTEKA EFEKTÓW JEST WYŁĄCZONA I WYCZYSZCZONA. Nie dodawaj fx ani effects do żadnego klipu; pozostaw effects:[] we wszystkich klipach.";
- const transitions="Biblioteka przejść jest wyłączona. Używaj wyłącznie czystych cięć; render_plan.transitions musi być pustą tablicą []. Nie twórz overlapów.";
- const tracking=trackingEnabled?`
-CAMERA TRACKING v5.0 JEST WŁĄCZONY:
-- Możesz włączyć tracking tylko dla obiektów rzeczywiście widocznych w źródłowym filmie.
-- Najpierw utwórz source_observations.scenes[].objects[] z unikalnym id, type i bbox_keyframes.
-- Każdy bbox_keyframe ma source_time, bbox:{x,y,w,h} i confidence. Współrzędne BBox są znormalizowane 0..1 względem oryginalnej klatki.
-- W clip.camera_tracking użyj dokładnie: {enabled:true,target_id:"object_id",screen_anchor:{x:0.5,y:0.43},max_pan_per_sec:...,max_zoom_rate_per_sec:...,max_zoom:...,keyframes:[{source_time:...,bbox:{x:...,y:...,w:...,h:...},confidence:...}]}.
-- target_id musi wskazywać obiekt z source_observations. Keyframes muszą leżeć w zakresie źródłowym klipu i być uporządkowane.
-- Jeśli położenia obiektu nie da się ustalić wiarygodnie, ustaw enabled:false albo pomiń tracking. Nie wymyślaj BBox.`:
-`CAMERA TRACKING JEST WYŁĄCZONY:
-Nie dodawaj camera_tracking do klipów. Nie dodawaj sztucznych BBox ani identyfikatorów obiektów tylko po to, aby wypełnić schemat.`;
+ const effects='BIBLIOTEKA EFEKTÓW WYŁĄCZONA. Nie dodawaj fx ani effects; pozostaw effects:[] .';
+ const transitions='BIBLIOTEKA PRZEJŚĆ WYŁĄCZONA. Używaj wyłącznie czystych cięć: transitions:[], bez overlapów.';
+ const tracking=`CAMERA TRACKING JEST WYŁĄCZONY:
+Nie dodawaj camera_tracking, BBox ani identyfikatorów obiektów. Podstawowy profil CREATE_EDIT używa wyłącznie clean cuts.`;
  const example={
-  clips:[
-   {id:"clip_01",src:[1.2,4.25],at:[0,3.05]},
-   {id:"clip_02",src:[5.1,8.75],at:[2.85,6.5]}
-  ],
-  transitions:[]
+  schema:"edit-studio-plan",
+  version:5,
+  field_status:{
+   source_observations:"advisory",
+   music_analysis:"advisory",
+   audio_measurements:"executable_readonly",
+   director_decisions:"advisory",
+   render_plan:"executable",
+   validation_report:"advisory"
+  },
+  source_observations:{scenes:[{id:"scene_01",source_start:1.2,source_end:4.8,quality:.9,motion:.7,readability:.9,emotion:.7,uniqueness:.8,camera_motion:"delikatny ruch w prawo",objects:[],actions:["bohater odwraca się do kamery"]}]},
+  music_analysis:{mood:"dynamiczny, narastający",sections:[{type:"build",start:0,end:5},{type:"drop",start:5,end:12}],phrases:[{start:0,end:2.5,energy:.5},{start:2.5,end:5,energy:.8},{start:5,end:12,energy:1}],anchors:{}},
+  audio_measurements:beatInfo,
+  director_decisions:{
+   version:1,
+   narrative:{structure:[],duration_target:12,theme:"",style_direction:"",rationale:"struktura dobrana do celu i treści konkretnego materiału"},
+   shots:[{observation_id:"scene_01",render_clip_ids:["clip_01"],role:"hook",rationale:"najczytelniejszy kadr na otwarcie",priority:.9}]
+  },
+  render_plan:{
+   output:{width:w,height:h,fps,duration:12,fit:"cover",fastStart:false},
+   clips:[{id:"clip_01",source_start:1.2,source_end:4.8,timeline_start:0,timeline_end:12,layer:0,fit:"cover",effects:[]}],
+   transitions:[],gaps:[],
+   music:{source_start:0,source_end:Math.min(12,audioDuration),offset:0,volume:.9,fade_in:.05,fade_out:.2,sync_to_beats:true}
+  }
  };
- const referenceInfo=referenceVideoFile?referenceVideoFile.name+' · '+fmtSize(referenceVideoFile.size):'nie dołączono';
- const prompt=`EDIT STUDIO DYNAMIC PROMPT: ${ES_GEMINI_PROMPT_VERSION}\n\nJESTEŚ REŻYSEREM MONTAŻU, MONTAŻYSTĄ MUZYCZNYM I KONTROLEREM JAKOŚCI. Projektujesz kompletny edit dla EDIT STUDIO. Otrzymasz film do editu, muzykę, ewentualnie nową referencję dostarczoną do bieżącego zadania oraz PDF z instrukcjami czystego startu i pustym katalogiem technik. Nie korzystaj z archiwalnych analiz ani dawnych implementacji.
+ const prompt=`PRIORYTET 0 — WYKONAJ ZADANIE TERAZ
+Jeśli użytkownik dołączył filmy, audio i dokument projektu, domyślnym zadaniem jest CREATE_EDIT. Dokument zawierający tylko tytuł ustala nazwę projektu. Nie pytaj, co zrobić, nie streszczaj plików i nie proponuj opcji. Zwróć od razu jeden kompletny, importowalny JSON V5, bez markdownu, komentarzy i dodatkowego tekstu.
+Aktualny renderer obsługuje jeden główny film i jedno wejście audio. Wejście audio może być MP3/M4A/WAV albo MP4/MOV z soundtrackiem; z takiego kontenera używaj wyłącznie dźwięku, bez klatek obrazu. Użyj pliku oznaczonego poniżej jako Film; pozostałe filmy traktuj wyłącznie jako kontekst i nie używaj ich timestampów w source ranges.
+
+JESTEŚ REŻYSEREM MONTAŻU, MONTAŻYSTĄ MUZYCZNYM I COLOR EDITOREM. Projektujesz kompletny, spójny TikTok edit dla EDIT STUDIO v5.0. Otrzymasz oryginalny film i muzykę oraz, jeśli użytkownik dołączy, PDF „Biblioteka montażu EDIT STUDIO”.
 
 CEL:
-Stwórz najlepszy możliwy edit dla tego konkretnego filmu i muzyki. Przeczytaj w tym samym PDF pełny rozdział EDIT DIRECTOR ALGORITHM v3.1. Biblioteka technik jest pusta. W tym profilu stosuj wyłącznie zwykłe cięcia. Nie dodawaj efektów, stylizowanych przejść ani overlapów. Skup się na doborze ujęć, kadrowaniu, długości, kolejności, ciągłości i muzyce. Każdy klip ma effects:[], a render_plan.transitions ma być pustą tablicą.
+Stwórz dobry edit, a nie pokaz efektów. Biblioteka technik została wyczyszczona. Nie dodawaj efektów, transitions ani overlapów. Skup się na wyborze ujęć, historii, rytmie, kadrowaniu i czystych cięciach.
 
 MATERIAŁY:
-- Film do editu (jedyne podstawowe źródło ujęć): ${videoFile.name}, czas ${videoDuration.toFixed(3)} s, source_id=source_main.
-- Audio / muzyka: ${audioFile.name}, czas ${audioDuration.toFixed(3)} s.
-- Nowa referencja (opcjonalna): ${referenceInfo}. Analizuj ją wyłącznie wtedy, gdy użytkownik wyraźnie prosi o analizę bieżącego pliku. Nie używaj archiwalnych analiz ani dawnych opisów. Nie używaj jej klatek ani czasów jako źródła klipów.
-- Dodatkowe źródła obrazu: WYŁĄCZONE.
-- Nie zakładaj istnienia dodatkowych filmów. Używaj wyłącznie źródeł z powyższej listy.
+- Film: ${videoFile.name}, czas ${videoDuration.toFixed(3)} s.
+- Audio: ${audioFile.name}, czas ${audioDuration.toFixed(3)} s.
 - Rzeczywisty sample rate z lokalnego dekodera: ${audioRate} Hz.
 - Wyjście: ${w}x${h}, 9:16, ${fps} FPS.
 - Snap do beatów po imporcie: ${$('snapBeats').checked?'włączony':'wyłączony'}.
@@ -364,300 +255,96 @@ LOKALNA ANALIZA AUDIO:
 Poniższe dane zostały obliczone z dostarczonego pliku audio. Nie wymyślaj beatów i nie traktuj siatki jako obowiązkowego cięcia:
 ${JSON.stringify(beatInfo,null,2)}
 
-OBOWIĄZKOWA PROCEDURA REŻYSERSKA — NIE POMIJAJ ETAPÓW:
-1. SPRAWDŹ ZAŁĄCZNIKI. Główny film i osobne audio muszą być dostępne. Film referencyjny, jeśli istnieje, jest wyłącznie inspiracją. Jeżeli nie możesz obejrzeć filmu lub przesłuchać audio, nie udawaj analizy i nie twórz wykonywalnego planu.
-2. OBEJRZYJ FILM CHRONOLOGICZNIE. Rozpoznaj rzeczywiste sceny, bohaterów, akcje, ważne gesty, reakcje, punkty szczytowe i naturalne granice ujęć. Zapisz precyzyjne source_start/source_end. Nie dziel na równe odcinki i nie wymyślaj zdarzeń. Rozpoznaj cięcia obecne już w pliku tylko po to, aby poznać granice materiału źródłowego. Nie kopiuj automatycznie tych cięć do nowego editu.
-3. WRÓĆ DO NAJLEPSZYCH MOMENTÓW. Obejrzyj kandydatów dokładniej. Sprawdź początek akcji, moment szczytowy i reakcję. Odrzuć powtórki, puste lub nieczytelne fragmenty. Dla każdego wybranego ujęcia musi istnieć konkretny dowód wizualny.
-4. PRZESŁUCHAJ CAŁY OSOBNY PLIK MUZYKI. Określ frazy, strukturę, motywy, zmiany instrumentacji/wokalu, charakter, nastrój, pauzy i zakończenie. Lokalny BPM, transjenty i energy_curve to tylko pomiary techniczne, nie zastępują słuchania i rozumienia muzyki.
-5. POŁĄCZ OBRAZ Z DŹWIĘKIEM. Wybierz kilka naprawdę mocnych dopasowań. Opisz, co dokładnie widać i co dokładnie słychać. Nie dopasowuj każdego beatu do cięcia. Nie umieszczaj najlepszego ujęcia na dropie, jeśli emocjonalnie lub wizualnie nie pasuje.
-6. WYMYŚL JEDNĄ KONCEPCJĘ. Jedno zdanie ma wyjaśnić temat, emocję i ideę montażu. Dobierz formę do materiału: narracyjną, portretową, akcyjną, atmosferyczną, performance lub kontrastową. Nie wciskaj filmu w gotowy szablon.
-7. WYBIERZ TYLKO NAJMOCNIEJSZE UJĘCIA. Każdy klip ma wnosić nową informację, akcję, emocję lub celowy akcent. Ustawiaj sceny logicznie, zachowuj ciągłość ruchu i spojrzeń, nie powtarzaj tej samej informacji. Pozwól ważnym gestom dokończyć się na ekranie.
-8. DOPASUJ DŁUGOŚĆ KLIPÓW. W krótkim edicie 15–30 s rozważ najpierw 5–9 mocnych klipów, ale nie traktuj tego jako limitu. Większość ujęć powinna mieć czas potrzebny do odczytania obrazu. Nie dodawaj mikroujęć tylko dla tempa.
-9. ZAPROJEKTUJ STYL PRZEZ DOBÓR UJĘĆ, KOMPOZYCJĘ, KADROWANIE, DŁUGOŚĆ I RYTM. Stosuj wyłącznie czyste cięcia.
-10. WYKONAJ TRZY AUDYTY: (A) historia i czytelność ujęć; (B) rzeczywiste dopasowanie do przesłuchanej muzyki; (C) technika: ciągłość timeline, prawdziwe source ranges, brak overlapów, effects:[] i transitions:[]. Jeżeli nie możesz potwierdzić ważnego momentu, zgłoś NEEDS_REVIEW. Nie deklaruj finalnego render QA, jeśli plik nie został wygenerowany i obejrzany.
+KROK 1 · ZROZUM MATERIAŁ
+Przeanalizuj cały film. Znajdź najmocniejsze sceny, bohatera, ruch, emocje, zmianę energii i najlepsze klatki. Przeanalizuj muzykę: frazy, build-up, drop/climax, pauzy, transjenty i payoff. Nie wybieraj ujęć wyłącznie dlatego, że wypadają na beat.
+
+KROK 2 · ZAPROJEKTUJ CAŁOŚĆ
+Ustal styl oraz strukturę narracyjną odpowiednią dla celu, gatunku i zawartości filmu. Nie wymuszaj stałej listy faz; użyj tylko etapów, które rzeczywiście pasują do materiału. Dobieraj długości klipów do zawartości obrazu i muzyki. Mieszaj krótkie akcenty z pełnymi, czytelnymi ujęciami. Zmiana skali, kierunku, kształtu lub ruchu może uzasadniać match cut. Pozwól najmocniejszemu ujęciu wybrzmieć.
+
+KROK 3 · CZYSTY MONTAŻ
+- Biblioteka efektów, przejść i przepisów jest pusta. Nie odtwarzaj starych pozycji z pamięci ani z przykładów.
+- Używaj wyłącznie czystych cięć. Nie dodawaj fx, effects, stylizowanych transitions, overlapów ani dodatkowych technik.
+- Skup się na doborze prawdziwych ujęć, ich długości, kolejności, kadrowaniu, ciągłości ruchu i dopasowaniu do muzyki.
 
 ZASADY JAKOŚCI:
-- Pierwszy kadr natychmiast pokazuje temat albo stawia ciekawe pytanie.
-- Każdy kolejny klip musi mieć jasno określony powód obecności.
-- Kulminacja obrazu musi pasować do emocji muzyki, nie tylko do głośności lub dropu.
-- Rytm ma falować: ruch, mocny moment, oddech, rozwój, payoff. Nie stosuj identycznej długości klipów.
-- Match on Action i Match Cut realizuj wyborem odpowiednich klatek.
-- Zachowaj czytelność obiektu, twarzy i akcji w 9:16.
-- Nie wymyślaj scen, BBox, sample rate, BPM, FPS ani timestampów.
-- Nie deklaruj jako wykonywalnych funkcji, które nie zostały osobno zaimplementowane i przetestowane w tej wersji.
-- Prostych 6–8 świetnych ujęć nie rozcieńczaj 15 przeciętnymi przebitkami.
-- Film przesłany do montażu jest bazą materiałową, a nie gotowym montażem do skopiowania. Nie zachowuj automatycznie jego kolejności, długości ujęć ani istniejących punktów cięcia. Zbuduj nową oś timeline dopasowaną do muzyki. Wybieraj najlepsze fragmenty, przycinaj wewnątrz ujęć, pomijaj słabe lub powtarzalne części. Zachowuj chronologię tylko wtedy, gdy jest potrzebna dla zrozumienia akcji.
+1. Pierwszy kadr od razu pokazuje temat lub wywołuje ciekawość.
+2. Najmocniejszy moment audio dostaje najlepsze ujęcie, jeśli wizualnie pasuje.
+3. Nie tnij mechanicznie każdego beatu. Używaj beat, half-beat, transient, frazy, pauzy, ruchu i celowego off-grid.
+4. Nie powtarzaj jednej długości klipu; zmieniaj tempo zgodnie z obrazem i muzyką.
+5. Match on Action i Match Cut realizuj doborem właściwych klatek i granic zwykłego cięcia.
+6. Nie dodawaj żadnych efektów ani stylizowanych przejść.
+7. Zachowaj czytelność obiektu, twarzy i ruchu w pionowym 9:16.
+8. Nie wymyślaj scen, BBox, sample rate, FPS źródła ani czasów.
+9. Nie twierdź, że Optical Flow, rotoskopia, ruchome maski, J/L-cut czy prawdziwy directional motion blur są dostępne.
+10. Zwykle 8–18 klipów wystarczy dla krótkiego editu, ale dobierz liczbę do materiału, nie do sztywnej reguły.
 
-REGUŁA PRZEJŚĆ DLA TEGO MONTAŻU:
+AKTUALNIE WYKONYWALNE PRZEJŚCIA:
 ${transitions}
 
-REGUŁA EFEKTÓW DLA TEGO MONTAŻU:
+AKTUALNIE WYKONYWALNE EFEKTY KLIPU:
 ${effects}
 
 ${tracking}
 
-FORMAT WYJŚCIOWY — JEDEN KRÓTKI JSON:
-Zwróć dokładnie JEDEN kompletny obiekt JSON w JEDNEJ odpowiedzi. Bez Markdownu, opisów, komentarzy, checklisty, bloków kodu, nagłówka ani tekstu po JSON. NIGDY nie dziel go na „część 1/2” ani kontynuację. Jeśli odpowiedź robi się za długa, zmniejsz liczbę klipów i usuń pola opcjonalne, ale zawsze zwróć kompletny JSON.
+KONTRAKT JSON v5.0:
+Zwróć dokładnie jeden obiekt JSON, bez markdownu, komentarzy i dodatkowego tekstu. Nie używaj starego schematu v4. Root musi zawierać:
+schema:"edit-studio-plan", version:5,
+field_status z dokładnymi wartościami:
+source_observations:"advisory",
+music_analysis:"advisory",
+audio_measurements:"executable_readonly",
+director_decisions:"advisory",
+render_plan:"executable",
+validation_report:"advisory".
+Wymagane są bloki source_observations, music_analysis, audio_measurements, director_decisions, render_plan.
 
-UŻYJ WYŁĄCZNIE TEGO UKŁADU:
-{
- "clips":[
-  {"id":"clip_01","src":[1.2,4.25],"at":[0,3.05]},
-  {"id":"clip_02","src":[5.1,8.75],"at":[3.05,6.5]}
- ],
- "transitions":[]
-}
+SOURCE_OBSERVATIONS:
+source_observations.scenes to tablica scen z id, source_start, source_end i objects. Opcjonalnie dodaj quality, motion, readability, emotion, uniqueness, camera_motion, actions. Każdy obiekt ma id, type i bbox_keyframes. BBox keyframe: {source_time,bbox:{x,y,w,h},confidence}; współrzędne 0..1, zgodne z oryginalną klatką i uporządkowane. Nie wymyślaj bbox.
 
-ZASADY SKRÓTU:
-- Preferuj 4–7 mocnych klipów; dodaj więcej tylko wtedy, gdy historia naprawdę tego wymaga. Każdy klip: id, src:[source_start,source_end], at:[timeline_start,timeline_end]. Czasy są w sekundach.
-- Każdy klip ma effects:[] albo pominięte pole effects. Nie dodawaj efektów ani parametrów efektów.
-- render_plan.transitions musi być pustą tablicą []. Nie dodawaj transition ani overlapów.
-- Dodatkowe źródła obrazu są wyłączone.
-- Nie zwracaj layer, fit, output, gaps, ustawień audio, source_observations, music_analysis, audio_measurements, director_decisions, shots, technique_decisions, validation_report, field_status, BBox ani kopii biblioteki. Aplikacja uzupełni je lokalnie.
-- Nie przepisuj analizy filmu/muzyki do JSON. Dokładność i prawdziwe timestampy są ważniejsze niż liczba klipów.
-- Jeśli nie możesz potwierdzić czasu lub sceny, nie zgaduj. Zwróć tylko NEEDS_REVIEW zamiast uszkodzonego albo wymyślonego planu.
+MUSIC_ANALYSIS:
+Dodaj mood, sections i phrases. Typ section: intro, build, drop, breakdown, outro, verse, chorus, bridge lub other. Wszystkie czasy są w sekundach oryginalnej muzyki.
+
+AUDIO_MEASUREMENTS:
+analysed_duration i source_sample_rate są wymagane. source_sample_rate musi wynosić dokładnie ${audioRate} Hz, bo jest odczytany przez lokalny dekoder. Dodaj rzeczywiste bpm/tempo_confidence/beat_period/beat_phase, beats[], half_beats[], transients:[{time,strength}] i energy_curve, jeśli są dostępne. Timestampy muszą być uporządkowane.
+
+DIRECTOR_DECISIONS:
+Wymagane version:1, narrative i shots. Narrative ma structure (tablica tekstów) i duration_target; może zawierać theme, style_direction, rationale i energy_curve. Każdy shot: observation_id, niepusta render_clip_ids, role, rationale. Role tylko: hook, establish, build, anticipation, climax, payoff, ending, outro. ID muszą wskazywać istniejące scene/clip.
+
+RENDER_PLAN:
+output: width=${w}, height=${h}, fps=${fps}, duration równe końcowi timeline, fit:"cover", fastStart:false. Dozwolone wyjściowe rozdzielczości 720x1280 lub 1080x1920, FPS 30 lub 60.
+Każdy clip: id, source_start, source_end, timeline_start, timeline_end, layer:0 i fit (cover albo contain). Każdy kolejny klip zaczyna się dokładnie wtedy, gdy poprzedni się kończy. Pole effects musi być puste: effects:[] . render_plan.transitions musi być pustą tablicą []. Nie twórz overlapów. Nie dodawaj parametrów efektów ani transition.
+Nie twórz luk ani overlapów. Klipy muszą stykać się dokładnie; render_plan.gaps:[] i render_plan.transitions:[] pozostają puste.
+music: source_start, source_end, offset, volume, fade_in, fade_out oraz opcjonalnie sync_to_beats. source_end musi mieścić się w długości audio. W podstawowym profilu nie dodawaj ending; output.duration równa się końcowi ostatniego klipu.
+
+CAMERA_TRACKING:
+Tracking jest wyłączony w podstawowym profilu. Nie dodawaj camera_tracking, BBox ani target_id.
+
+PRZYKŁADOWY SZKIELET v5.0 (czasy są poglądowe, zastąp je analizą załączników):
+${JSON.stringify(example,null,2)}
+
 OSTATNI QUALITY PASS:
-Sprawdź pełną mapę źródeł, czy żaden klip nie wychodzi poza przypisaną scenę/obserwację, zróżnicowanie długości ujęć, brak efektów, brak przejść, brak overlapów, wszystkie ID, source sample rate, audio source range i ending. Upewnij się, że effects:[] i transitions:[] oraz że klipy łączą się zwykłymi cięciami. Jeśli nie możesz potwierdzić wymaganej danej, nie fabrykuj jej. Popraw plan przed zwróceniem.`;
- $('promptBox').value=prompt;
- generatedPromptText=prompt;
- generatedPromptSignature=getPromptInputSignature();
- setStatus('planMessage','Prompt gotowy. Gemini ma zwrócić jeden krótki JSON; pełną analizę wykonuje wewnętrznie.','good');
- updateGeminiPackageState();
- if(window.EDIT_STUDIO_SESSION_SAVE)window.EDIT_STUDIO_SESSION_SAVE();
+Sprawdź strukturę, dobór scen, długość, rytm, wszystkie ID, source ranges, source sample rate, audio range i ending. Upewnij się, że effects:[] oraz transitions:[] i że timeline nie zawiera overlapów. Sprawdź sumę klatek kompilacji. Jeśli nie możesz potwierdzić wymaganej danej, nie fabrykuj jej.`;
+ $('promptBox').value=prompt;$('copyPromptBtn').disabled=false;
+ if($('downloadGeminiPdfBtn'))$('downloadGeminiPdfBtn').disabled=false;
+ setStatus('planMessage','Prompt V5 gotowy: clean cuts, bez efektów i trackingu, z lokalnymi pomiarami audio.','good');
 }
-$('makePromptBtn').addEventListener('click',createPrompt);
-
-
-function updateGeminiPackageState(){
- const host=$('geminiPackageChecklist'),button=$('shareGeminiBtn');
- if(!host||!button)return;
- const extraSources=[...tileSourceAssets.values()].filter(x=>x.id!=='source_main'&&x.file);
- const promptCurrent=!!(generatedPromptText&&generatedPromptSignature===getPromptInputSignature());
- const lines=[
-  (videoReady?'✓':'○')+' 1. Film do editu: '+(videoFile?videoFile.name+' · '+fmtSize(videoFile.size):'wymagany'),
-  (audioReady?'✓':'○')+' 1. Muzyka: '+(audioFile?audioFile.name+' · '+fmtSize(audioFile.size):'wymagana'),
-  (promptCurrent?'✓':'○')+' 2. Prompt: '+(promptCurrent?'wygenerowany dla aktualnych plików i ustawień':'kliknij „Generuj prompt” po wczytaniu materiałów'),
-  (geminiDocsReady?'✓':'…')+' 3. PDF: '+(geminiDocsReady?'algorytm reżysera, Master Prompt i informacja o wyczyszczonej bibliotece gotowe':geminiDocsError||'wczytywanie dokumentacji…'),
-  referenceVideoFile?'Opcjonalny film referencyjny: '+referenceVideoFile.name:'Film referencyjny: pominięty',
-  'Dodatkowe filmy: wyłączone'
- ];
- host.textContent=lines.join('\n');
- const ready=!!(videoFile&&audioFile&&videoReady&&audioReady&&audioDiagnostics&&decodedAudioCache&&geminiDocsReady&&promptCurrent);
- button.disabled=!ready;
-}
-function loadPdfScript(src){
- return new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src=src;script.async=true;
-  script.onload=()=>resolve();
-  script.onerror=()=>{script.remove();reject(new Error('Nie udało się załadować biblioteki PDF z '+new URL(src).hostname));};
-  document.head.append(script);
- });
-}
-const PDFMAKE_REQUIRED_FONTS=['Roboto-Regular.ttf','Roboto-Medium.ttf','Roboto-Italic.ttf','Roboto-MediumItalic.ttf'];
-function hasPdfMakeRuntime(){
- return typeof window.pdfMake?.createPdf==='function'&&typeof window.pdfMake?.addVirtualFileSystem==='function';
-}
-async function loadPdfFonts(root){
- const pdfMake=window.pdfMake;
- if(!hasPdfMakeRuntime())throw new Error('Silnik pdfMake nie udostępnia addVirtualFileSystem().');
- const originalAddVfs=pdfMake.addVirtualFileSystem;
- let registered=false;
- pdfMake.addVirtualFileSystem=function(vfs){
-  const valid=!!vfs&&PDFMAKE_REQUIRED_FONTS.every(name=>typeof vfs[name]==='string'&&vfs[name].length>1000);
-  if(valid)registered=true;
-  return originalAddVfs.call(this,vfs);
- };
+// V5 integration owns makePromptBtn; the legacy fallback is intentionally not bound to avoid parallel prompt generation.
+$('copyPromptBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('promptBox').value);setStatus('planMessage','Prompt skopiowany.','good')}catch(e){$('promptBox').select();setStatus('planMessage','Zaznaczyłem prompt. Skopiuj go ręcznie.','warn')}});
+$('openGeminiBtn').addEventListener('click',async()=>{
+ window.open('https://gemini.google.com/app','_blank','noopener');
+ const prompt=String($('promptBox')?.value||'').trim();
+ if(!prompt){
+  setStatus('planMessage','Najpierw kliknij „Przygotuj prompt”. Przycisk Gemini nie uruchamia starego generatora.','warn');
+  return;
+ }
  try{
-  await loadPdfScript(root+'vfs_fonts.js');
- }finally{
-  if(window.pdfMake===pdfMake)pdfMake.addVirtualFileSystem=originalAddVfs;
+  await navigator.clipboard.writeText(prompt);
+  setStatus('planMessage','Gemini zostało otwarte, a aktualny prompt V5 skopiowano. Wklej go w Gemini i dołącz plik źródłowy, audio oraz pakiet PDF.','good');
+ }catch(e){
+  $('promptBox').focus();
+  setStatus('planMessage','Gemini zostało otwarte. Schowek jest zablokowany przez przeglądarkę. Użyj przycisku „Kopiuj” obok promptu.','warn');
  }
- if(!registered)throw new Error('Plik vfs_fonts.js nie zarejestrował kompletu czcionek Roboto.');
-}
-async function ensurePdfMake(){
- if(pdfMakeReady&&hasPdfMakeRuntime())return window.pdfMake;
- if(pdfMakePromise)return pdfMakePromise;
- pdfMakePromise=(async()=>{
-  const roots=[
-   'https://cdn.jsdelivr.net/npm/pdfmake@0.2.23/build/',
-   'https://unpkg.com/pdfmake@0.2.23/build/'
-  ];
-  const errors=[];
-  for(const root of roots){
-   try{
-    if(!hasPdfMakeRuntime())await loadPdfScript(root+'pdfmake.min.js');
-    if(!hasPdfMakeRuntime())throw new Error('Nieprawidłowy build pdfMake: brak createPdf() lub addVirtualFileSystem().');
-    await loadPdfFonts(root);
-    pdfMakeReady=true;
-    return window.pdfMake;
-   }catch(error){
-    errors.push(new URL(root).hostname+': '+(error?.message||String(error)));
-   }
-  }
-  throw new Error('Nie udało się uruchomić generatora PDF. Sprawdź internet i spróbuj ponownie. '+errors.join(' | '));
- })();
- try{return await pdfMakePromise;}catch(error){pdfMakePromise=null;pdfMakeReady=false;throw error;}
-}
-function pdfPlainValue(value){
- if(value===null||value===undefined)return '';
- if(typeof value==='string')return value;
- if(Array.isArray(value))return value.map(pdfPlainValue).join('\n');
- if(typeof value==='object')return JSON.stringify(value,null,2);
- return String(value);
-}
-function addLibraryItemToPdf(content,item,index){
- const label={
-  goal:'Cel',visual:'Wygląd i działanie',use:'Kiedy używać',bestFor:'Najlepsze zastosowania',
-  avoid:'Kiedy unikać',structure:'Przebieg montażu',rhythm:'Rytm i timing',
-  restraint:'Zasada umiaru',requirements:'Warunki techniczne',gemini:'Instrukcja dla reżysera AI',
-  implementation:'Sposób implementacji',limits:'Ograniczenia',parameters:'Parametry',
-  transitions:'Sugerowane przejścia',effects:'Sugerowane efekty',
-  reference_id:'Identyfikator referencji',reference_time_label:'Timecode referencji',
-  reference_confidence:'Pewność analizy',reference_analysis:'Analiza filmu referencyjnego',
-  reference_spec_v1:'Specyfikacja referencyjna v1',example_v5:'Przykład konfiguracji v5',
-  ending:'Zakończenie'
- };
- const kind=item.kind==='effect'?'EFEKT':item.kind==='transition'?'PRZEJŚCIE':'PRZEPIS MONTAŻOWY';
- const support={
-  ready:'Gotowe w silniku',ready_limited:'Gotowe z ograniczeniami',
-  approximate:'Możliwe przybliżenie',recipe:'Przepis montażowy',
-  recipe_partial:'Przepis częściowo wykonalny',new_engine_required:'Wymaga rozbudowy silnika'
- }[item.support]||item.support||'Nieokreślone';
- content.push({text:String(index+1).padStart(2,'0')+'. '+(item.name||item.id),style:'itemTitle'});
- content.push({text:[kind,support,item.level||'',item.category||'',item.id||''].filter(Boolean).join(' · '),style:'itemMeta'});
- if(item.summary)content.push({text:item.summary,style:'summaryText',margin:[0,0,0,5]});
- for(const [key,value] of Object.entries(item)){
-  if(['id','name','kind','support','level','category','summary'].includes(key)||value===null||value===undefined||value==='')continue;
-  const heading=label[key]||key.replace(/_/g,' ');
-  content.push({text:heading,style:'itemSubhead'});
-  if(Array.isArray(value)){
-   if(value.length)content.push({ul:value.map(entry=>({text:pdfPlainValue(entry)})),style:'bodyText',margin:[0,0,0,5]});
-  }else if(typeof value==='object'){
-   content.push({text:JSON.stringify(value,null,2),style:'codeText',margin:[0,0,0,5]});
-  }else{
-   content.push({text:String(value),style:'bodyText',margin:[0,0,0,5]});
-  }
- }
- content.push({text:'',margin:[0,0,0,5]});
-}
-function buildGeminiPdfDefinition(extraSources){
- const content=[
-  {text:'EDIT STUDIO',style:'brand'},
-  {text:'KOMPLETNY PAKIET REŻYSERSKI DLA GEMINI',style:'coverTitle'},
-  {text:'EDIT DIRECTOR v3.1 · NOWY MONTAŻ, CZYSTE CIĘCIA',style:'coverSubtitle'},
-  {text:'Wygenerowano: '+new Date().toLocaleString('pl-PL'),style:'metaText'},
-  {text:'WORKFLOW',style:'sectionTitle'},
-  {ol:[
-   'Najpierw dołącz w Gemini ten PDF.',
-   'Następnie dołącz ręcznie główny film do editu: '+videoFile.name+'.',
-   'Dołącz ręcznie muzykę: '+audioFile.name+'.',
-   referenceVideoFile?'Opcjonalnie dołącz film referencyjny '+referenceVideoFile.name+'. To inspiracja stylu, nigdy źródło klipów render_plan.':'Film referencyjny jest opcjonalny. Nie trzeba go dodawać.',
-   'Dodatkowe pliki obrazu są wyłączone w bieżącym profilu.',
-   'Poproś Gemini o jeden poprawny JSON EDIT STUDIO v5. Wklej go w polu odpowiedzi i kliknij „Wczytaj plan”.'
-  ],style:'bodyText'},
-  {text:'CO ZAWIERA TEN PDF',style:'sectionTitle'},
-  {ul:[
-   'Dynamiczny prompt wygenerowany po wczytaniu aktualnego filmu, muzyki i lokalnych pomiarów audio.',
-   'Pełny EDIT DIRECTOR ALGORITHM: rozpoznanie scen, ocena ujęć, opowieść, rytm, wybór technik i końcowy audyt.',
-   'Pełny Gemini Master Prompt z trybami ANALYZE_REFERENCE i CREATE_EDIT.',
-   'Biblioteka przepisów, efektów i przejść została wyczyszczona; nie wybieraj technik z katalogu.',
-   'Pusty JSON biblioteki potwierdzający brak aktywnych pozycji.'
-  ],style:'bodyText'},
-  {text:'Ważne: film i audio nie znajdują się wewnątrz PDF. EDIT STUDIO nie wysyła plików na serwer. Użytkownik dołącza je samodzielnie w Gemini.',style:'importantNote'},
-  {text:'01 · DYNAMICZNY PROMPT DLA TEGO MATERIAŁU',style:'sectionTitle',pageBreak:'before'},
-  {text:generatedPromptText,style:'longText'},
-  {text:'02 · ALGORYTM REŻYSERA EDIT STUDIO',style:'sectionTitle',pageBreak:'before'},
-  {text:geminiDirectorAlgorithmText,style:'longText'},
-  {text:'03 · GEMINI MASTER PROMPT',style:'sectionTitle',pageBreak:'before'},
-  {text:geminiMasterPromptText,style:'longText'},
-  {text:'04 · STATUS BIBLIOTEKI MONTAŻOWEJ',style:'sectionTitle',pageBreak:'before'},
-  {text:'Biblioteka została wyczyszczona. Obecnie: 0 przepisów, 0 efektów, 0 przejść i 0 referencji. Nie dobieraj ani nie generuj technik stylizowanych. W tym projekcie stosuj zwykłe cięcia.',style:'importantNote'}
- ];
- for(const principle of (geminiLibraryData.principles||[])){
-  content.push({text:principle.title||'Zasada',style:'subsectionTitle'});
-  content.push({text:principle.description||'',style:'bodyText',margin:[0,0,0,6]});
- }
- geminiLibraryData.items.forEach((item,index)=>addLibraryItemToPdf(content,item,index));
- if(Array.isArray(geminiLibraryData.references)&&geminiLibraryData.references.length){
-  content.push({text:'ŹRÓDŁA I DALSZA LEKTURA',style:'sectionTitle',pageBreak:'before'});
-  for(const source of geminiLibraryData.references){
-   content.push({text:(source.publisher||'Źródło')+' · '+(source.title||''),style:'itemTitle'});
-   if(source.relevance)content.push({text:source.relevance,style:'bodyText'});
-   if(source.url)content.push({text:source.url,style:'linkText'});
-  }
- }
- content.push(
-  {text:'05 · PEŁNY JSON BIBLIOTEKI',style:'sectionTitle',pageBreak:'before'},
-  {text:geminiLibraryJsonText,style:'jsonText'}
- );
- return{
-  pageSize:'A4',pageMargins:[40,46,40,44],compress:true,
-  content,
-  defaultStyle:{font:'Roboto',fontSize:8.5,lineHeight:1.28,color:'#202534'},
-  styles:{
-   brand:{fontSize:12,bold:true,color:'#6250b5',characterSpacing:1.5,margin:[0,0,0,15]},
-   coverTitle:{fontSize:22,bold:true,color:'#161d2d',lineHeight:1.12,margin:[0,0,0,8]},
-   coverSubtitle:{fontSize:13,color:'#59647a',margin:[0,0,0,6]},
-   metaText:{fontSize:8,color:'#737d8e',margin:[0,0,0,14]},
-   sectionTitle:{fontSize:15,bold:true,color:'#252e43',margin:[0,0,0,10]},
-   subsectionTitle:{fontSize:11,bold:true,color:'#474064',margin:[0,8,0,4]},
-   itemTitle:{fontSize:10.5,bold:true,color:'#252e43',margin:[0,9,0,3]},
-   itemMeta:{fontSize:7.4,bold:true,color:'#6250a0',margin:[0,0,0,3]},
-   itemSubhead:{fontSize:8,bold:true,color:'#46516a',margin:[0,5,0,2]},
-   summaryText:{fontSize:8.6,bold:true,color:'#30394d'},
-   bodyText:{fontSize:8.2,lineHeight:1.22},
-   longText:{fontSize:7.4,lineHeight:1.2},
-   codeText:{fontSize:7.1,lineHeight:1.15,color:'#30394d'},
-   jsonText:{fontSize:6.2,lineHeight:1.08,color:'#202534'},
-   linkText:{fontSize:7.5,color:'#4b61a8',margin:[0,0,0,6]},
-   importantNote:{fontSize:8.6,bold:true,color:'#7b5420',margin:[0,10,0,12]}
-  },
-  footer:(currentPage,pageCount)=>({text:'EDIT STUDIO · PAKIET DLA GEMINI · '+currentPage+' / '+pageCount,alignment:'center',fontSize:7,color:'#778094',margin:[0,18,0,0]})
- };
-}
-async function generateGeminiPdf(){
- const status=$('geminiPackageStatus'),button=$('shareGeminiBtn');
- const promptCurrent=!!(generatedPromptText&&generatedPromptSignature===getPromptInputSignature());
- if(!videoFile||!audioFile||!videoReady||!audioReady){status.textContent='Najpierw wczytaj główny film i muzykę.';status.className='message warn';return;}
- if(!promptCurrent){status.textContent='Najpierw kliknij „Generuj prompt”. Po każdej zmianie filmu, muzyki lub ustawień wygeneruj prompt ponownie.';status.className='message warn';updateGeminiPackageState();return;}
- if(!geminiDocsReady){status.textContent='Nie można przygotować PDF: '+(geminiDocsError||'dokumentacja jeszcze się wczytuje.');status.className='message bad';return;}
- button.disabled=true;button.textContent='PRZYGOTOWUJĘ PDF…';
- status.textContent='Składam dokument: prompt, algorytm reżysera, Master Prompt i status wyczyszczonej biblioteki…';
- status.className='message';
- try{
-  const pdfMake=await ensurePdfMake();
-  if(generatedPromptSignature!==getPromptInputSignature())throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowania. Wygeneruj prompt ponownie.');
-  const extraSources=[...tileSourceAssets.values()].filter(x=>x.id!=='source_main'&&x.file);
-  const definition=buildGeminiPdfDefinition(extraSources);
-  const blob=await new Promise((resolve,reject)=>{
-   try{pdfMake.createPdf(definition).getBlob(result=>result?.size?resolve(result):reject(new Error('Generator zwrócił pusty plik PDF.')));}
-   catch(error){reject(error);}
-  });
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement('a');
-  link.href=url;
-  link.download=safeName($('projectName')?.value||'EDIT-STUDIO')+'-PAKIET-GEMINI.pdf';
-  link.style.display='none';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status.textContent='Wygenerowano kompletny PDF ('+fmtSize(blob.size)+') i przekazano go przeglądarce do pobrania. Pliki wideo i audio dołącz osobno w Gemini.';
-  status.className='message good';
- }catch(error){
-  status.textContent='Nie udało się wygenerować PDF: '+(error.message||String(error));
-  status.className='message bad';
- }finally{
-  button.textContent='↓ POBIERZ GOTOWY PDF DLA GEMINI';
-  updateGeminiPackageState();
- }
-}
-$('shareGeminiBtn').addEventListener('click',generateGeminiPdf);
-
-for(const controlId of ['resolution','fps','fit','cameraTracking','snapBeats']){
- $(controlId)?.addEventListener('change',updateGeminiPackageState);
-}
+});
 function extractJSON(text){let s=String(text||'').trim();const fence=s.match(/```(?:json)?\s*([\s\S]*?)```/i);if(fence)s=fence[1].trim();try{return JSON.parse(s)}catch{}const first=s.indexOf('{'),last=s.lastIndexOf('}');if(first>=0&&last>first)return JSON.parse(s.slice(first,last+1));throw new Error('Nie znaleziono poprawnego JSON. Poproś Gemini o zwrócenie jednego obiektu JSON.')}
 function validatePlan(p){
  const errors=[],warnings=[];
@@ -765,17 +452,17 @@ function assessPlanQuality(p,diagnostics){
  if(Number(clips[0].timeline_start)>.06)warnings.push('Edit zaczyna się pustą przerwą; pierwszy klip powinien wejść od 0 s.');
  const lengths=clips.map(c=>Math.max(0,Number(c.timeline_end)-Number(c.timeline_start))),mean=lengths.reduce((a,b)=>a+b,0)/Math.max(1,lengths.length),variance=lengths.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,lengths.length),cv=mean?Math.sqrt(variance)/mean:0;
  if(lengths.length>=6&&cv<.16)warnings.push('Prawie wszystkie ujęcia mają podobną długość; rytm montażu może być monotonny.');
- // A small number of long, meaningful shots is valid; clip count alone is not a quality defect.
+ if(duration>=8&&clips.length<5)warnings.push('Mało ujęć jak na długość editu; sprawdź, czy nie został użyty zbyt długi fragment źródła.');
  const transitions=p.transitions||[];if(duration>5&&transitions.length>duration*1.4)warnings.push('Dużo przejść względem długości filmu; część warto zastąpić czystym cięciem.');
  let cuts=[];for(const tr of (p.transitions||[]))cuts.push(Number(tr.start)+Number(tr.duration)/2);for(let i=1;i<clips.length;i++){const a=clips[i-1],b=clips[i];const linked=(p.transitions||[]).some(tr=>(String(tr.from_clip)===String(a.id)&&String(tr.to_clip)===String(b.id))||(String(tr.from_clip)===String(b.id)&&String(tr.to_clip)===String(a.id)));if(!linked&&Math.abs(Number(a.timeline_end)-Number(b.timeline_start))<.16)cuts.push(Number(b.timeline_start));}
  const grid=[...(diagnostics?.beats||[]),...(diagnostics?.halfBeats||[]),...(diagnostics?.strongTransients||[]).filter(x=>Number(x.strength)>.42).map(x=>Number(x.time))].map(Number).filter(Number.isFinite);
  const aligned=cuts.filter(t=>{const n=nearestValue(t,grid);return n&&n.distance<=.075}).length,beatRatio=cuts.length?aligned/cuts.length:0;
- // Off-beat cuts are valid when motivated by action, phrasing, or narrative. Beat proximity is informational only.
+ if(cuts.length>=4&&diagnostics?.tempoConfidence>.2&&beatRatio<.35)warnings.push('Mniej niż 35% głównych cięć leży blisko beatu lub mocnego ataku; popraw synchronizację w Gemini.');
  const tracked=clips.filter(c=>c.camera_tracking?.enabled&&c.camera_tracking.keyframes?.length>=2).length;
  if($('cameraTracking').checked&&tracked===0)warnings.push('Gemini nie zwróciło punktów śledzenia kamery. Włącz tracking w promptcie i poproś o camera_tracking.keyframes.');
  return{warnings,beatRatio,tracked,cuts:cuts.length};
 }
-function parsePlan(){if(!videoFile||!audioFile){setStatus('planMessage','Najpierw dodaj film oraz muzykę.','warn');return}try{const p=extractJSON($('planBox').value);let result=validatePlan(p);if(result.errors.length){setStatus('planMessage',result.errors.join(' '),'bad');return}const sync=alignPlanToMusic(p,audioDiagnostics);result=validatePlan(p);if(result.errors.length){setStatus('planMessage','Korekta rytmu utworzyła nieprawidłowy plan: '+result.errors.join(' '),'bad');return}plan=p;plan.project=plan.project||{};plan.project.title=plan.project.title||$('projectName').value;$('projectName').value=plan.project.title;$('resolution').value=String(plan.output.width);$('fps').value=String(plan.output.fps);$('fit').value=plan.output.fit;setExportCanvas(plan.output.width,plan.output.height);previewTime=0;renderClipList();renderTimeline();updateReadyPlan();drawAt(0);let msg='Plan poprawny: '+plan.clips.length+' klipów, '+plan.transitions.length+' przejść, '+formatTime(getDuration())+'.';if(sync.count)msg+=' Dopasowano '+sync.count+' cięć/przejść do rytmu (maks. korekta '+Math.round(sync.maxShift*1000)+' ms).';const quality=assessPlanQuality(plan,audioDiagnostics),tracked=quality.tracked;msg+=' Śledzenie kamery: '+tracked+'/'+plan.clips.length+' ujęć.';if(quality.cuts)msg+=' Cięcia w pobliżu siatki: '+Math.round(quality.beatRatio*100)+'% (informacyjnie, nie jest to ocena jakości).';const allWarnings=[...result.warnings,...quality.warnings];if(allWarnings.length)msg+=' Kontrola jakości: '+allWarnings.join(' ');updateSourceQualitySummary();setStatus('planMessage',msg,allWarnings.length?'warn':'good');$('exportStatus').textContent='Plan gotowy do podglądu i eksportu.';$('stageHint').style.display='none'}catch(e){setStatus('planMessage','Błąd JSON: '+e.message,'bad')}}
+function parsePlan(){if(!videoFile||!audioFile){setStatus('planMessage','Najpierw dodaj film oraz muzykę.','warn');return}try{const p=extractJSON($('planBox').value);let result=validatePlan(p);if(result.errors.length){setStatus('planMessage',result.errors.join(' '),'bad');return}const sync=alignPlanToMusic(p,audioDiagnostics);result=validatePlan(p);if(result.errors.length){setStatus('planMessage','Korekta rytmu utworzyła nieprawidłowy plan: '+result.errors.join(' '),'bad');return}plan=p;plan.project=plan.project||{};plan.project.title=plan.project.title||$('projectName').value;$('projectName').value=plan.project.title;$('resolution').value=String(plan.output.width);$('fps').value=String(plan.output.fps);$('fit').value=plan.output.fit;setExportCanvas(plan.output.width,plan.output.height);previewTime=0;renderClipList();renderTimeline();updateReadyPlan();drawAt(0);let msg='Plan poprawny: '+plan.clips.length+' klipów, '+plan.transitions.length+' przejść, '+formatTime(getDuration())+'.';if(sync.count)msg+=' Dopasowano '+sync.count+' cięć/przejść do rytmu (maks. korekta '+Math.round(sync.maxShift*1000)+' ms).';const quality=assessPlanQuality(plan,audioDiagnostics),tracked=quality.tracked;msg+=' Śledzenie kamery: '+tracked+'/'+plan.clips.length+' ujęć.';if(quality.cuts)msg+=' Cięcia blisko rytmu: '+Math.round(quality.beatRatio*100)+'%.';const allWarnings=[...result.warnings,...quality.warnings];if(allWarnings.length)msg+=' Kontrola jakości: '+allWarnings.join(' ');updateSourceQualitySummary();setStatus('planMessage',msg,allWarnings.length?'warn':'good');$('exportStatus').textContent='Plan gotowy do podglądu i eksportu.';$('stageHint').style.display='none'}catch(e){setStatus('planMessage','Błąd JSON: '+e.message,'bad')}}
 $('parsePlanBtn').addEventListener('click',parsePlan);
 $('clearPlanBtn').addEventListener('click',()=>{$('planBox').value='';plan=null;renderClipList();renderTimeline();updateReadyPlan();drawPlaceholder('OCZEKIWANIE NA PLAN GEMINI');setStatus('planMessage','Wyczyszczono plan.','')});
 function getDuration(){if(!plan?.clips?.length)return 0;return Math.max(Number(plan.output?.duration)||0,...plan.clips.map(c=>Number(c.timeline_end)||0))}
@@ -919,140 +606,11 @@ async function startExport(){
 }
 $('cancelExportBtn').addEventListener('click',()=>{if(rendering){renderCancelled=true;$('cancelExportBtn').disabled=true;setStatus('exportStatus','Przerywanie renderowania…','warn')}});
 $('exportBtn').addEventListener('click',startExport);
-$('saveProjectBtn').addEventListener('click',()=>{
- if(!plan){setStatus('exportStatus','Najpierw wczytaj i zatwierdź plan montażu.','warn');return}
- try{
-  const arr=JSON.parse(localStorage.getItem('editStudioProjectsV3')||'[]');
-  let projectPlan=plan;
-  if(typeof canonicalPlan!=='undefined'&&canonicalPlan)projectPlan=canonicalPlan;
-  projectPlan=JSON.parse(JSON.stringify(projectPlan));
-  const name=$('projectName').value.trim()||'Bez nazwy';
-  const date=new Date().toISOString();
-  let updated=false;
-  if(activeSavedProjectId!==null){
-   const index=arr.findIndex(item=>String(item.id)===String(activeSavedProjectId));
-   if(index>=0){arr[index]={...arr[index],name,date,plan:projectPlan};updated=true;}
-  }
-  if(!updated){activeSavedProjectId=Date.now();arr.unshift({id:activeSavedProjectId,name,date,plan:projectPlan});}
-  localStorage.setItem('editStudioProjectsV3',JSON.stringify(arr.slice(0,30)));
-  $('saveProjectBtn').textContent=updated?'Zapisz zmiany':'Zapisz plan';
-  renderSavedProjects();
-  setStatus('exportStatus',updated?'Zapisano zmiany w tym samym projekcie.':'Zapisano nowy projekt.','good');
- }catch(e){setStatus('exportStatus','Nie udało się zapisać projektu: '+e.message,'bad')}
-});
+$('saveProjectBtn').addEventListener('click',()=>{if(!plan){setStatus('exportStatus','Najpierw wczytaj plan Gemini.','warn');return}try{const arr=JSON.parse(localStorage.getItem('editStudioProjectsV3')||'[]');arr.unshift({id:Date.now(),name:$('projectName').value.trim()||'Bez nazwy',date:new Date().toISOString(),plan});localStorage.setItem('editStudioProjectsV3',JSON.stringify(arr.slice(0,30)));renderSavedProjects();setStatus('exportStatus','Zapisano plan projektu w pamięci przeglądarki.','good')}catch(e){setStatus('exportStatus','Nie udało się zapisać projektu: '+e.message,'bad')}});
 $('downloadProjectBtn').addEventListener('click',()=>{if(!plan){setStatus('exportStatus','Brak planu do eksportu.','warn');return}downloadBlob(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}),safeName($('projectName').value)+'-plan.json')});$('exportPlanBtn').addEventListener('click',()=>$('downloadProjectBtn').click());
 function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-function renderSavedProjects(){
- let arr=[];try{arr=JSON.parse(localStorage.getItem('editStudioProjectsV3')||'[]')}catch{}
- const host=$('savedProjects');host.replaceChildren();
- if(!arr.length){host.innerHTML='<div class="empty">Nie ma jeszcze zapisanych projektów.</div>';return}
- arr.forEach(item=>{
-  const row=document.createElement('div');row.className='projectrow';
-  const info=document.createElement('div');
-  const title=document.createElement('strong');title.textContent=item.name||'Bez nazwy';
-  const meta=document.createElement('small');
-  const savedPlan=item.plan?.render_plan||item.plan;
-  const clipCount=savedPlan?.clips?.length||0;
-  meta.textContent=(item.date?new Date(item.date).toLocaleString('pl-PL'):'Zapisany projekt')+' · '+clipCount+' ujęć';
-  info.append(title,meta);
-  const actions=document.createElement('div');actions.className='actions';
-  const load=document.createElement('button');load.className='btn';load.textContent='Edytuj';
-  load.addEventListener('click',async()=>{
-   activeSavedProjectId=item.id;
-   $('saveProjectBtn').textContent='Zapisz zmiany';
-   $('projectName').value=item.name||'EDIT STUDIO';
-   let sourcePlan=JSON.parse(JSON.stringify(item.plan||{}));
-   if(sourcePlan?.clips&&sourcePlan?.output&&!sourcePlan?.render_plan){
-    sourcePlan={schema:'edit-studio-plan',version:5,render_plan:sourcePlan};
-   }
-   $('planBox').value=JSON.stringify(sourcePlan,null,2);
-   switchTab('studio');
-   if(videoReady&&audioReady&&videoSink){
-    try{await parsePlan();setStatus('planMessage','Projekt wczytany do edycji. Zmień JSON i kliknij „Wczytaj plan Gemini”, a potem „Zapisz zmiany”.','good');}
-    catch(error){setStatus('planMessage','Projekt wczytano do pola edycji, ale nie udało się go skompilować: '+(error.message||error),'warn');}
-   }else{
-    setStatus('planMessage','Plan wczytano do edycji. Wybierz film i muzykę, a następnie kliknij „Wczytaj plan Gemini”. Pliki zapisane lokalnie zostaną przywrócone automatycznie.','warn');
-   }
-  });
-  const del=document.createElement('button');del.className='btn ghost';del.textContent='Usuń';
-  del.addEventListener('click',()=>{
-   const next=arr.filter(x=>String(x.id)!==String(item.id));
-   localStorage.setItem('editStudioProjectsV3',JSON.stringify(next));
-   if(String(activeSavedProjectId)===String(item.id)){activeSavedProjectId=null;$('saveProjectBtn').textContent='Zapisz plan';}
-   renderSavedProjects();
-  });
-  actions.append(load,del);row.append(info,actions);host.append(row);
- });
-}
-
-window.EDIT_STUDIO_RESET_ALL = async function(){
- if(rendering){
-  renderCancelled=true;
-  $('exportStatus').textContent='Kończę anulowanie eksportu przed czyszczeniem projektu…';
-  const until=Date.now()+30000;
-  while(rendering&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
-  if(rendering)throw new Error('Eksport nadal pracuje. Poczekaj, aż się zatrzyma, i ponów czyszczenie.');
- }
- try{if(typeof window.stopPreview==='function')window.stopPreview();}catch(_){}
- try{musicAudio.pause();}catch(_){}
- const disposed=new Set();
- for(const source of tileSourceAssets.values()){
-  if(source?.input&&!disposed.has(source.input)){try{source.input.dispose?.()}catch(_){}disposed.add(source.input);}
- }
- if(mediaInput&&!disposed.has(mediaInput)){try{mediaInput.dispose?.()}catch(_){}}
- tileSourceAssets.clear();tileSourceGeneration++;
- if(typeof clearSourceCaches==='function')clearSourceCaches();
- if(window.EDIT_STUDIO_V5_RESET)window.EDIT_STUDIO_V5_RESET();
- if(videoUrl)URL.revokeObjectURL(videoUrl);
- if(audioUrl)URL.revokeObjectURL(audioUrl);
- if(outputBlobUrl)URL.revokeObjectURL(outputBlobUrl);
- videoUrl=null;audioUrl=null;outputBlobUrl=null;
- videoFile=null;audioFile=null;referenceVideoFile=null;
- mediaInput=null;videoTrack=null;videoSink=null;
- videoDuration=0;audioDuration=0;videoFirstTimestamp=0;
- videoReady=false;audioReady=false;
- sourceVideoWidth=0;sourceVideoHeight=0;sourceVideoFps=0;sourceVideoBitrate=0;sourceVideoStatsEstimated=false;
- audioDiagnostics=null;decodedAudioCache=null;
- generatedPromptText='';generatedPromptSignature='';
- activeSavedProjectId=null;plan=null;previewTime=0;previewPlaying=false;renderCancelled=false;
- for(const id of ['videoInput','audioInput','referenceVideoInput','tileSourcesInput'])if($(id))$(id).value='';
- for(const id of ['videoName','audioName','referenceVideoName'])if($(id))$(id).textContent=id==='videoName'?'Nie wybrano filmu':id==='audioName'?'Nie wybrano muzyki':'Nie wybrano filmu referencyjnego';
- for(const id of ['videoBox','audioBox','referenceVideoBox'])$(id)?.classList.remove('ready');
- for(const id of ['videoMeta','audioMeta'])if($(id))$(id).textContent='—';
- $('decoderMeta').textContent='Nieaktywny';
- $('planBox').value='';$('promptBox').value='';
- $('projectName').value='TikTok Edit 01';
- $('resolution').value='720';$('fps').value='30';$('fit').value='cover';
- $('cameraTracking').checked=false;$('snapBeats').checked=false;
- musicAudio.removeAttribute('src');musicAudio.load();
- const metadata=$('metadataVideo');metadata.pause();metadata.removeAttribute('src');metadata.load();
- $('audioAnalysisSummary').textContent='Analiza rytmu nie została jeszcze wykonana.';
- $('mediaMessage').textContent='Wszystko wyczyszczone. Wybierz nowy film i muzykę.';
- $('mediaMessage').className='message';
- $('sourceQualitySummary').textContent='Kontrola jakości źródła pojawi się po wybraniu filmu.';
- $('tileSourcesList').textContent='Najpierw wczytaj główny film.';
- $('tileSourcesStatus').textContent='Dodatkowe filmy są opcjonalne.';
- $('tileSourcesStatus').className='message';
- $('planMessage').textContent='Projekt wyczyszczony. Możesz zacząć od nowa.';
- $('planMessage').className='status';
- $('exportStatus').textContent='Dodaj materiały i wczytaj nowy plan.';
- $('progressFill').style.width='0%';
- $('downloadBox').style.display='none';$('downloadLink').removeAttribute('href');$('downloadInfo').textContent='';
- $('stageHint').style.display='block';
- if(typeof setEngineState==='function')setEngineState('OCZEKIWANIE NA FILM','');
- if(typeof drawPlaceholder==='function')drawPlaceholder('DODAJ FILM I MUZYKĘ');
- if(typeof setExportCanvas==='function')setExportCanvas(720,1280);
- if(typeof renderClipList==='function')renderClipList();
- if(typeof renderTimeline==='function')renderTimeline();
- if(typeof updateReadyState==='function')updateReadyState();
- if(typeof updateReadyPlan==='function')updateReadyPlan();
- if(typeof updateGeminiPackageState==='function')updateGeminiPackageState();
- localStorage.removeItem('editStudioProjectsV3');
- if(typeof renderSavedProjects==='function')renderSavedProjects();
- $('saveProjectBtn').textContent='Zapisz plan';
-};
-
-function downloadCleanup(){clearAdditionalTileSources();if(videoUrl)URL.revokeObjectURL(videoUrl);if(audioUrl)URL.revokeObjectURL(audioUrl);if(outputBlobUrl)URL.revokeObjectURL(outputBlobUrl)}window.addEventListener('beforeunload',downloadCleanup);
+function renderSavedProjects(){let arr=[];try{arr=JSON.parse(localStorage.getItem('editStudioProjectsV3')||'[]')}catch{}const host=$('savedProjects');host.innerHTML='';if(!arr.length){host.innerHTML='<div class="empty">Nie ma jeszcze zapisanych projektów.</div>';return}arr.forEach(item=>{const row=document.createElement('div');row.className='projectrow';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name;const meta=document.createElement('small');meta.textContent=new Date(item.date).toLocaleString('pl-PL')+' · '+(item.plan.clips?.length||0)+' ujęć';info.append(title,meta);const actions=document.createElement('div');actions.className='actions';const load=document.createElement('button');load.className='btn';load.textContent='Wczytaj';load.addEventListener('click',()=>{plan=item.plan;$('planBox').value=JSON.stringify(plan,null,2);$('projectName').value=item.name;renderClipList();renderTimeline();updateReadyPlan();switchTab('studio');seekPreview(0);setStatus('planMessage','Wczytano plan. Film i muzyka muszą być wybrane ponownie po odświeżeniu.','good')});const del=document.createElement('button');del.className='btn ghost';del.textContent='Usuń';del.addEventListener('click',()=>{const a=arr.filter(x=>x.id!==item.id);localStorage.setItem('editStudioProjectsV3',JSON.stringify(a));renderSavedProjects()});actions.append(load,del);row.append(info,actions);host.append(row)})}
+function renderLibrary(){for(const [id,v] of Object.entries(IMPLEMENTED_TRANSITIONS))$('transitionLibrary').append(makeEffectCard(v.name,v.desc,id.toUpperCase()));for(const [id,v] of Object.entries(IMPLEMENTED_EFFECTS))$('effectLibrary').append(makeEffectCard(v.name,v.desc,id.toUpperCase()));$('effectLibrary').append(makeEffectCard('AI Camera Tracking','Prowadzenie kadru za punktem obiektu na podstawie klatek kluczowych Gemini.','CAMERA TRACK'));for(const v of REPEAT_TECHNIQUES)$('repeatLibrary').append(makeEffectCard(v[0],v[1],v[2]))}
+function makeEffectCard(name,desc,tag){const d=document.createElement('div');d.className='effectcard';const b=document.createElement('b');b.textContent=name;const p=document.createElement('p');p.textContent=desc;const s=document.createElement('span');s.textContent=tag;d.append(b,p,s);return d}
+function downloadCleanup(){if(videoUrl)URL.revokeObjectURL(videoUrl);if(audioUrl)URL.revokeObjectURL(audioUrl);if(outputBlobUrl)URL.revokeObjectURL(outputBlobUrl)}window.addEventListener('beforeunload',downloadCleanup);
 setExportCanvas(720,1280);renderSavedProjects();drawPlaceholder('DODAJ FILM I WCZYTAJ PLAN GEMINI');
-
-updateGeminiPackageState();

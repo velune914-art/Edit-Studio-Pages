@@ -1,6 +1,8 @@
 
 /* EDIT STUDIO v5.0 integrated runtime patch */
 let canonicalPlan = null;
+const promptSnapshotManager = window.EDIT_STUDIO_PROMPT_SNAPSHOT.createManager();
+let promptCreationToken = 0;
 let compiledPlan = null;
 let trackingFramesByClip = new Map();
 let trackingWarnings = [];
@@ -20,8 +22,6 @@ let previewAudioTimelineStart = 0;
 let previewFrameBusy = false;
 // Mobile preview uses a bounded low-resolution frame cache, separate from export frames.
 let previewFrameBlobs = new Map();
-const sourceDecodeQueues = new Map();
-const sourceFramePromises = new Map();
 let previewFrameBytes = 0;
 let previewFrameReady = false;
 let previewFramePromise = null;
@@ -405,6 +405,13 @@ function esNormalizeGeminiDialectV5(plan, audioMeasurements) {
     });
   }
 
+  // 4b) The executable renderer requires each explicit transition to cover the
+  // complete overlap. Repair only deterministic excess overlap; preserve the edits
+  // and record all timeline/source/effect changes in import_normalization.
+  const overlapNormalization = ES_V5.normalizeTransitionOverlaps(plan);
+  changes.push(...overlapNormalization.changes);
+  warnings.push(...overlapNormalization.warnings);
+
   // 5) Legacy string ending -> canonical v5 object; compute the actual tail, never invent one.
   if (typeof output.ending === 'string') {
     const rawEnding = output.ending;
@@ -419,7 +426,11 @@ function esNormalizeGeminiDialectV5(plan, audioMeasurements) {
       output.ending = { type, duration: 0, ...(last?.id ? { outro_clip_id: last.id } : {}) };
     } else output.ending = { type, duration: tail, params: { apply_video: true, apply_audio: true } };
     record('render_plan.output.ending', 'converted_string_to_v5_ending_object', 'Tekstowy ending=' + rawEnding + ' zamieniono na obiekt v5 z rzeczywistym ogonem ' + tail.toFixed(6) + ' s.');
-    if (tail <= 1e-3) warnings.push('Stary ending był tekstem, ale content_end pokrywa się z output.duration; ending v5 ma duration=0. Wygaszenie muzyki pozostaje określone przez music.fade_out.');
+    if (type === 'fade_out' && tail <= 1e-3) {
+      delete output.ending;
+      record('render_plan.output.ending', 'removed_zero_duration_fade', 'Fade_out bez ogona timeline ma czas 0 s, więc został usunięty jako operacja bez efektu.');
+      warnings.push('Tekstowy ending fade_out miał czas 0 s i został usunięty jako operacja bez efektu.');
+    }
   }
 
   // 5b) Recompute object-form ending duration from the final executable timeline.
@@ -532,239 +543,6 @@ function esNormalizeGeminiDialectV5(plan, audioMeasurements) {
   return { changes, warnings };
 }
 
-
-function esExpandCompactGeminiPlan(input, audioMeasurements) {
-  const source = input?.render_plan && typeof input.render_plan === 'object' && !Array.isArray(input.render_plan)
-    ? input.render_plan : input;
-  if (!Array.isArray(source?.clips) || !source.clips.length) return null;
-  const outputIn = source.output && typeof source.output === 'object' ? source.output : (input.output || {});
-  const width = Number(outputIn.width) || Number($('resolution')?.value) || 720;
-  const height = Number(outputIn.height) || Math.round(width * 16 / 9);
-  const fps = Number(outputIn.fps) || Number($('fps')?.value) || 30;
-  const clips = source.clips.map((raw, index) => {
-    const clip = esClone(raw || {});
-    const sourceRange = Array.isArray(clip.src) ? clip.src : (Array.isArray(clip.source) ? clip.source : null);
-    const timelineRange = Array.isArray(clip.at) ? clip.at : (Array.isArray(clip.timeline) ? clip.timeline : null);
-    if (sourceRange && sourceRange.length >= 2) {
-      clip.source_start = Number(sourceRange[0]);
-      clip.source_end = Number(sourceRange[1]);
-    }
-    if (timelineRange && timelineRange.length >= 2) {
-      clip.timeline_start = Number(timelineRange[0]);
-      clip.timeline_end = Number(timelineRange[1]);
-    }
-    if (!('timeline_start' in clip) && Number.isFinite(Number(clip.start))) clip.timeline_start = Number(clip.start);
-    if (!('timeline_end' in clip) && Number.isFinite(Number(clip.end))) clip.timeline_end = Number(clip.end);
-    if (Array.isArray(clip.fx) && !Array.isArray(clip.effects)) clip.effects = clip.fx;
-    if (!Array.isArray(clip.effects)) clip.effects = [];
-    const duration = Number(clip.timeline_end) - Number(clip.timeline_start);
-    clip.effects = clip.effects.map(effect => {
-      if (!effect || typeof effect !== 'object' || Array.isArray(effect)) return effect;
-      const copy = { ...effect };
-      const effectRange = Array.isArray(copy.at) ? copy.at : (Array.isArray(copy.time) ? copy.time : null);
-      if (effectRange && effectRange.length >= 2) {
-        copy.start = Number(effectRange[0]);
-        copy.end = Number(effectRange[1]);
-      }
-      if (!Number.isFinite(Number(copy.start))) copy.start = 0;
-      if (!Number.isFinite(Number(copy.end))) copy.end = duration;
-      delete copy.at;
-      delete copy.time;
-      return copy;
-    });
-    if (!clip.id) clip.id = 'clip_' + String(index + 1).padStart(2, '0');
-    if (!clip.fit) clip.fit = 'cover';
-    if (!Number.isInteger(clip.layer) || ![0, 1].includes(clip.layer)) clip.layer = 0;
-    delete clip.src; delete clip.source; delete clip.at; delete clip.timeline; delete clip.start; delete clip.end; delete clip.fx;
-    return clip;
-  });
-  const clipsEnd = clips.reduce((end, clip) => Math.max(end, Number(clip.timeline_end) || 0), 0);
-  const requestedDuration = Number(outputIn.duration);
-  const duration = Math.max(0.001, Number.isFinite(requestedDuration) && requestedDuration > 0 ? requestedDuration : clipsEnd);
-  const audioDurationValue = Number(audioMeasurements?.analysed_duration) || Number(audioDuration) || duration;
-  const musicIn = source.music && typeof source.music === 'object' ? source.music : (input.music || {});
-  const transitionsIn = Array.isArray(source.transitions) ? source.transitions : [];
-  const transitions = transitionsIn.map(item => {
-    const transition = esClone(item || {});
-    if (!('from_clip' in transition)) transition.from_clip = transition.from_clip_id ?? transition.from;
-    if (!('to_clip' in transition)) transition.to_clip = transition.to_clip_id ?? transition.to;
-    if (!('type' in transition) && typeof transition.effect === 'string') transition.type = transition.effect;
-    if (!('type' in transition)) transition.type = 'crossfade';
-    if (!('start' in transition) && Number.isFinite(Number(transition.at))) transition.start = Number(transition.at);
-    delete transition.from_clip_id; delete transition.to_clip_id; delete transition.from; delete transition.to; delete transition.effect; delete transition.at;
-    return transition;
-  });
-  const music = {
-    source_start: Number.isFinite(Number(musicIn.source_start)) ? Number(musicIn.source_start) : 0,
-    source_end: Number.isFinite(Number(musicIn.source_end)) ? Number(musicIn.source_end) : audioDurationValue,
-    offset: Number.isFinite(Number(musicIn.offset)) ? Number(musicIn.offset) : 0,
-    volume: Number.isFinite(Number(musicIn.volume)) ? Number(musicIn.volume) : 0.9,
-    fade_in: Number.isFinite(Number(musicIn.fade_in)) ? Number(musicIn.fade_in) : Math.min(0.05, duration / 4),
-    fade_out: Number.isFinite(Number(musicIn.fade_out)) ? Number(musicIn.fade_out) : Math.min(0.2, duration / 4),
-    sync_to_beats: typeof musicIn.sync_to_beats === 'boolean' ? musicIn.sync_to_beats : Boolean($('snapBeats')?.checked)
-  };
-  return {
-    schema: 'edit-studio-plan',
-    version: 5,
-    field_status: { ...ES_FIELD_STATUS },
-    source_observations: { scenes: [] },
-    music_analysis: {},
-    audio_measurements: audioMeasurements,
-    director_decisions: {
-      version: 1,
-      narrative: { structure: [], duration_target: duration },
-      shots: []
-    },
-    render_plan: {
-      output: { width, height, fps, duration, fit: outputIn.fit === 'contain' ? 'contain' : 'cover', fastStart: false },
-      clips,
-      transitions,
-      gaps: Array.isArray(source.gaps) ? esClone(source.gaps) : [],
-      music,
-      ...(source.output?.ending ? { } : {})
-    }
-  };
-}
-
-function esNormalizeTimelineV5(plan) {
-  const changes = [], warnings = [];
-  const record = (path, action, detail) => changes.push({ path, action, detail });
-  const rp = plan?.render_plan;
-  if (!rp || typeof rp !== 'object' || Array.isArray(rp) || !Array.isArray(rp.clips)) return { changes, warnings };
-  const clips = rp.clips.filter(c => c && typeof c === 'object' && !Array.isArray(c) &&
-    Number.isFinite(Number(c.timeline_start)) && Number.isFinite(Number(c.timeline_end)) &&
-    Number(c.timeline_end) > Number(c.timeline_start));
-  const ordered = clips.slice().sort((a, b) => Number(a.timeline_start) - Number(b.timeline_start) ||
-    Number(a.timeline_end) - Number(b.timeline_end));
-  const scheduled = [];
-  for (const clip of ordered) {
-    const originalStart = Number(clip.timeline_start);
-    const duration = Number(clip.timeline_end) - originalStart;
-    let start = originalStart;
-    let active = [];
-    let guard = 0;
-    do {
-      active = scheduled.filter(item => item.start < start + 1e-6 && item.end > start + 1e-6);
-      if (active.length < 2) break;
-      const next = Math.min(...active.map(item => item.end).filter(end => end > start + 1e-6));
-      if (!Number.isFinite(next) || next <= start) break;
-      start = next;
-    } while (++guard <= ordered.length + 2);
-    if (start > originalStart + 1e-6) {
-      clip.timeline_start = Number(start.toFixed(6));
-      clip.timeline_end = Number((start + duration).toFixed(6));
-      record('render_plan.clips.' + clip.id + '.timeline_start', 'shifted_to_remove_triple_overlap',
-        'Przesunięto klip o ' + (start - originalStart).toFixed(3) + ' s, zachowując jego długość, aby nie renderować więcej niż dwóch obrazów jednocześnie.');
-      warnings.push('Klip ' + clip.id + ' przesunięto o ' + (start - originalStart).toFixed(3) + ' s, aby usunąć potrójne nakładanie.');
-    }
-    const conflicts = scheduled.filter(item => item.start < Number(clip.timeline_end) - 1e-6 && item.end > Number(clip.timeline_start) + 1e-6);
-    const occupied = new Set(conflicts.map(item => item.layer));
-    const requestedLayer = Number(clip.layer);
-    const chosenLayer = [0, 1].includes(requestedLayer) && !occupied.has(requestedLayer)
-      ? requestedLayer : ([0, 1].find(layer => !occupied.has(layer)));
-    if (chosenLayer !== undefined && clip.layer !== chosenLayer) {
-      const previousLayer = clip.layer;
-      clip.layer = chosenLayer;
-      record('render_plan.clips.' + clip.id + '.layer', 'assigned_non_conflicting_layer',
-        'Warstwę ' + String(previousLayer) + ' zmieniono na ' + chosenLayer + ' zgodnie z nakładaniem klipów.');
-      warnings.push('Warstwę klipu ' + clip.id + ' automatycznie ustawiono na ' + chosenLayer + '.');
-    }
-    scheduled.push({ id: clip.id, start: Number(clip.timeline_start), end: Number(clip.timeline_end), layer: clip.layer });
-  }
-
-  const allowedTransitions = new Set(['crossfade','flash','whip_left','whip_right','whip_up','whip_down','zoom','spin','glitch','cut']);
-  if (!Array.isArray(rp.transitions)) rp.transitions = [];
-  const keyOf = (a, b) => [String(a), String(b)].sort().join('::');
-  const seen = new Set();
-  rp.transitions = rp.transitions.filter((transition, index) => {
-    if (!transition || typeof transition !== 'object' || Array.isArray(transition)) return true;
-    const key = keyOf(transition.from_clip, transition.to_clip);
-    if (seen.has(key)) {
-      record('render_plan.transitions[' + index + ']', 'removed_duplicate_transition', 'Usunięto powtórzone przejście dla tej samej pary klipów.');
-      warnings.push('Usunięto powtórzone przejście dla pary ' + transition.from_clip + ' / ' + transition.to_clip + '.');
-      return false;
-    }
-    seen.add(key);
-    return true;
-  });
-  const clipLookup = new Map(clips.filter(clip => clip && typeof clip.id === 'string').map(clip => [clip.id, clip]));
-  rp.transitions = rp.transitions.filter((transition, index) => {
-    if (!transition || typeof transition !== 'object' || Array.isArray(transition) || transition.type === 'cut') return true;
-    const from = clipLookup.get(transition.from_clip), to = clipLookup.get(transition.to_clip);
-    if (!from || !to) return true; // Keep invalid references visible to the strict validator.
-    const overlap = Math.min(Number(from.timeline_end), Number(to.timeline_end)) -
-      Math.max(Number(from.timeline_start), Number(to.timeline_start));
-    if (overlap > 1e-6) return true;
-    record('render_plan.transitions[' + index + ']', 'removed_stale_transition_after_timeline_repair',
-      'Usunięto przejście dla pary klipów, która po korekcie nie ma już overlapu.');
-    warnings.push('Usunięto nieaktualne przejście ' + transition.from_clip + ' / ' + transition.to_clip + ', ponieważ po korekcie klipy nie nakładają się.');
-    return false;
-  });
-
-  for (let i = 0; i < clips.length; i++) for (let j = i + 1; j < clips.length; j++) {
-    const a = clips[i], b = clips[j];
-    const aStart = Number(a.timeline_start), aEnd = Number(a.timeline_end);
-    const bStart = Number(b.timeline_start), bEnd = Number(b.timeline_end);
-    const overlapStart = Math.max(aStart, bStart), overlapEnd = Math.min(aEnd, bEnd);
-    if (overlapEnd <= overlapStart + 1e-6) continue;
-    const from = aStart <= bStart ? a : b;
-    const to = from === a ? b : a;
-    let transition = rp.transitions.find(item => item && keyOf(item.from_clip, item.to_clip) === keyOf(from.id, to.id));
-    if (!transition) {
-      transition = { from_clip: from.id, to_clip: to.id, type: 'crossfade', start: overlapStart, duration: overlapEnd - overlapStart };
-      rp.transitions.push(transition);
-      record('render_plan.transitions', 'created_crossfade_for_existing_overlap',
-        'Dodano crossfade ' + from.id + ' → ' + to.id + ' na całym istniejącym overlapie.');
-      warnings.push('Dodano brakujący crossfade między ' + from.id + ' i ' + to.id + '.');
-    } else {
-      if (!allowedTransitions.has(transition.type) || transition.type === 'cut') {
-        transition.type = 'crossfade';
-        record('render_plan.transitions', 'replaced_invalid_overlap_transition', 'Nieprawidłowy transition dla overlapu zastąpiono crossfade.');
-        warnings.push('Nieprawidłowe przejście dla ' + from.id + ' / ' + to.id + ' zastąpiono crossfade.');
-      }
-      const previousStart = Number(transition.start), previousDuration = Number(transition.duration);
-      if (!Number.isFinite(previousStart) || !Number.isFinite(previousDuration) ||
-          Math.abs(previousStart - overlapStart) > 1e-6 || Math.abs(previousDuration - (overlapEnd - overlapStart)) > 1e-6) {
-        transition.start = Number(overlapStart.toFixed(6));
-        transition.duration = Number((overlapEnd - overlapStart).toFixed(6));
-        record('render_plan.transitions', 'aligned_transition_to_full_overlap', 'Zakres przejścia dopasowano do całego istniejącego overlapu.');
-        warnings.push('Zakres przejścia ' + from.id + ' / ' + to.id + ' dopasowano do overlapu.');
-      }
-    }
-  }
-
-  const director = plan.director_decisions;
-  if (director && Array.isArray(director.shots)) director.shots.forEach((shot, index) => {
-    if (shot && typeof shot === 'object' && !Array.isArray(shot) && 'music_anchor' in shot &&
-        (!shot.music_anchor || typeof shot.music_anchor !== 'object' || Array.isArray(shot.music_anchor))) {
-      delete shot.music_anchor;
-      record('director_decisions.shots[' + index + '].music_anchor', 'removed_invalid_advisory_anchor',
-        'Usunięto opcjonalny music_anchor w formacie innym niż obiekt; anchor nie jest wymagany do renderowania.');
-      warnings.push('Usunięto nieprawidłowy, opcjonalny music_anchor z ujęcia reżyserskiego ' + (index + 1) + '.');
-    }
-  });
-
-  if (rp.output && typeof rp.output === 'object') {
-    const contentEnd = Math.max(0,
-      ...clips.map(c => Number(c.timeline_end) || 0),
-      ...(Array.isArray(rp.gaps) ? rp.gaps.map(g => Number(g?.start) + Number(g?.duration) || 0) : []));
-    if (Number.isFinite(Number(rp.output.duration)) && Number(rp.output.duration) < contentEnd - 1e-6) {
-      rp.output.duration = Number(contentEnd.toFixed(6));
-      record('render_plan.output.duration', 'extended_to_content_end', 'Output duration wydłużono do końca przesuniętych klipów.');
-      warnings.push('Długość output została dopasowana do końca timeline po korekcie nakładania.');
-    }
-    const tail = Number(rp.output.duration) - contentEnd;
-    if (tail > 1e-6 && !rp.output.ending) {
-      rp.output.ending = { type: 'hold_last_frame', duration: Number(tail.toFixed(6)), params: { apply_video: true, apply_audio: true } };
-      record('render_plan.output.ending', 'created_hold_last_frame_for_output_tail', 'Dodano hold_last_frame dla istniejącego ogona output.');
-      warnings.push('Dodano jawny hold_last_frame dla końcowego ogona output.');
-    } else if (tail > 1e-6 && rp.output.ending && rp.output.ending.type !== 'outro') {
-      rp.output.ending.duration = Number(tail.toFixed(6));
-    }
-  }
-  return { changes, warnings };
-}
-
 function esPrepareImportedPlan(input, audioMeasurements) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Plan musi być obiektem JSON.');
   legacyTrackingNotes = [];
@@ -772,12 +550,8 @@ function esPrepareImportedPlan(input, audioMeasurements) {
     const migrated = esNormalizeLegacyV4(input, audioMeasurements);
     return { plan: migrated, migrated: true, warnings: ['Wykonano jawny adapter JSON v4 → v5. Stare camera_tracking x/y/zoom wyłączono, ponieważ nie ma wiarygodnych wymiarów BBox.'] };
   }
-  const compactPlan = input.version !== 5
-    ? esExpandCompactGeminiPlan(input, audioMeasurements)
-    : null;
-  if (input.version !== 5 && !compactPlan) throw new Error('Wklej krótki JSON z tablicą clips albo pełny plan EDIT STUDIO v5.');
-  if (input.version === 5 && !input.render_plan) throw new Error('Plan v5 musi zawierać render_plan.');
-  const copied = compactPlan || esClone(input);
+  if (input.version !== 5 || !input.render_plan) throw new Error('Obsługiwane są plany EDIT STUDIO v5 oraz jawnie migrowane plany v4.');
+  let copied = esClone(input);
   // Local audio measurements are read-only and authoritative; never accept Gemini-supplied values here.
   copied.audio_measurements = audioMeasurements;
   if (!copied.field_status) copied.field_status = { ...ES_FIELD_STATUS };
@@ -785,18 +559,12 @@ function esPrepareImportedPlan(input, audioMeasurements) {
   if (!copied.music_analysis) copied.music_analysis = {};
   if (!copied.director_decisions) copied.director_decisions = { version: 1, narrative: { structure: [], duration_target: Number(copied.render_plan?.output?.duration) || 1 }, shots: [], notes: [] };
   if (copied.validation_report) delete copied.validation_report; // Imported QA is advisory and never trusted as local evidence.
+  const schemaNormalization = ES_V5.normalizePlan(copied, { profile: 'create_edit_clean' });
+  copied = schemaNormalization.plan;
   const advisoryNormalization = esNormalizeV5AdvisoryObservations(copied);
   const dialectNormalization = esNormalizeGeminiDialectV5(copied, audioMeasurements);
-  const easingNormalization = window.ES_TILE_MOSAIC?.normalizePlanEasings
-    ? window.ES_TILE_MOSAIC.normalizePlanEasings(copied)
-    : { changes: [], warnings: [] };
-  const timelineNormalization = esNormalizeTimelineV5(copied);
-  const allChanges = [
-    ...advisoryNormalization.changes,
-    ...dialectNormalization.changes,
-    ...easingNormalization.changes,
-    ...timelineNormalization.changes
-  ];
+  const allChanges = [...schemaNormalization.changes, ...advisoryNormalization.changes, ...dialectNormalization.changes];
+  const allWarnings = [...schemaNormalization.warnings, ...advisoryNormalization.warnings, ...dialectNormalization.warnings];
   if (allChanges.length) {
     copied.validation_report = { technical: { import_normalization: allChanges } };
   }
@@ -806,18 +574,48 @@ function esPrepareImportedPlan(input, audioMeasurements) {
     warnings: [
       'Lokalne audio_measurements zostały zastąpione analizą rzeczywistego pliku audio.',
       'Importowany validation_report nie jest traktowany jako dowód QA.',
-      ...advisoryNormalization.warnings,
-      ...dialectNormalization.warnings,
-      ...easingNormalization.warnings,
-      ...timelineNormalization.warnings
+      ...allWarnings
     ]
   };
 }
 
+function esValidateCreateEditPolicy(p) {
+  const errors = [];
+  const rp = p?.render_plan;
+  if (!rp || typeof rp !== 'object') return errors;
+  if (Array.isArray(rp.transitions) && rp.transitions.length) {
+    errors.push('render_plan.transitions: Profil CREATE_EDIT dopuszcza wyłącznie zwykłe cięcia; transitions musi być [].');
+  }
+  if (Array.isArray(rp.gaps) && rp.gaps.length) {
+    errors.push('render_plan.gaps: Profil CREATE_EDIT nie dopuszcza niejawnych ani jawnych przerw; gaps musi być [].');
+  }
+  const clips = Array.isArray(rp.clips) ? rp.clips : [];
+  clips.forEach((clip, i) => {
+    if (Array.isArray(clip?.effects) && clip.effects.length) {
+      errors.push('render_plan.clips[' + i + '].effects: Efekty są wyłączone w podstawowym profilu CREATE_EDIT.');
+    }
+    if (clip?.camera_tracking?.enabled) {
+      errors.push('render_plan.clips[' + i + '].camera_tracking: Tracking jest wyłączony w podstawowym profilu CREATE_EDIT.');
+    }
+  });
+  for (let i = 0; i < clips.length; i++) for (let j = i + 1; j < clips.length; j++) {
+    const a = clips[i], b = clips[j];
+    if (![a?.timeline_start, a?.timeline_end, b?.timeline_start, b?.timeline_end].every(Number.isFinite)) continue;
+    const overlap = Math.min(a.timeline_end, b.timeline_end) - Math.max(a.timeline_start, b.timeline_start);
+    if (overlap > 1e-6) {
+      errors.push('render_plan.clips: Klipy ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nakładają się o ' + overlap.toFixed(3) + ' s; użyj czystego cięcia bez overlapu.');
+    }
+  }
+  return errors;
+}
+
 function validatePlan(p) {
-  // Use exactly the same local source registry as the compiler and renderer.
-  const result = ES_V5.validatePlan(p, esBuildValidationContext());
-  return { errors: esPrettyErrors(result), warnings: esPrettyWarnings(result), raw: result };
+  const result = ES_V5.validatePlan(p, {
+    videoDuration: esFinite(videoDuration) && videoDuration > 0 ? videoDuration : null,
+    audioDuration: esFinite(audioDuration) && audioDuration > 0 ? audioDuration : null
+  });
+  const errors = [...esPrettyErrors(result), ...esValidateCreateEditPolicy(p)];
+  return { errors, warnings: esPrettyWarnings(result), raw: result };
 }
 
 function esBuildSchedule(timeline, renderPlan) {
@@ -872,33 +670,35 @@ function esBuildSchedule(timeline, renderPlan) {
   return schedule;
 }
 
-function esBuildValidationContext(){
-  const tileSourceDurations = Object.create(null);
-  const registry = window.EDIT_STUDIO_TILE_SOURCES;
-  if (registry && typeof registry.forEach === 'function') {
-    registry.forEach((source,id) => {
-      if (source && Number.isFinite(Number(source.duration)) && Number(source.duration) > 0)
-        tileSourceDurations[String(id)] = Number(source.duration);
-    });
-  }
-  return {
-    videoDuration: esFinite(videoDuration) && videoDuration > 0 ? videoDuration : null,
-    audioDuration: esFinite(audioDuration) && audioDuration > 0 ? audioDuration : null,
-    tileSourceDurations,
-    maxMosaicTiles: Number(window.EDIT_STUDIO_TILE_LIMIT) || 4
-  };
-}
-
 async function compileCanonicalPlan(candidate) {
   if (!candidate?.render_plan) throw new Error('Brak canonical render_plan v5.');
-  const validationContext = esBuildValidationContext();
-  const rawValidation = ES_V5.validatePlan(candidate, validationContext);
-  if (rawValidation.errors.length) {
+  // Re-run the import-safe timing normalizer when compiling saved/reopened projects.
+  // Already-canonical plans are unchanged; legacy saved plans receive the same repair.
+  const overlapNormalization = ES_V5.normalizeTransitionOverlaps(candidate);
+  if (overlapNormalization.changes.length) {
+    candidate.validation_report = candidate.validation_report && typeof candidate.validation_report === 'object'
+      ? candidate.validation_report : {};
+    candidate.validation_report.technical = candidate.validation_report.technical && typeof candidate.validation_report.technical === 'object'
+      ? candidate.validation_report.technical : {};
+    const previous = Array.isArray(candidate.validation_report.technical.import_normalization)
+      ? candidate.validation_report.technical.import_normalization : [];
+    candidate.validation_report.technical.import_normalization = [...previous, ...overlapNormalization.changes];
+  }
+  const rawValidation = ES_V5.validatePlan(candidate, {
+    videoDuration: esFinite(videoDuration) && videoDuration > 0 ? videoDuration : null,
+    audioDuration: esFinite(audioDuration) && audioDuration > 0 ? audioDuration : null
+  });
+  const policyErrors = esValidateCreateEditPolicy(candidate);
+  if (rawValidation.errors.length || policyErrors.length) {
     const error = new Error('Plan v5 nie przeszedł walidacji.');
     error.validation = rawValidation;
+    error.policyErrors = policyErrors;
     throw error;
   }
-  const timeline = ES_V5.compileTimeline(candidate, validationContext);
+  const timeline = ES_V5.compileTimeline(candidate, {
+    videoDuration: esFinite(videoDuration) && videoDuration > 0 ? videoDuration : null,
+    audioDuration: esFinite(audioDuration) && audioDuration > 0 ? audioDuration : null
+  });
   let tracking = { errors: [], warnings: [], tracks: [] };
   const sourceWidth = videoTrack ? await videoTrack.getDisplayWidth() : 0;
   const sourceHeight = videoTrack ? await videoTrack.getDisplayHeight() : 0;
@@ -925,7 +725,7 @@ async function compileCanonicalPlan(candidate) {
     timeline,
     schedule,
     tracking: tracking.tracks,
-    warnings: [...esPrettyWarnings(rawValidation), ...timeline.warnings.map(w => w.message || String(w)), ...(tracking.warnings || [])],
+    warnings: [...overlapNormalization.warnings, ...esPrettyWarnings(rawValidation), ...timeline.warnings.map(w => w.message || String(w)), ...(tracking.warnings || [])],
     compiledAt: new Date().toISOString()
   };
   compiledPlan = esFreeze(result);
@@ -964,91 +764,6 @@ function updateReadyPlan() {
   $('scrubber').value = Math.min(previewTime, getDuration() || 0);
 }
 
-function esCreativeStyleAudit(rootPlan) {
-  const rp = rootPlan?.render_plan || {};
-  const clips = Array.isArray(rp.clips) ? rp.clips : [];
-  const duration = Number(rp.output?.duration) || Math.max(0, ...clips.map(c => Number(c.timeline_end) || 0));
-  const effects = clips.flatMap(c => Array.isArray(c.effects) ? c.effects : []);
-  const transitions = (Array.isArray(rp.transitions) ? rp.transitions : []).filter(t => t && t.type !== 'cut');
-  const warnings = [];
-  if (!clips.length || duration <= 0) return warnings;
-
-  let minEffects = duration >= 15 ? 3 : duration >= 8 ? 2 : 1;
-  let minTransitions = clips.length >= 3 && duration >= 15 ? 2 : clips.length >= 2 ? 1 : 0;
-  if (effects.length < minEffects) {
-    warnings.push('REŻYSERIA WIZUALNA: tylko ' + effects.length + ' efektów; cel dla tej długości to zwykle co najmniej ' + minEffects + '. Plan może wyglądać jak surowy montaż.');
-  }
-  const effectTypes = new Set(effects.map(e => e?.type).filter(Boolean));
-  if (effects.length >= 2 && effectTypes.size < 2) {
-    warnings.push('REŻYSERIA WIZUALNA: wszystkie efekty używają jednego typu. Sprawdź, czy styl ma wystarczającą różnorodność.');
-  }
-  if (transitions.length < minTransitions) {
-    warnings.push('REŻYSERIA WIZUALNA: tylko ' + transitions.length + ' stylizowanych przejść; cel dla tego układu to zwykle ' + minTransitions + '. Poproś Gemini o mocniejszą wersję zamiast eksportować surowe cięcia.');
-  }
-  const decisions = rootPlan?.director_decisions?.technique_decisions;
-  if ((effects.length || transitions.length) && (!Array.isArray(decisions) || decisions.length < effects.length + transitions.length)) {
-    warnings.push('RAPORT REŻYSERSKI: technique_decisions nie dokumentuje każdej wykonanej techniki osobnym wpisem.');
-  }
-
-  const sourceOrdered = [...clips].sort((a, b) => Number(a.timeline_start) - Number(b.timeline_start));
-  let adjacentTimelinePairs = 0, contiguousSourcePairs = 0;
-  for (let i = 1; i < sourceOrdered.length; i++) {
-    const prev = sourceOrdered[i - 1], next = sourceOrdered[i];
-    const timelineGap = Number(next.timeline_start) - Number(prev.timeline_end);
-    if (!Number.isFinite(timelineGap) || timelineGap > 0.2 || timelineGap < -0.6) continue;
-    adjacentTimelinePairs++;
-    const sourceGap = Number(next.source_start) - Number(prev.source_end);
-    if (Number.isFinite(sourceGap) && sourceGap >= -0.08 && sourceGap <= 0.2) contiguousSourcePairs++;
-  }
-  if (adjacentTimelinePairs >= 2 && contiguousSourcePairs / adjacentTimelinePairs >= 0.7) {
-    warnings.push('NOWY MONTAŻ: kolejne klipy korzystają prawie wyłącznie z sąsiadujących fragmentów filmu w oryginalnej kolejności. Plan może tylko kopiować istniejące cięcia. Wybierz najmocniejsze momenty, pomiń słabe części i zbuduj timeline od nowa.');
-  }
-
-  const scenes = Array.isArray(rootPlan?.source_observations?.scenes) ? rootPlan.source_observations.scenes : [];
-  const shots = Array.isArray(rootPlan?.director_decisions?.shots) ? rootPlan.director_decisions.shots : [];
-  const warnedPairs = new Set();
-  for (const shot of shots) {
-    const scene = scenes.find(s => String(s?.id) === String(shot?.observation_id));
-    if (!scene || !Array.isArray(shot?.render_clip_ids)) continue;
-    for (const id of shot.render_clip_ids) {
-      const clip = clips.find(c => String(c?.id) === String(id));
-      if (!clip) continue;
-      const key = String(id);
-      if (warnedPairs.has(key)) continue;
-      const start = Number(clip.source_start), end = Number(clip.source_end);
-      const sceneStart = Number(scene.source_start), sceneEnd = Number(scene.source_end);
-      if ([start, end, sceneStart, sceneEnd].every(Number.isFinite) &&
-          (Math.min(start, end) < sceneStart - 0.04 || Math.max(start, end) > sceneEnd + 0.04)) {
-        warnings.push('MAPA ŹRÓDŁA: ' + id + ' wykracza poza granice przypisanej obserwacji ' + scene.id + '. Popraw source_start/source_end albo przypisz właściwą scenę.');
-        warnedPairs.add(key);
-      }
-    }
-  }
-
-  if (scenes.length && Number.isFinite(videoDuration) && videoDuration > 0) {
-    const first = Math.min(...scenes.map(s => Number(s?.source_start)).filter(Number.isFinite));
-    const last = Math.max(...scenes.map(s => Number(s?.source_end)).filter(Number.isFinite));
-    const tolerance = Math.max(3, videoDuration * 0.08);
-    if (!Number.isFinite(first) || first > tolerance || !Number.isFinite(last) || last < videoDuration - tolerance) {
-      warnings.push('MAPA ŹRÓDŁA: obserwacje nie obejmują całego filmu (' +
-        (Number.isFinite(first) ? first.toFixed(2) : '?') + '–' +
-        (Number.isFinite(last) ? last.toFixed(2) : '?') + ' s z ' +
-        videoDuration.toFixed(2) + ' s). Uzupełnij przegląd materiału przed uznaniem planu za kompletny.');
-    }
-  }
-
-  if (clips.length >= 4) {
-    const lengths = clips.map(c => Number(c.timeline_end) - Number(c.timeline_start)).filter(n => Number.isFinite(n) && n > 0);
-    if (lengths.length >= 4) {
-      const mean = lengths.reduce((sum, n) => sum + n, 0) / lengths.length;
-      const variance = lengths.reduce((sum, n) => sum + (n - mean) ** 2, 0) / lengths.length;
-      const cv = mean > 0 ? Math.sqrt(variance) / mean : 0;
-      if (cv < 0.13) warnings.push('RYTM MONTAŻU: długości większości ujęć są niemal identyczne. Sprawdź, czy tempo nie jest mechaniczne.');
-    }
-  }
-  return warnings;
-}
-
 async function parsePlan() {
   if (!videoFile || !audioFile || !videoSink) {
     setStatus('planMessage', 'Najpierw wybierz lokalny film i muzykę oraz poczekaj na gotowy dekoder.', 'warn');
@@ -1059,29 +774,12 @@ async function parsePlan() {
     const audioMeasurements = await getLocalAudioMeasurements();
     const input = extractJSON($('planBox').value);
     const prepared = esPrepareImportedPlan(input, audioMeasurements);
-    // The first validation must know every video already loaded in the local picker.
-    // Previously it received only the main video/audio durations and falsely rejected
-    // valid tile_mosaic references such as source_main and tile_src_02.
-    const validationContext = esBuildValidationContext();
-    const check = ES_V5.validatePlan(prepared.plan, validationContext);
+    const check = ES_V5.validatePlan(prepared.plan, { videoDuration, audioDuration });
     if (check.errors.length) {
       const messages = esPrettyErrors(check);
-      const missingMosaicSources = [...new Set(check.errors
-        .filter(error => error?.path?.includes('.source_id') && /^Nie wczytano lokalnego źródła /.test(String(error?.message || '')))
-        .map(error => String(error.message).match(/Nie wczytano lokalnego źródła ([^.]+)\./)?.[1])
-        .filter(Boolean))];
-      if (missingMosaicSources.length) {
-        const missingExtraSources = missingMosaicSources.filter(id => id !== 'source_main');
-        const guidance = missingExtraSources.length
-          ? 'Plan potrzebuje dodatkowych filmów: ' + missingExtraSources.join(', ') + '. Główny film (source_main) jest dodawany automatycznie. Wybierz brakujące pliki w sekcji „Dodatkowe filmy do mozaiki”, a potem ponownie kliknij „Wczytaj plan Gemini”.'
-          : 'Główny film (source_main) nie jest gotowy. Wybierz go ponownie w sekcji „Film do editu”.';
-        const sourceStatus = $('tileSourcesStatus');
-        if (sourceStatus) { sourceStatus.textContent = guidance; sourceStatus.className = 'message warn'; }
-        document.querySelector('.tile-source-upload')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setStatus('planMessage', guidance, 'warn');
-      } else {
-        setStatus('planMessage', messages.slice(0, 8).join(' | ') + (messages.length > 8 ? ' · +' + (messages.length - 8) + ' błędów' : ''), 'bad');
-      }
+      setStatus('planMessage', messages.slice(0, 8).join(' | ') + (messages.length > 8 ? ' · +' + (messages.length - 8) + ' błędów' : ''), 'bad');
+      window.EDIT_STUDIO_CANONICAL_PLAN_READY = false;
+      window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PLAN_INVALID'));
       showV5Diagnostics({ status: 'FAIL', errors: messages, warnings: esPrettyWarnings(check) });
       return;
     }
@@ -1096,23 +794,318 @@ async function parsePlan() {
     previewTime = 0;
     renderClipList(); renderTimeline(); updateReadyPlan();
     await drawAt(0);
-    const warnings = [...prepared.warnings, ...compiledPlan.warnings, ...esCreativeStyleAudit(prepared.plan)];
+    const warnings = [...prepared.warnings, ...compiledPlan.warnings];
+    const doctorChanges = prepared.plan?.validation_report?.technical?.import_normalization || [];
+    const doctorSummary = doctorChanges.length
+      ? ' Plan Doctor poprawił automatycznie ' + doctorChanges.length + ' znanych niezgodności.'
+      : ' Plan Doctor nie wykonał dodatkowych zmian.';
     const msg = (prepared.migrated ? 'Plan v4 zmigrowany do v5. ' : 'Plan v5 zaimportowany. ') +
       plan.clips.length + ' klipów, ' + (plan.transitions || []).length + ' przejść, ' + formatTime(getDuration()) +
-      '. compiledPlan: ' + compiledPlan.timeline.totalFrames + ' klatek. ' +
-      (result.tracking.tracks.length ? 'Tracking BBox: ' + result.tracking.tracks.length + ' klipów.' : 'Brak aktywnego trackingu BBox.');
+      '. compiledPlan: ' + compiledPlan.timeline.totalFrames + ' klatek.' + doctorSummary +
+      (result.tracking.tracks.length ? ' Tracking BBox: ' + result.tracking.tracks.length + ' klipów.' : ' Brak aktywnego trackingu BBox.');
     setStatus('planMessage', msg + (warnings.length ? ' Ostrzeżenia: ' + warnings.slice(0, 5).join(' ') : ''), warnings.length ? 'warn' : 'good');
     $('exportStatus').textContent = 'Plan v5 skompilowany. Final file QA: NOT CHECKED do czasu wygenerowania i odczytu pliku.';
     $('stageHint').style.display = 'none';
+    window.EDIT_STUDIO_CANONICAL_PLAN_READY = true;
+    window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PLAN_READY', { detail: { clips: plan.clips.length, duration: getDuration() } }));
     showV5Diagnostics({ status: 'VALID', errors: [], warnings });
-    if (window.EDIT_STUDIO_SESSION_SAVE) window.EDIT_STUDIO_SESSION_SAVE();
   } catch (e) {
-    const details = e.validation ? esPrettyErrors(e.validation).join(' | ') : e.trackingErrors ? e.trackingErrors.map(x => x.message).join(' | ') : e.message;
+    window.EDIT_STUDIO_CANONICAL_PLAN_READY = false;
+    window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PLAN_INVALID'));
+    const validationDetails = e.validation ? esPrettyErrors(e.validation).join(' | ') : '';
+    const policyDetails = Array.isArray(e.policyErrors) ? e.policyErrors.join(' | ') : '';
+    const trackingDetails = Array.isArray(e.trackingErrors) ? e.trackingErrors.map(x => x.message).join(' | ') : '';
+    const details = [validationDetails, policyDetails, trackingDetails, (!validationDetails && !policyDetails && !trackingDetails) ? e.message : '']
+      .filter(Boolean).join(' | ');
     setStatus('planMessage', details || 'Nie udało się przygotować planu.', 'bad');
     showV5Diagnostics({ status: 'FAIL', errors: [details || e.message], warnings: [] });
   }
 }
 
+function getPromptInputSignature() {
+  const fileKey = file => file ? [
+    String(file.name || ''),
+    Number(file.size) || 0,
+    Number(file.lastModified) || 0,
+    String(file.type || '')
+  ] : null;
+  const value = id => String($(id)?.value ?? '');
+  return JSON.stringify({
+    video: fileKey(videoFile),
+    audio: fileKey(audioFile),
+    videoDuration: Number(videoDuration) || 0,
+    audioDuration: Number(audioDuration) || 0,
+    projectName: value('projectName').trim(),
+    resolution: value('resolution'),
+    fps: value('fps'),
+    fit: value('fit') || 'cover',
+    cameraTracking: !!$('cameraTracking')?.checked,
+    snapBeats: !!$('snapBeats')?.checked
+  });
+}
+
+function updatePreparedPromptButtons() {
+  const fresh = promptSnapshotManager.isFresh(getPromptInputSignature(), $('promptBox')?.value || '');
+  if ($('copyPromptBtn')) $('copyPromptBtn').disabled = !fresh;
+  if ($('openGeminiBtn')) $('openGeminiBtn').disabled = !fresh;
+  if ($('downloadGeminiPdfBtn')) $('downloadGeminiPdfBtn').disabled = !fresh;
+  return fresh;
+}
+
+function invalidatePreparedPrompt(reason, options = {}) {
+  promptCreationToken += 1;
+  promptSnapshotManager.invalidate();
+  const box = $('promptBox');
+  if (box && options.clearPrompt !== false) box.value = '';
+  updatePreparedPromptButtons();
+  if (reason && !options.silent) setStatus('planMessage', reason, 'warn');
+}
+
+function bindPromptFreshnessGuards() {
+  const invalidateIds = [
+    'videoInput', 'audioInput', 'projectName', 'resolution',
+    'fps', 'fit', 'cameraTracking', 'snapBeats'
+  ];
+  for (const id of invalidateIds) {
+    const node = $(id);
+    if (!node || node.dataset.promptFreshnessBound === 'true') continue;
+    node.dataset.promptFreshnessBound = 'true';
+    const invalidate = () => invalidatePreparedPrompt(
+      'Dane wejściowe zmieniły się. Przygotuj nowy prompt przed pobraniem PDF.',
+      { clearPrompt: true }
+    );
+    node.addEventListener('change', invalidate);
+    if (id === 'projectName') node.addEventListener('input', invalidate);
+  }
+
+  const promptBox = $('promptBox');
+  if (promptBox && promptBox.dataset.promptFreshnessBound !== 'true') {
+    promptBox.dataset.promptFreshnessBound = 'true';
+    promptBox.addEventListener('input', () => invalidatePreparedPrompt(
+      'Treść promptu została zmieniona ręcznie. Przygotuj prompt ponownie.',
+      { clearPrompt: false }
+    ));
+  }
+  if ($('openGeminiBtn')) $('openGeminiBtn').disabled = true;
+  updatePreparedPromptButtons();
+}
+
+bindPromptFreshnessGuards();
+
+async function createPrompt() {
+  if (!videoFile || !audioFile) { setStatus('planMessage', 'Najpierw dodaj film i audio.', 'warn'); return; }
+  const signatureAtStart = getPromptInputSignature();
+  invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
+  const generationToken = promptCreationToken;
+  try {
+    const measurements = await getLocalAudioMeasurements();
+    if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
+      throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania promptu. Kliknij ponownie „Przygotuj prompt”.');
+    }
+    const width = Number($('resolution').value) || 720;
+    const height = width === 1080 ? 1920 : 1280;
+    const fps = Number($('fps').value) || 30;
+    const tracking = false; // Camera tracking is disabled in the default CREATE_EDIT profile.
+    const prompt = `PRIORYTET 0 — WYKONAJ ZADANIE TERAZ
+Ten prompt i załączony PDF są kompletnym poleceniem CREATE_EDIT. Sam fakt dołączenia materiałów wideo/audio oraz dokumentu projektu oznacza, że użytkownik chce gotowy plan montażu dla EDIT STUDIO. Nie pytaj „co mam zrobić?”, nie proś o wybór, nie przedstawiaj streszczenia załączników, nie proponuj menu opcji ani nie kończ odpowiedzi pytaniem. Przeanalizuj materiały i od razu zwróć JEDEN kompletny, importowalny JSON V5. Poza JSON-em nie zwracaj żadnego tekstu.
+
+DOKUMENT PROJEKTU:
+Nazwa projektu: ${$('projectName').value || 'TikTok Edit'}.
+Jeżeli PDF zawiera opis lub brief, potraktuj go jako instrukcję kreatywną. Jeżeli zawiera tylko tytuł (np. „TikTok Edit 01”), użyj go jako nazwy projektu i kontynuuj montaż. Sam tytuł nie jest powodem do zadawania pytań.
+
+REGUŁA WIELU ZAŁĄCZNIKÓW:
+Bieżący renderer EDIT STUDIO V5 obsługuje dokładnie JEDEN główny plik źródłowy wideo oraz JEDEN osobny plik wejściowy audio. Plik audio może być MP3/M4A/WAV albo MP4/MOV użytym wyłącznie jako kontener soundtracku. Głównym źródłem wideo jest plik wskazany poniżej jako „Film”, a audio to ścieżka dźwiękowa z pliku wskazanego jako „Audio”. Jeśli „Audio” jest plikiem wideo, użyj wyłącznie jego dźwięku i całkowicie pomiń jego klatki. Jeśli Gemini widzi dodatkowe filmy, traktuj je jako materiał referencyjny, chyba że jeden z nich jest jawnie wskazany jako „Audio” lub wyraźnie służy wyłącznie jako kontener soundtracku. Wtedy jego ścieżka dźwiękowa może być źródłem music, ale jego obraz nadal nie jest źródłem klipów. Nie twórz timestampów źródłowych z dodatkowych plików i nie udawaj, że V5 potrafi łączyć kilka źródeł wideo. Jeśli PDF wyraźnie wskazuje inny plik jako główny, zastosuj wskazanie PDF tylko wtedy, gdy jest zgodne z materiałami zadeklarowanymi poniżej. Nie pytaj użytkownika o wybór. W razie braku instrukcji użyj pliku „Film”.
+
+DANE MATERIAŁÓW:
+Film: ${videoFile.name}, długość ${videoDuration.toFixed(3)} s.
+Audio: ${audioFile.name}, długość ${audioDuration.toFixed(3)} s.
+Output: ${width}x${height}, ${fps} FPS.
+Urządzenie docelowe: Xiaomi Redmi 14C. Projekt lokalny, bez API renderującego.
+
+LOKALNE POMIARY AUDIO (READ-ONLY):
+${JSON.stringify(measurements, null, 2)}
+Nie zmieniaj, nie poprawiaj i nie dopisuj żadnych wartości audio_measurements. Aplikacja wstawi rzeczywiste lokalne pomiary po imporcie. Używaj ich timestampów wyłącznie do propozycji anchorów w music_analysis/director_decisions.
+
+ZASADY:
+- Dobierz strukturę narracyjną do celu, gatunku i zawartości materiału. Nie wymuszaj stałego schematu faz; użyj tylko etapów, które rzeczywiście pasują do danego filmu.
+- Używaj wyłącznie zwykłych cięć. Klipy muszą stykać się dokładnie na osi czasu: bez overlapów, bez przejść, bez gaps i bez równoczesnych warstw. Pierwszy klip zaczyna się na 0, a timeline_end ostatniego klipu wyznacza output.duration.
+- Wszystkie przedziały są [start,end). source_start/source_end to czas w źródłowym filmie. source_end < source_start = reverse. source_start === source_end = freeze.
+- Każda pozycja source_observations.scenes musi zawierać id, source_start, source_end, objects oraz actions. W podstawowym profilu clean-cut wpisuj objects:[]; nie twórz BBox ani key_subjects, ponieważ tracking jest wyłączony.
+- Pole scene.motion, jeśli występuje, jest wyłącznie liczbą 0..1. Opisowe ruchy kamery zapisuj w camera_motion, a akcje w actions jako tablicę tekstów; nie wpisuj tekstu do motion.
+- music_analysis służy wyłącznie do interpretacji sekcji/fraz/anchorów/nastroju. Nie wpisuj tam bpm, beat_period ani lokalnych timestampów; źródłem tych pomiarów jest wyłącznie audio_measurements wstawiane lokalnie przez aplikację. music_analysis.anchors musi być obiektem; listę proponowanych anchorów umieszczaj w anchors.suggested, a nie bezpośrednio w anchors.
+- Każdy element music_analysis.sections musi mieć WYŁĄCZNIE pola type, start, end. type musi być jednym z: intro, build, drop, breakdown, outro, verse, chorus, bridge, other. Nie używaj pól name, energy ani description w obiekcie sekcji; dodatkowy opis możesz umieścić w music_analysis.anchors.
+- Każdy render_plan.clips[] musi używać timeline_start i timeline_end (nigdy start/end na poziomie klipu), oraz id, source_start, source_end, layer, fit, effects.
+- Każdy render_plan.transitions[] musi używać from_clip i to_clip (nigdy from_clip_id/to_clip_id), a także type, start, duration.
+- Każdy klip ma effects:[] albo nie zawiera pola effects. Nie twórz speed_ramp, zoom, flash, shake, tracking ani żadnego innego efektu. Nie dodawaj camera_tracking.
+- Każdy director_decisions.shots[] musi zawierać observation_id istniejącej sceny, render_clip_ids zawierające WYŁĄCZNIE ID klipów obecnych w końcowym render_plan.clips, role i rationale. Po każdej zmianie render_plan.clips ponownie sprawdź wszystkie referencje. Nie używaj alternatywnych pól scene_id, anchor_time ani intent. Nie twórz wpisu shots dla samego ogona fade/black/hold, jeśli nie ma dla niego rzeczywistego klipu; opisz taki ending w director_decisions.notes.
+- Jeśli render_plan.output.ending występuje, musi być obiektem {type,duration}; nie wpisuj samego tekstu "fade_out". Oblicz content_end jako maksimum timeline_end wszystkich klipów oraz start+duration wszystkich jawnych gaps. Ustaw ending.duration = max(0, output.duration - content_end), z tolerancją najwyżej 1/FPS. Po każdej zmianie klipów, gaps lub output.duration przelicz ending.duration ponownie. Nie usuwaj istniejącego klipu końcowego wyłącznie po to, aby utworzyć sztuczny ogon ending.
+- Ustaw render_plan.transitions:[] i render_plan.gaps:[]. Nie dodawaj pola render_plan.ending. W podstawowym profilu output.duration ma równać się końcowi ostatniego klipu; output.ending pomiń, jeśli nie istnieje rzeczywisty ogon.
+- Muzyka: source_start/source_end są bezwzględnymi sekundami pliku audio; offset może być ujemny tylko gdy origin = source_start+offset >= 0; volume 0..1; fade_in/out w sekundach wyjścia.
+- Nie włączaj 1080p/60 jako gwarantowanej jakości. Użyj wskazanego profilu.
+${tracking ? `- Camera tracking: używaj tylko prawdziwych BBox x/y/w/h znormalizowanych do [0,1], z confidence 0..1. target_id musi wskazywać id obiektu w source_observations. Nie zgaduj wymiarów. fit musi być cover. Jeśli nie możesz pewnie wyznaczyć BBox, ustaw enabled:false.` : '- Camera tracking jest wyłączony. Nie dodawaj aktywnego camera_tracking.'}
+
+WYMAGANY KORZEŃ:
+{
+  "schema":"edit-studio-plan",
+  "version":5,
+  "field_status":{"source_observations":"advisory","music_analysis":"advisory","audio_measurements":"executable_readonly","director_decisions":"advisory","render_plan":"executable","validation_report":"advisory"},
+  "source_observations":{"scenes":[]},
+  "music_analysis":{"sections":[]},
+  "audio_measurements":{},
+  "director_decisions":{"version":1,"narrative":{"structure":[],"duration_target":12},"shots":[]},
+  "render_plan":{"output":{"width":${width},"height":${height},"fps":${fps},"duration":12,"audio_sample_rate":${measurements.source_sample_rate},"fit":"cover","fastStart":false},"clips":[],"transitions":[],"gaps":[],"music":{"source_start":0,"source_end":12,"offset":0,"volume":0.95,"fade_in":0,"fade_out":0}}
+}
+
+PRZYKŁAD STRUKTURY OBSERWACJI:
+{"id":"scene_01","source_start":0.0,"source_end":2.0,"motion":0.35,"camera_motion":"slow push-in","actions":["postać obraca się w stronę kamery"],"objects":[]}
+
+Nie zwracaj przykładowego planu ani fikcyjnych danych. Wstaw faktycznie wybrane ujęcia i rzeczywiste czasy źródłowe. Nie generuj efektów, przejść, overlapów, tracking ani gaps. Sprawdź wszystkie referencje ID, zakresy źródłowe, długość audio/wideo oraz zgodność output.duration z końcem ostatniego klipu przed zwróceniem JSON.`;
+    $('promptBox').value = prompt;
+    if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
+      invalidatePreparedPrompt('Dane zmieniły się przed zapisaniem promptu. Przygotuj go ponownie.', { clearPrompt: true });
+      return;
+    }
+    promptSnapshotManager.capture(getPromptInputSignature(), prompt, buildPdfContext(prompt));
+    updatePreparedPromptButtons();
+    setStatus('planMessage', 'Prompt Gemini V5 przygotowany: clean cuts, bez efektów i trackingu, z lokalnymi pomiarami audio.', 'good');
+  } catch (e) {
+    if (generationToken !== promptCreationToken) return;
+    invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
+    setStatus('planMessage', 'Nie udało się przygotować promptu: ' + e.message, 'bad');
+  }
+}
+
+
+function buildPdfContext(prompt) {
+  const rp = canonicalPlan?.render_plan || null;
+  const normalization = canonicalPlan?.validation_report?.technical?.import_normalization || [];
+  const shotsByClip = new Map();
+  for (const shot of (canonicalPlan?.director_decisions?.shots || [])) {
+    for (const clipId of (shot.render_clip_ids || [])) {
+      if (!shotsByClip.has(clipId)) shotsByClip.set(clipId, []);
+      shotsByClip.get(clipId).push({
+        role: String(shot.role || ''),
+        rationale: String(shot.rationale || '').slice(0, 180),
+        scene: String(shot.observation_id || '')
+      });
+    }
+  }
+  const clipsForPdf = (rp?.clips || []).slice(0, 48).map(clip => ({
+    id: String(clip.id || ''),
+    sourceStart: Number(clip.source_start) || 0,
+    sourceEnd: Number(clip.source_end) || 0,
+    timelineStart: Number(clip.timeline_start) || 0,
+    timelineEnd: Number(clip.timeline_end) || 0,
+    layer: Number(clip.layer) || 0,
+    fit: String(clip.fit || 'cover'),
+    director: shotsByClip.get(clip.id) || []
+  }));
+  const resolution = Number($('resolution')?.value) || 720;
+  return {
+    projectName: String($('projectName')?.value || 'EDIT STUDIO'),
+    generatedAt: new Date().toISOString(),
+    prompt: String(prompt || '').trim(),
+    media: {
+      videoName: videoFile?.name || 'Nie wybrano',
+      videoDuration: Number(videoDuration) || 0,
+      audioName: audioFile?.name || 'Nie wybrano',
+      audioDuration: Number(audioDuration) || 0
+    },
+    output: {
+      width: resolution,
+      height: resolution === 1080 ? 1920 : 1280,
+      fps: Number($('fps')?.value) || 30,
+      fit: $('fit')?.value || 'cover',
+      duration: Number(rp?.output?.duration) || 0
+    },
+    plan: rp ? {
+      clips: Array.isArray(rp.clips) ? rp.clips.length : 0,
+      transitions: Array.isArray(rp.transitions) ? rp.transitions.length : 0,
+      gaps: Array.isArray(rp.gaps) ? rp.gaps.length : 0,
+      duration: Number(rp.output?.duration) || 0,
+      musicMood: String(canonicalPlan?.music_analysis?.mood || ''),
+      music: rp?.music ? {
+        sourceStart: Number(rp.music.source_start) || 0,
+        sourceEnd: Number(rp.music.source_end) || 0,
+        offset: Number(rp.music.offset) || 0,
+        volume: Number(rp.music.volume) || 0,
+        fadeIn: Number(rp.music.fade_in) || 0,
+        fadeOut: Number(rp.music.fade_out) || 0
+      } : null,
+      structure: Array.isArray(canonicalPlan?.director_decisions?.narrative?.structure)
+        ? canonicalPlan.director_decisions.narrative.structure.slice(0, 8) : [],
+      clipDetails: clipsForPdf,
+      totalFrames: Number(compiledPlan?.timeline?.totalFrames) || 0,
+      warnings: Array.isArray(compiledPlan?.warnings) ? compiledPlan.warnings.slice(0, 15).map(w => String(w?.message || w).slice(0, 200)) : []
+    } : null,
+    normalization,
+    aiReview: window.EDIT_STUDIO_LOCAL_AI_REVIEW || null
+  };
+}
+window.EDIT_STUDIO_GET_PDF_CONTEXT = function () {
+  return promptSnapshotManager.getContext(getPromptInputSignature(), $('promptBox')?.value || '');
+};
+window.EDIT_STUDIO_GET_FRESH_PROMPT = function () {
+  return promptSnapshotManager.getPrompt(getPromptInputSignature(), $('promptBox')?.value || '');
+};
+window.EDIT_STUDIO_IS_PROMPT_FRESH = function () {
+  return promptSnapshotManager.isFresh(getPromptInputSignature(), $('promptBox')?.value || '');
+};
+
+window.EDIT_STUDIO_GET_LOCAL_AI_CONTEXT = function () {
+  if (!canonicalPlan || !compiledPlan) throw new Error('Najpierw poprawnie wczytaj i skompiluj plan Gemini V5.');
+  const p = canonicalPlan, rp = p.render_plan;
+  const scenes = Array.isArray(p.source_observations?.scenes) ? p.source_observations.scenes : [];
+  const shots = Array.isArray(p.director_decisions?.shots) ? p.director_decisions.shots : [];
+  const anchors = p.music_analysis?.anchors?.suggested;
+  const context = {
+    instruction: 'Review metadata only. The reviewer has not seen the source video or audio. Do not invent visual facts. Return only allowed risk codes from the system prompt.',
+    output: { width: rp.output.width, height: rp.output.height, fps: rp.output.fps, duration: rp.output.duration },
+    narrative: {
+      structure: p.director_decisions?.narrative?.structure || [],
+      theme: String(p.director_decisions?.narrative?.theme || '').slice(0, 180),
+      targetDuration: Number(p.director_decisions?.narrative?.duration_target) || 0
+    },
+    scenes: scenes.slice(0, 24).map(scene => ({
+      id: scene.id,
+      start: scene.source_start,
+      end: scene.source_end,
+      actions: Array.isArray(scene.actions) ? scene.actions.slice(0, 3).map(x => String(x).slice(0, 120)) : [],
+      camera: String(scene.camera_motion || '').slice(0, 100)
+    })),
+    shots: shots.slice(0, 24).map(shot => ({
+      scene: shot.observation_id,
+      clips: Array.isArray(shot.render_clip_ids) ? shot.render_clip_ids.slice(0, 4) : [],
+      role: shot.role
+    })),
+    clips: (Array.isArray(rp.clips) ? rp.clips : []).slice(0, 40).map(clip => ({
+      id: clip.id,
+      source: [clip.source_start, clip.source_end],
+      timeline: [clip.timeline_start, clip.timeline_end],
+      layer: clip.layer,
+      effectCount: Array.isArray(clip.effects) ? clip.effects.length : 0
+    })),
+    music: {
+      mood: String(p.music_analysis?.mood || '').slice(0, 180),
+      sections: (Array.isArray(p.music_analysis?.sections) ? p.music_analysis.sections : []).slice(0, 12),
+      anchors: Array.isArray(anchors) ? anchors.slice(0, 12).map(a => ({
+        time: Number(a?.time),
+        label: String(a?.label || '').slice(0, 60)
+      })) : []
+    },
+    importNormalizationCount: Array.isArray(p.validation_report?.technical?.import_normalization)
+      ? p.validation_report.technical.import_normalization.length : 0
+  };
+  const raw = JSON.stringify(context);
+  if (raw.length > 12000) {
+    context.scenes = context.scenes.slice(0, 12);
+    context.shots = context.shots.slice(0, 12);
+    context.clips = context.clips.slice(0, 24);
+    context.music.sections = context.music.sections.slice(0, 8);
+    context.music.anchors = context.music.anchors.slice(0, 8);
+  }
+  return context;
+};
 
 function cameraTrackingAt() { return null; } // Legacy centre-point tracker is not used by v5.
 
@@ -1808,7 +1801,7 @@ function saveV5Project() {
     const arr = JSON.parse(localStorage.getItem('editStudioProjectsV5') || '[]');
     arr.unshift({ id: Date.now(), name: $('projectName').value.trim() || 'EDIT STUDIO', date: new Date().toISOString(), plan: canonicalPlan });
     localStorage.setItem('editStudioProjectsV5', JSON.stringify(arr.slice(0, 30)));
-    renderSavedProjects(); setStatus('exportStatus', 'Zapisano pełny plan v5 w pamięci przeglądarki. Filmy i audio są dodatkowo zachowywane przez lokalny autozapis sesji.', 'good');
+    renderSavedProjects(); setStatus('exportStatus', 'Zapisano pełny plan v5 w pamięci przeglądarki. Media pozostają lokalne i wymagają ponownego wyboru po odświeżeniu.', 'good');
   } catch (e) { setStatus('exportStatus', 'Nie udało się zapisać projektu: ' + e.message, 'bad'); }
 }
 function renderSavedProjects() {
@@ -1900,6 +1893,7 @@ function esInstallOverrides() {
   }
   // Intercept controls whose original listener captured v3.2 functions.
   $('videoInput')?.addEventListener('change', () => { clearPreviewFrames(); }, true);
+  $('makePromptBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); createPrompt(); }, true);
   $('parsePlanBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); parsePlan(); }, true);
   $('exportBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); startExport(); }, true);
   $('saveProjectBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); saveV5Project(); }, true);
@@ -1964,57 +1958,6 @@ window.EDIT_STUDIO_V5_MEDIA_READY = async function () {
 
 
 // FIX3: smooth mobile preview, cached 360px frames at <=20 FPS, no clearing to black while decode is pending.
-window.EDIT_STUDIO_V5_TILE_SOURCES_READY = async function () {
-  if (!canonicalPlan) return;
-  try {
-    await compileCanonicalPlan(canonicalPlan);
-    renderClipList(); renderTimeline(); updateReadyPlan();
-    await drawAt(previewTime);
-    setStatus('planMessage','Źródła kafelków wczytane. Sprawdzono ID i zakresy źródłowe mozaiki.','good');
-  } catch (e) {
-    compiledPlan = null; updateReadyPlan();
-    setStatus('planMessage','Nie udało się zweryfikować mozaiki po zmianie źródeł: ' + e.message,'bad');
-  }
-};
-
-window.EDIT_STUDIO_V5_RESET = function(){
-  canonicalPlan = null;
-  compiledPlan = null;
-  plan = null;
-  trackingFramesByClip.clear();
-  trackingWarnings = [];
-  compositionWarnings = [];
-  renderDiagnostics = null;
-  lastRenderReport = null;
-  previewFrameVersion++;
-  previewFrameBlobs.clear();
-  previewFrameBytes = 0;
-  previewFrameReady = false;
-  previewFramePromise = null;
-  previewFrameIndices = [];
-  previewCacheFallback = false;
-  for (const [key,value] of frameCache.entries()) {
-    if (value && typeof value.close === 'function') { try { value.close(); } catch (_) {} }
-  }
-  frameCache.clear();
-  sourceFrameBlobs.clear();
-  sourceFrameBlobBytes = 0;
-  sourceFramePromises.clear();
-  sourceDecodeQueues.clear();
-  previewFrameBusy = false;
-  previewSeekBusy = false;
-  previewSeekPending = null;
-  if (previewAudioSource) {
-    try { previewAudioSource.stop(); } catch (_) {}
-    try { previewAudioSource.disconnect(); } catch (_) {}
-    previewAudioSource = null;
-  }
-  if (previewAudioGain) { try { previewAudioGain.disconnect(); } catch (_) {} previewAudioGain = null; }
-  if (previewAudioContext) { const context = previewAudioContext; previewAudioContext = null; context.close().catch(() => {}); }
-  clearPreviewFrames();
-};
-
-
 function clearPreviewFrames() {
   previewFrameVersion++;
   previewFrameBlobs.clear();
@@ -2162,60 +2105,32 @@ async function preparePreviewFrames() {
   finally { if (version === previewFrameVersion) previewFramePromise = null; }
 }
 
-async function getSourceCanvas(sourceTime, sourceId = 'source_main') {
-  const id = String(sourceId || 'source_main');
-  const registry = window.EDIT_STUDIO_TILE_SOURCES;
-  const asset = id === 'source_main'
-    ? (registry?.get?.('source_main') || null)
-    : (registry?.get?.(id) || null);
-  const sink = id === 'source_main' ? videoSink : asset?.sink;
-  const firstTimestamp = id === 'source_main' ? videoFirstTimestamp : Number(asset?.firstTimestamp) || 0;
-  if (!sink) throw new Error('Nie wczytano dekodera źródła kafelka: ' + id + '.');
-  const timeKey = frameKey(sourceTime);
-  const cacheSourceId = id === 'source_main' ? 'source_main' : id + '::' + String(asset?.cacheKey || 'unversioned');
-  const key = id === 'source_main' ? timeKey : cacheSourceId + '::' + timeKey;
-  const queueKey = cacheSourceId;
+async function getSourceCanvas(sourceTime) {
+  if (!videoSink) throw new Error('Dekoder filmu nie jest gotowy.');
+  const key = frameKey(sourceTime);
   if (frameCache.has(key)) {
-    const value = frameCache.get(key); frameCache.delete(key); frameCache.set(key, value); return value;
+    const val = frameCache.get(key); frameCache.delete(key); frameCache.set(key, val); return val;
   }
-  if (sourceFramePromises.has(key)) return await sourceFramePromises.get(key);
-
-  // CanvasSink is serialized per source: tiles may reuse one video at different
-  // timestamps, but must never race seeks through the same decoder instance.
-  const previous = sourceDecodeQueues.get(queueKey) || Promise.resolve();
-  const task = previous.catch(() => {}).then(async () => {
-    if (frameCache.has(key)) {
-      const cached = frameCache.get(key); frameCache.delete(key); frameCache.set(key, cached); return cached;
-    }
-    const previewBlob = id === 'source_main' && previewMode ? previewFrameBlobs.get(timeKey) : null;
-    const exportBlob = id === 'source_main' && !previewMode ? sourceFrameBlobs.get(timeKey) : null;
-    const blob = previewBlob || exportBlob || (id === 'source_main' ? sourceFrameBlobs.get(timeKey) || previewFrameBlobs.get(timeKey) : null);
-    let frame = null;
-    if (blob) frame = await previewBlobToFrame(blob);
-    else {
-      const wrapped = await sink.getCanvas(firstTimestamp + Number(timeKey));
-      if (!wrapped?.canvas) throw new Error('Nie udało się pobrać klatki źródłowej ' + id + ' @ ' + formatTime(sourceTime));
-      const source = wrapped.canvas;
-      const clone = document.createElement('canvas');
-      clone.width = source.width || source.videoWidth; clone.height = source.height || source.videoHeight;
-      const cctx = clone.getContext('2d', { alpha: false });
-      cctx.drawImage(source, 0, 0, clone.width, clone.height); frame = clone;
-    }
-    frameCache.set(key, frame);
-    while (frameCache.size > CACHE_LIMIT) {
-      const first = frameCache.keys().next().value, old = frameCache.get(first);
-      frameCache.delete(first); if (old && typeof old.close === 'function') { try { old.close(); } catch {} }
-    }
-    return frame;
-  });
-  sourceDecodeQueues.set(queueKey, task);
-  sourceFramePromises.set(key, task);
-  try {
-    return await task;
-  } finally {
-    if (sourceFramePromises.get(key) === task) sourceFramePromises.delete(key);
-    if (sourceDecodeQueues.get(queueKey) === task) sourceDecodeQueues.delete(queueKey);
+  const previewBlob = previewMode ? previewFrameBlobs.get(key) : null;
+  const exportBlob = !previewMode ? sourceFrameBlobs.get(key) : null;
+  const blob = previewBlob || exportBlob || sourceFrameBlobs.get(key) || previewFrameBlobs.get(key);
+  let frame = null;
+  if (blob) frame = await previewBlobToFrame(blob);
+  else {
+    const wrapped = await videoSink.getCanvas(videoFirstTimestamp + Number(key));
+    if (!wrapped?.canvas) throw new Error('Nie udało się pobrać klatki źródłowej ' + formatTime(sourceTime));
+    const source = wrapped.canvas;
+    const clone = document.createElement('canvas');
+    clone.width = source.width || source.videoWidth; clone.height = source.height || source.videoHeight;
+    const cctx = clone.getContext('2d', { alpha: false });
+    cctx.drawImage(source, 0, 0, clone.width, clone.height); frame = clone;
   }
+  frameCache.set(key, frame);
+  while (frameCache.size > CACHE_LIMIT) {
+    const first = frameCache.keys().next().value, old = frameCache.get(first);
+    frameCache.delete(first); if (old && typeof old.close === 'function') { try { old.close(); } catch {} }
+  }
+  return frame;
 }
 
 async function composeFrameAt(t, instruction = null, drawToken = null, recursionDepth = 0) {
@@ -2254,38 +2169,12 @@ async function composeFrameAt(t, instruction = null, drawToken = null, recursion
   // Crucial: decode source frames first, then clear and repaint. A slow decoder no longer flashes black.
   if (active.length === 1) {
     const { clip, sourceTime } = active[0];
-    const mosaicEffect = window.ES_TILE_MOSAIC?.activeEffect(clip, t);
-    if (mosaicEffect) {
-      const localTime = t - Number(clip.timeline_start);
-      const mosaic = window.ES_TILE_MOSAIC.getTileStates(mosaicEffect, localTime);
-      const renderedTiles = await Promise.all(mosaic.tiles.map(async state => ({
-        state,
-        source: await getSourceCanvas(state.sourceTime, state.sourceId)
-      })));
-      if (isStale()) return;
-      ctx.fillStyle = mosaic.background; ctx.fillRect(0, 0, w, h);
-      if (!mosaic.replaceBase) {
-        const baseSource = await getSourceCanvas(sourceTime, 'source_main');
-        if (isStale()) return;
-        drawOneFrame(baseSource, clip, t, 1, null, sourceTime);
-      }
-      for (const tile of renderedTiles) {
-        if (isStale()) return;
-        window.ES_TILE_MOSAIC.drawCanvasTile(
-          ctx, tile.source, tile.state, w, h,
-          mosaic.borderColor, mosaic.borderWidth * (w / 720)
-        );
-      }
-      return;
-    }
-    const source = await getSourceCanvas(sourceTime, 'source_main');
+    const source = await getSourceCanvas(sourceTime);
     if (isStale()) return;
     ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, w, h);
     drawOneFrame(source, clip, t, 1, null, sourceTime);
     return;
   }
-  if (active.some(item => window.ES_TILE_MOSAIC?.activeEffect(item.clip, t)))
-    throw new Error('tile_mosaic nie może działać równocześnie z transition dwóch klipów.');
   const aEntry = active[0], bEntry = active[1];
   const tr = frame.transition;
   if (!tr) throw new Error('Overlap w compiledPlan nie ma jawnego transition.');

@@ -12,7 +12,7 @@ const STATUS_VALUES = {
   audio_measurements:'executable_readonly', director_decisions:'advisory',
   render_plan:'executable', validation_report:'advisory'
 };
-const EFFECTS = new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp','tile_mosaic']);
+const EFFECTS = new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp']);
 const TRANSITIONS = new Set(['crossfade','flash','whip_left','whip_right','whip_up','whip_down','zoom','spin','glitch']);
 const ROLES = new Set(['hook','establish','build','anticipation','climax','payoff','ending','outro']);
 const MUSIC_SECTION_TYPES = new Set(['intro','build','drop','breakdown','outro','verse','chorus','bridge','other']);
@@ -47,27 +47,6 @@ function number(obj,key,path,errors,{min=-Infinity,max=Infinity,integer=false,ex
 function string(obj,key,path,errors,{allowEmpty=false}={}){
   if (!isObject(obj) || !(key in obj)) return;
   if (typeof obj[key] !== 'string' || (!allowEmpty && !obj[key].trim())) add(errors,path+'.'+key,'Wymagany jest tekst.');
-}
-function validateTechniqueTiming(value,path,errors,warnings){
-  if(typeof value==='string'){
-    if(!value.trim()) add(errors,path,'Timing nie może być pustym tekstem.');
-    return;
-  }
-  if(!isObject(value)){
-    add(errors,path,'Timing musi być tekstem albo obiektem {start,end} lub {start,duration}.');
-    return;
-  }
-  unknownAdvisory(value,['start','end','duration'],path,warnings);
-  if(!('start' in value)) add(errors,path+'.start','Obiekt timing wymaga pola start.');
-  else number(value,'start',path,errors,{min:0});
-  const hasEnd='end' in value;
-  const hasDuration='duration' in value;
-  if(hasEnd===hasDuration) add(errors,path,'Obiekt timing musi zawierać start oraz dokładnie jedno z end lub duration.');
-  if(hasEnd){
-    number(value,'end',path,errors,{min:0});
-    if(finite(value.start)&&finite(value.end)&&value.end<=value.start) add(errors,path+'.end','Czas end musi być większy od start.');
-  }
-  if(hasDuration) number(value,'duration',path,errors,{min:0,exclusiveMin:true});
 }
 function stringArray(value,path,errors,{minItems=0}={}){
   if (!Array.isArray(value)) { add(errors,path,'Musi być tablicą tekstów.'); return; }
@@ -211,13 +190,13 @@ function validateMusicAnchor(a,path,errors){
 }
 function validateDirector(block,clipIds,sceneIds,errors,warnings){
   if(!isObject(block)){add(errors,'director_decisions','Blok musi być obiektem.');return;}
-  unknownAdvisory(block,['version','narrative','shots','sequence_optimization','budget','confidence','notes','technique_decisions','rejected_techniques','quality_pass'],'director_decisions',warnings);
+  unknownAdvisory(block,['version','narrative','shots','sequence_optimization','budget','confidence','notes'],'director_decisions',warnings);
   required(block,['version','narrative','shots'],'director_decisions',errors);
   if(block.version!==1) add(errors,'director_decisions.version','Oczekiwana wersja director_decisions to 1.');
   const n=block.narrative;
   if(!isObject(n)) add(errors,'director_decisions.narrative','Narrative musi być obiektem.');
   else {
-    unknownAdvisory(n,['structure','duration_target','energy_curve','theme','logline','style_direction','rationale'],'director_decisions.narrative',warnings);
+    unknownAdvisory(n,['structure','duration_target','energy_curve','theme','style_direction','rationale'],'director_decisions.narrative',warnings);
     required(n,['structure','duration_target'],'director_decisions.narrative',errors);
     if('structure' in n) stringArray(n.structure,'director_decisions.narrative.structure',errors);
     number(n,'duration_target','director_decisions.narrative',errors,{min:0,exclusiveMin:true});
@@ -225,33 +204,12 @@ function validateDirector(block,clipIds,sceneIds,errors,warnings){
       if(!Array.isArray(n.energy_curve)) add(errors,'director_decisions.narrative.energy_curve','Musi być tablicą.');
       else n.energy_curve.forEach((v,i)=>{if(!finite(v)||v<0||v>1)add(errors,'director_decisions.narrative.energy_curve['+i+']','Wartości muszą należeć do zakresu 0..1.');});
     }
-    for(const k of ['theme','logline','style_direction','rationale']) if(k in n) string(n,k,'director_decisions.narrative',errors,{allowEmpty:true});
+    for(const k of ['theme','style_direction','rationale']) if(k in n) string(n,k,'director_decisions.narrative',errors,{allowEmpty:true});
   }
   if('sequence_optimization' in block && !isObject(block.sequence_optimization)) add(errors,'director_decisions.sequence_optimization','Musi być obiektem.');
   if('budget' in block && !isObject(block.budget)) add(errors,'director_decisions.budget','Musi być obiektem.');
   if('confidence' in block) number(block,'confidence','director_decisions',errors,{min:0,max:1});
   if('notes' in block) stringArray(block.notes,'director_decisions.notes',errors);
-  if('rejected_techniques' in block) stringArray(block.rejected_techniques,'director_decisions.rejected_techniques',errors);
-  if('quality_pass' in block) stringArray(block.quality_pass,'director_decisions.quality_pass',errors);
-  if('technique_decisions' in block){
-    if(!Array.isArray(block.technique_decisions)) add(errors,'director_decisions.technique_decisions','Musi być tablicą.');
-    else block.technique_decisions.forEach((item,i)=>{
-      const p='director_decisions.technique_decisions['+i+']';
-      if(!isObject(item)){add(errors,p,'Wpis musi być obiektem.');return;}
-      unknownAdvisory(item,['library_id','technique_name','kind','target_ids','timing','source_evidence','purpose','choice_rationale','params','risk','acceptance_criteria'],p,warnings);
-      required(item,['library_id','technique_name','kind','target_ids','timing','source_evidence','purpose','choice_rationale','risk','acceptance_criteria'],p,errors);
-      for(const k of ['library_id','technique_name','source_evidence','purpose','choice_rationale','risk','acceptance_criteria']) if(k in item) string(item,k,p,errors);
-      if('timing' in item) validateTechniqueTiming(item.timing,p+'.timing',errors,warnings);
-      if(!['effect','transition','compositing','recipe'].includes(item.kind)) add(errors,p+'.kind','Dozwolone: effect, transition, compositing, recipe.');
-      if('target_ids' in item){
-        stringArray(item.target_ids,p+'.target_ids',errors,{minItems:1});
-        if(Array.isArray(item.target_ids)) item.target_ids.forEach((id,j)=>{
-          if(typeof id==='string'&&!clipIds.has(id)) add(errors,p+'.target_ids['+j+']','ID musi wskazywać istniejący klip render_plan. Dla przejścia podaj ID obu klipów, które łączy.');
-        });
-      }
-      if('params' in item&&!isObject(item.params)) add(errors,p+'.params','Musi być obiektem parametrów.');
-    });
-  }
   if(!Array.isArray(block.shots)){add(errors,'director_decisions.shots','Shots musi być tablicą.');return;}
   block.shots.forEach((s,i)=>{
     const p='director_decisions.shots['+i+']';
@@ -271,106 +229,31 @@ function validateDirector(block,clipIds,sceneIds,errors,warnings){
     for(const k of ['expected_effect','expected_transition_out']) if(k in s) string(s,k,p,errors,{allowEmpty:true});
   });
 }
-function validateMosaicRect(value,path,errors){
-   if(!isObject(value)){add(errors,path,'Rect/crop musi być obiektem {x,y,w,h}.');return;}
-   keysStrict(value,['x','y','w','h'],path,errors);required(value,['x','y','w','h'],path,errors);
-   for(const k of ['x','y']) number(value,k,path,errors,{min:0,max:1});
-   for(const k of ['w','h']) number(value,k,path,errors,{min:0,max:1,exclusiveMin:true});
-   if(['x','y','w','h'].every(k=>finite(value[k]))&&(value.x+value.w>1+EPS||value.y+value.h>1+EPS))
-     add(errors,path,'Rect/crop musi mieścić się w znormalizowanym obszarze 0..1.');
- }
- function validateMosaicParams(params,path,errors,context){
-   if(!isObject(params)){add(errors,path,'tile_mosaic wymaga obiektu params.');return;}
-   keysStrict(params,['version','replace_base','background','border_color','border_width','easing','tiles'],path,errors);
-   required(params,['version','replace_base','tiles'],path,errors);
-   if(params.version!==1) add(errors,path+'.version','Obsługiwana jest wersja Dynamic Tile Mosaic v1.');
-   if(typeof params.replace_base!=='boolean') add(errors,path+'.replace_base','replace_base musi być boolean.');
-   for(const k of ['background','border_color']) if(k in params){
-     string(params,k,path,errors);
-     if(typeof params[k]==='string'&&!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(params[k])) add(errors,path+'.'+k,'Kolor musi być zapisany jako HEX #RRGGBB lub #RRGGBBAA.');
-   }
-   if('border_width' in params) number(params,'border_width',path,errors,{min:0,max:20});
-   if('easing' in params&&!['linear','easeIn','easeInOut','easeOutCubic'].includes(params.easing)) add(errors,path+'.easing','Nieobsługiwane easing mozaiki.');
-   if(!Array.isArray(params.tiles)){add(errors,path+'.tiles','tiles musi być tablicą.');return;}
-   const maxTiles=Math.max(2,Math.min(4,Number(context&&context.maxMosaicTiles)||4));
-   if(params.tiles.length<2||params.tiles.length>maxTiles) add(errors,path+'.tiles','Mozaika wymaga od 2 do '+maxTiles+' kafelków na tym urządzeniu. Limit chroni dekodery i pamięć telefonu.');
-   const ids=new Set();
-   params.tiles.forEach((tile,i)=>{
-     const q=path+'.tiles['+i+']';
-     if(!isObject(tile)){add(errors,q,'Kafelek musi być obiektem.');return;}
-     keysStrict(tile,['id','source_id','source_start','source_end','rect','crop','fit','opacity','rotation','scale','z','background','border_color','easing','keyframes'],q,errors);
-     required(tile,['id','source_id','source_start','source_end','rect'],q,errors);
-     string(tile,'id',q,errors); string(tile,'source_id',q,errors);
-     if(typeof tile.id==='string'&&tile.id.trim()){if(ids.has(tile.id))add(errors,q+'.id','ID kafelków muszą być unikalne.');ids.add(tile.id);}
-     number(tile,'source_start',q,errors,{min:0}); number(tile,'source_end',q,errors,{min:0});
-     validateMosaicRect(tile.rect,q+'.rect',errors);
-     if('crop' in tile) validateMosaicRect(tile.crop,q+'.crop',errors);
-     if('fit' in tile&&!['cover','contain'].includes(tile.fit)) add(errors,q+'.fit','fit musi mieć wartość cover albo contain.');
-     if('opacity' in tile) number(tile,'opacity',q,errors,{min:0,max:1});
-     if('rotation' in tile) number(tile,'rotation',q,errors,{min:-180,max:180});
-     if('scale' in tile) number(tile,'scale',q,errors,{min:.1,max:4});
-     if('z' in tile) number(tile,'z',q,errors,{min:0,max:20,integer:true});
-     for(const k of ['background','border_color']) if(k in tile){
-       string(tile,k,q,errors);
-       if(typeof tile[k]==='string'&&!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(tile[k])) add(errors,q+'.'+k,'Kolor musi być zapisany jako HEX #RRGGBB lub #RRGGBBAA.');
-     }
-     if('easing' in tile&&!['linear','easeIn','easeInOut','easeOutCubic'].includes(tile.easing)) add(errors,q+'.easing','Nieobsługiwane easing kafelka.');
-     const sourceDurations=context&&context.tileSourceDurations;
-     const sourceDuration=sourceDurations&&typeof sourceDurations[tile.source_id]==='number'?sourceDurations[tile.source_id]:null;
-     if(sourceDuration===null) add(errors,q+'.source_id','Nie wczytano lokalnego źródła '+String(tile.source_id||'')+'. Dodaj ten plik w sekcji „Filmy do kafelków”.');
-     else if(finite(tile.source_start)&&finite(tile.source_end)&&(tile.source_start>sourceDuration+EPS||tile.source_end>sourceDuration+EPS))
-       add(errors,q+'.source_start/source_end','Zakres źródłowy kafelka wykracza poza długość '+String(tile.source_id)+'.');
-     if('keyframes' in tile){
-       const frames=tile.keyframes;
-       if(!Array.isArray(frames)||frames.length<2||frames.length>12) add(errors,q+'.keyframes','keyframes musi zawierać od 2 do 12 punktów.');
-       else {
-         let previous=-Infinity;
-         frames.forEach((frame,j)=>{
-           const r=q+'.keyframes['+j+']';
-           if(!isObject(frame)){add(errors,r,'Keyframe musi być obiektem.');return;}
-           keysStrict(frame,['at','rect','crop','opacity','rotation','scale','easing'],r,errors);
-           required(frame,['at','rect'],r,errors);
-           number(frame,'at',r,errors,{min:0,max:1});
-           if(finite(frame.at)){if(frame.at<=previous)add(errors,r+'.at','Czasy keyframes muszą ściśle rosnąć.');previous=frame.at;}
-           validateMosaicRect(frame.rect,r+'.rect',errors);
-           if('crop' in frame) validateMosaicRect(frame.crop,r+'.crop',errors);
-           if('opacity' in frame) number(frame,'opacity',r,errors,{min:0,max:1});
-           if('rotation' in frame) number(frame,'rotation',r,errors,{min:-180,max:180});
-           if('scale' in frame) number(frame,'scale',r,errors,{min:.1,max:4});
-           if('easing' in frame&&!['linear','easeIn','easeInOut','easeOutCubic'].includes(frame.easing)) add(errors,r+'.easing','Nieobsługiwane easing keyframe.');
-         });
-         if(finite(frames[0]?.at)&&!nearly(frames[0].at,0)) add(errors,q+'.keyframes[0].at','Pierwszy keyframe musi zaczynać się od at=0.');
-         if(finite(frames[frames.length-1]?.at)&&!nearly(frames[frames.length-1].at,1)) add(errors,q+'.keyframes['+(frames.length-1)+'].at','Ostatni keyframe musi kończyć się na at=1.');
-       }
-     }
-   });
- }
- function validateEffect(effect,path,duration,errors,context,warnings){
-   if(!isObject(effect)){add(errors,path,'Efekt musi być obiektem.');return;}
-   keysStrict(effect,['type','start','end','params'],path,errors);required(effect,['type','start','end'],path,errors);
-   string(effect,'type',path,errors);
-   if(!EFFECTS.has(effect.type)) add(errors,path+'.type','Efekt nie znajduje się w rejestrze obsługiwanych efektów v5.0.');
-   number(effect,'start',path,errors,{min:0});number(effect,'end',path,errors,{min:0,exclusiveMin:true});
-   if(finite(effect.start)&&finite(effect.end)&&(effect.end<=effect.start||effect.end>duration+EPS))
-     add(errors,path,'Zakres efektu musi spełniać 0 <= start < end <= czas klipu.');
-   if('params' in effect && !isObject(effect.params)) add(errors,path+'.params','Params musi być obiektem.');
-   if(effect.type==='speed_ramp'){
-     if(!isObject(effect.params)){add(errors,path+'.params','Speed ramp wymaga obiektu params.');return;}
-     const pts=effect.params.points;
-     if(!Array.isArray(pts)||pts.length<2) add(errors,path+'.params.points','Speed ramp wymaga co najmniej dwóch punktów.');
-     else {
-       let prev=-Infinity;
-       pts.forEach((pt,i)=>{
-         const q=path+'.params.points['+i+']';
-         if(!isObject(pt)){add(errors,q,'Punkt musi być obiektem.');return;}
-         keysStrict(pt,['at','speed'],q,errors);required(pt,['at','speed'],q,errors);
-         number(pt,'at',q,errors,{min:0,max:1});number(pt,'speed',q,errors,{min:0.05,max:8,exclusiveMin:true});
-         if(finite(pt.at)){if(pt.at<=prev)add(errors,q+'.at','Wartości at muszą być ściśle rosnące.');prev=pt.at;}
-       });
-     }
-   }
-   if(effect.type==='tile_mosaic') validateMosaicParams(effect.params,path+'.params',errors,context);
- }
+function validateEffect(effect,path,duration,errors){
+  if(!isObject(effect)){add(errors,path,'Efekt musi być obiektem.');return;}
+  keysStrict(effect,['type','start','end','params'],path,errors);required(effect,['type','start','end'],path,errors);
+  string(effect,'type',path,errors);
+  if(!EFFECTS.has(effect.type)) add(errors,path+'.type','Efekt nie znajduje się w rejestrze obsługiwanych efektów v5.0.');
+  number(effect,'start',path,errors,{min:0});number(effect,'end',path,errors,{min:0,exclusiveMin:true});
+  if(finite(effect.start)&&finite(effect.end)&&(effect.end<=effect.start||effect.end>duration+EPS))
+    add(errors,path,'Zakres efektu musi spełniać 0 <= start < end <= czas klipu.');
+  if('params' in effect && !isObject(effect.params)) add(errors,path+'.params','Params musi być obiektem.');
+  if(effect.type==='speed_ramp'){
+    if(!isObject(effect.params)){add(errors,path+'.params','Speed ramp wymaga obiektu params.');return;}
+    const pts=effect.params.points;
+    if(!Array.isArray(pts)||pts.length<2) add(errors,path+'.params.points','Speed ramp wymaga co najmniej dwóch punktów.');
+    else {
+      let prev=-Infinity;
+      pts.forEach((pt,i)=>{
+        const q=path+'.params.points['+i+']';
+        if(!isObject(pt)){add(errors,q,'Punkt musi być obiektem.');return;}
+        keysStrict(pt,['at','speed'],q,errors);required(pt,['at','speed'],q,errors);
+        number(pt,'at',q,errors,{min:0,max:1});number(pt,'speed',q,errors,{min:0.05,max:8,exclusiveMin:true});
+        if(finite(pt.at)){if(pt.at<=prev)add(errors,q+'.at','Wartości at muszą być ściśle rosnące.');prev=pt.at;}
+      });
+    }
+  }
+}
 function validateTracking(tr,path,clip,objectIds,errors,warnings){
   if(!isObject(tr)){add(errors,path,'Camera tracking musi być obiektem.');return;}
   keysStrict(tr,['enabled','target_id','screen_anchor','max_pan_per_sec','max_zoom_rate_per_sec','max_zoom','keyframes'],path,errors);
@@ -413,6 +296,179 @@ function validateEnding(e,path,errors,warnings){
   if('rationale' in e) string(e,'rationale',path,errors,{allowEmpty:true});
   if('params' in e&&!isObject(e.params)) add(errors,path+'.params','Params musi być obiektem.');
 }
+
+// Import-time safety repair for Gemini plans: an explicit non-cut transition must
+// cover the complete overlap between its two clips. The renderer cannot compose
+// the same pair outside that transition window. This trims only the excess overlap,
+// preserves source-time mapping proportionally, shifts/clamps local effects, and
+// records every change. It never invents clips, transitions, source times or BBoxes.
+function normalizeTransitionOverlaps(plan){
+  const changes=[],warnings=[];
+  const rp=plan?.render_plan;
+  if(!isObject(rp)||!Array.isArray(rp.clips)||!Array.isArray(rp.transitions)) return {changes,warnings};
+  const clips=rp.clips;
+  const byId=new Map(),idCounts=new Map();
+  for(const clip of clips) if(isObject(clip)&&typeof clip.id==='string') idCounts.set(clip.id,(idCounts.get(clip.id)||0)+1);
+  for(const clip of clips) if(isObject(clip)&&typeof clip.id==='string'&&idCounts.get(clip.id)===1) byId.set(clip.id,clip);
+  const proposals=new Map();
+  const repairs=[];
+  const getProposal=id=>{
+    if(!proposals.has(id)) proposals.set(id,{start:null,end:null,conflict:false});
+    return proposals.get(id);
+  };
+  for(let i=0;i<clips.length;i++) for(let j=i+1;j<clips.length;j++){
+    const a=clips[i],b=clips[j];
+    if(!isObject(a)||!isObject(b)||typeof a.id!=='string'||typeof b.id!=='string') continue;
+    if(![a.timeline_start,a.timeline_end,b.timeline_start,b.timeline_end].every(finite)) continue;
+    const overlapStart=Math.max(a.timeline_start,b.timeline_start);
+    const overlapEnd=Math.min(a.timeline_end,b.timeline_end);
+    if(overlapEnd<=overlapStart+EPS) continue;
+    const key=pairKey(a.id,b.id);
+    const matches=rp.transitions.filter(t=>isObject(t)&&typeof t.from_clip==='string'&&typeof t.to_clip==='string'&&pairKey(t.from_clip,t.to_clip)===key);
+    if(matches.length!==1) continue;
+    const tr=matches[0];
+    if(tr.type==='cut'||!TRANSITIONS.has(tr.type)||!finite(tr.start)||!finite(tr.duration)||tr.duration<=0) continue;
+    const transitionStart=tr.start,transitionEnd=tr.start+tr.duration;
+    // Do not guess when the transition itself lies outside the actual overlap.
+    if(transitionStart<overlapStart-EPS||transitionEnd>overlapEnd+EPS) continue;
+    if(nearly(transitionStart,overlapStart,EPS)&&nearly(transitionEnd,overlapEnd,EPS)) continue;
+
+    const repair={pair:[a.id,b.id],transition:tr,clipIds:[a.id,b.id]};
+    if(transitionStart>overlapStart+EPS){
+      if(nearly(a.timeline_start,b.timeline_start,EPS)) continue;
+      const later=a.timeline_start>b.timeline_start?a:b;
+      repair.startClip=later.id;
+      repair.newStart=transitionStart;
+    }
+    if(transitionEnd<overlapEnd-EPS){
+      if(nearly(a.timeline_end,b.timeline_end,EPS)) continue;
+      const earlier=a.timeline_end<b.timeline_end?a:b;
+      repair.endClip=earlier.id;
+      repair.newEnd=transitionEnd;
+    }
+    if(!repair.startClip&&!repair.endClip) continue;
+    const requested=[];
+    if(repair.startClip) requested.push({id:repair.startClip,field:'start',value:repair.newStart});
+    if(repair.endClip) requested.push({id:repair.endClip,field:'end',value:repair.newEnd});
+    const canApply=requested.every(item=>{
+      const existing=getProposal(item.id)[item.field];
+      return existing===null||nearly(existing,item.value,EPS);
+    });
+    if(!canApply){
+      requested.forEach(item=>{const p=getProposal(item.id);p.conflict=true;});
+      continue;
+    }
+    requested.forEach(item=>{getProposal(item.id)[item.field]=item.value;});
+    repairs.push(repair);
+  }
+
+  const conflicted=new Set([...proposals].filter(([,p])=>p.conflict).map(([id])=>id));
+  const candidateRepairs=repairs.filter(r=>!r.clipIds.some(id=>conflicted.has(id)));
+  const tentativeBounds=new Map();
+  for(const [id,p] of proposals){
+    if(conflicted.has(id)) continue;
+    const c=byId.get(id);
+    if(!c||!finite(c.timeline_start)||!finite(c.timeline_end)) continue;
+    const start=p.start===null?c.timeline_start:p.start;
+    const end=p.end===null?c.timeline_end:p.end;
+    if(start<c.timeline_start-EPS||end>c.timeline_end+EPS||end<=start+EPS){
+      conflicted.add(id);
+      continue;
+    }
+    tentativeBounds.set(id,{start,end});
+  }
+  const blockedByTracking=new Set();
+  for(const [id,bounds] of tentativeBounds){
+    const c=byId.get(id);
+    if(!c?.camera_tracking?.enabled) continue;
+    const oldDuration=c.timeline_end-c.timeline_start;
+    const srcSpan=c.source_end-c.source_start;
+    const f0=(bounds.start-c.timeline_start)/oldDuration;
+    const f1=(bounds.end-c.timeline_start)/oldDuration;
+    const lo=Math.min(c.source_start+srcSpan*f0,c.source_start+srcSpan*f1);
+    const hi=Math.max(c.source_start+srcSpan*f0,c.source_start+srcSpan*f1);
+    const remaining=(c.camera_tracking.keyframes||[]).filter(k=>finite(k?.source_time)&&k.source_time>=lo-EPS&&k.source_time<=hi+EPS);
+    if(!remaining.length){
+      for(const repair of candidateRepairs) if(repair.clipIds.includes(id)) repair.clipIds.forEach(relatedId=>blockedByTracking.add(relatedId));
+    }
+  }
+  const activeRepairs=candidateRepairs.filter(r=>!r.clipIds.some(id=>conflicted.has(id)||blockedByTracking.has(id)));
+  const usedIds=new Set(activeRepairs.flatMap(r=>r.clipIds));
+  const finalBounds=new Map();
+  for(const id of usedIds){
+    const p=proposals.get(id),c=byId.get(id);
+    if(!p||!c) continue;
+    const start=p.start===null?c.timeline_start:p.start;
+    const end=p.end===null?c.timeline_end:p.end;
+    if(start>=c.timeline_start-EPS&&end<=c.timeline_end+EPS&&end>start+EPS) finalBounds.set(id,{start,end});
+    else conflicted.add(id);
+  }
+  const appliedIds=new Set();
+  for(const repair of activeRepairs){
+    if(repair.clipIds.some(id=>conflicted.has(id)||blockedByTracking.has(id))) continue;
+    for(const id of repair.clipIds){
+      const bounds=finalBounds.get(id);
+      const c=byId.get(id);
+      if(!bounds||!c||appliedIds.has(id)) continue;
+      const old={timeline_start:c.timeline_start,timeline_end:c.timeline_end,source_start:c.source_start,source_end:c.source_end};
+      const oldDuration=old.timeline_end-old.timeline_start;
+      const sourceSpan=old.source_end-old.source_start;
+      if(!(oldDuration>0)||!finite(old.source_start)||!finite(old.source_end)) continue;
+      const trimStart=bounds.start-old.timeline_start;
+      const newDuration=bounds.end-bounds.start;
+      const f0=trimStart/oldDuration;
+      const f1=(bounds.end-old.timeline_start)/oldDuration;
+      const nextSourceStart=old.source_start+sourceSpan*f0;
+      const nextSourceEnd=old.source_start+sourceSpan*f1;
+
+      if(c.camera_tracking?.enabled){
+        const lo=Math.min(nextSourceStart,nextSourceEnd),hi=Math.max(nextSourceStart,nextSourceEnd);
+        c.camera_tracking.keyframes=(c.camera_tracking.keyframes||[]).filter(k=>finite(k?.source_time)&&k.source_time>=lo-EPS&&k.source_time<=hi+EPS);
+      }
+      if(Array.isArray(c.effects)){
+        const before=c.effects.length;
+        c.effects=c.effects.map(effect=>{
+          if(!isObject(effect)||!finite(effect.start)||!finite(effect.end)) return effect;
+          const clean=value=>Math.abs(value)<EPS?0:Number(value.toFixed(9));
+          const start=clean(Math.max(0,effect.start-trimStart));
+          const end=clean(Math.min(newDuration,effect.end-trimStart));
+          return {...effect,start,end};
+        }).filter(effect=>!isObject(effect)||!finite(effect.start)||!finite(effect.end)||effect.end>effect.start+EPS);
+        if(c.effects.length!==before) warnings.push('Klip '+id+': usunięto efekt, którego cały zakres wypadł po przycięciu początku/końca klipu.');
+      }
+      c.timeline_start=bounds.start;
+      c.timeline_end=bounds.end;
+      c.source_start=nextSourceStart;
+      c.source_end=nextSourceEnd;
+      appliedIds.add(id);
+      changes.push({
+        path:'render_plan.clips.'+id,
+        action:'trimmed_clip_to_explicit_transition_window',
+        detail:'Przycięto nadmiarowy fragment overlapu; źródłowy zakres przeliczono proporcjonalnie.',
+        before:old,
+        after:{timeline_start:c.timeline_start,timeline_end:c.timeline_end,source_start:c.source_start,source_end:c.source_end}
+      });
+    }
+  }
+  for(const repair of activeRepairs){
+    const ids=repair.clipIds;
+    if(ids.some(id=>appliedIds.has(id))){
+      const tr=repair.transition;
+      warnings.push('Overlap '+ids.join(' / ')+' dopasowano dokładnie do przejścia '+tr.type+' ('+tr.start.toFixed(3)+'–'+(tr.start+tr.duration).toFixed(3)+' s).');
+      changes.push({
+        path:'render_plan.transitions',
+        action:'matched_overlap_to_transition_window',
+        detail:'Pełny overlap pary '+ids.join(' / ')+' odpowiada teraz dokładnie zakresowi jawnego przejścia.',
+        transition_start:tr.start,
+        transition_end:tr.start+tr.duration
+      });
+    }
+  }
+  for(const id of blockedByTracking) warnings.push('Nie przycięto automatycznie klipu '+id+': aktywny camera_tracking nie miałby żadnego BBox keyframe w nowym zakresie źródłowym.');
+  for(const id of conflicted) warnings.push('Nie przycięto automatycznie klipu '+id+': wykryto niejednoznaczne lub sprzeczne granice overlapów.');
+  return {changes,warnings};
+}
+
 function validateRenderPlan(block,errors,warnings,objectIds,context){
   if(!isObject(block)){add(errors,'render_plan','Blok musi być obiektem.');return{clipIds:new Set(),clips:[],contentEnd:0,output:null};}
   keysStrict(block,['output','clips','transitions','gaps','music'],'render_plan',errors);
@@ -455,7 +511,7 @@ function validateRenderPlan(block,errors,warnings,objectIds,context){
     if('effects' in c){
       if(!Array.isArray(c.effects)) add(errors,p+'.effects','Effects musi być tablicą.');
       else {
-        c.effects.forEach((e,j)=>validateEffect(e,p+'.effects['+j+']',dur,errors,context,warnings));
+        c.effects.forEach((e,j)=>validateEffect(e,p+'.effects['+j+']',dur,errors));
         const ramps=c.effects.filter(e=>isObject(e)&&e.type==='speed_ramp'&&finite(e.start)&&finite(e.end)).sort((a,b)=>a.start-b.start);
         for(let j=1;j<ramps.length;j++) if(ramps[j].start<ramps[j-1].end-EPS) add(errors,p+'.effects','Zakresy speed_ramp w jednym klipie nie mogą się nakładać.');
         if(freeze && ramps.length) add(errors,p+'.effects','Freeze (source_start === source_end) nie może używać speed_ramp.');
@@ -498,20 +554,6 @@ function validateRenderPlan(block,errors,warnings,objectIds,context){
       }
     }
   });
-  // Tile mosaics consume multiple source streams inside one clip, so they cannot
-  // be stacked on top of a two-clip transition in this first bounded implementation.
-  for(const clip of clips){
-    if(!isObject(clip)||!Array.isArray(clip.effects)) continue;
-    for(const effect of clip.effects){
-      if(!isObject(effect)||effect.type!=='tile_mosaic'||!finite(effect.start)||!finite(effect.end)) continue;
-      const mosaicStart=clip.timeline_start+effect.start, mosaicEnd=clip.timeline_start+effect.end;
-      for(const other of clips){
-        if(other===clip||!isObject(other)||!finite(other.timeline_start)||!finite(other.timeline_end)) continue;
-        if(Math.min(mosaicEnd,other.timeline_end)-Math.max(mosaicStart,other.timeline_start)>EPS)
-          add(errors,'render_plan.clips.'+clip.id+'.effects','tile_mosaic nie może pokrywać się z przejściem ani innym aktywnym klipem. Zakończ overlap przed startem mozaiki.');
-      }
-    }
-  }
   // Every visual overlap must have an explicit non-cut transition.
   for(let i=0;i<clips.length;i++) for(let j=i+1;j<clips.length;j++){
     const a=clips[i],b=clips[j];
@@ -521,6 +563,10 @@ function validateRenderPlan(block,errors,warnings,objectIds,context){
     if(hi>lo+EPS&&!tr) add(errors,'render_plan.transitions','Nakładanie klipów '+a.id+' / '+b.id+' nie ma jawnego transition.');
     if(hi>lo+EPS&&a.layer===b.layer) add(errors,'render_plan.clips','Nakładające się klipy '+a.id+' / '+b.id+' nie mogą zajmować tej samej warstwy. Użyj layer 0 i 1.');
     if(hi>lo+EPS&&tr?.type==='cut') add(errors,'render_plan.transitions','Clean cut nie może być użyty dla klipów z overlapem: '+a.id+' / '+b.id+'.');
+    if(hi>lo+EPS&&tr&&tr.type!=='cut'&&finite(tr.start)&&finite(tr.duration)){
+      if(!nearly(tr.start,lo,EPS)||!nearly(tr.start+tr.duration,hi,EPS))
+        add(errors,'render_plan.transitions','Transition musi pokrywać dokładnie cały overlap '+a.id+' / '+b.id+'; usuń nadmiarowe nakładanie poza zakresem przejścia.');
+    }
     if(hi<=lo+EPS&&tr&&tr.type!=='cut') add(errors,'render_plan.transitions','Transition z nakładaniem wskazuje klipy bez wspólnego zakresu: '+a.id+' / '+b.id+'.');
   }
   const gaps=block.gaps;
@@ -828,8 +874,7 @@ function validatePlan(plan,context={}){
     videoDuration:context.videoDuration,
     audioDuration:context.audioDuration,
     analysedAudioDuration:audioDuration,
-    sourceSampleRate:plan.audio_measurements?.source_sample_rate,
-    tileSourceDurations:context.tileSourceDurations || Object.create(null)
+    sourceSampleRate:plan.audio_measurements?.source_sample_rate
   });
   validateDirector(plan.director_decisions,rp.clipIds,obs.sceneIds,errors,warnings);
   if('validation_report' in plan){
@@ -841,14 +886,78 @@ function validatePlan(plan,context={}){
   }
   return{errors,warnings};
 }
-function normalizePlan(plan){
-  // Safe P0-A behaviour: validate first, then return a deep independent copy.
-  // No semantic field is auto-corrected or silently discarded.
+function normalizePlan(plan,options={}){
+  // Plan Doctor: normalize only documented, semantics-preserving Gemini aliases.
+  // Never invent timing, clip IDs, object boxes, or editorial decisions.
   const normalized=cloneJson(plan);
-  return{plan:normalized,changes:[]};
+  const changes=[],warnings=[];
+  const record=(path,action,detail)=>changes.push({path,action,detail});
+  const rp=normalized?.render_plan;
+  const output=isObject(rp?.output)?rp.output:null;
+
+  // Gemini occasionally puts the ending beside output. Canonical V5 owns it under output.
+  if(isObject(rp)&&output&&Object.prototype.hasOwnProperty.call(rp,'ending')){
+    if(!Object.prototype.hasOwnProperty.call(output,'ending')){
+      output.ending=cloneJson(rp.ending);
+      delete rp.ending;
+      record('render_plan.ending','moved_to_output_ending','Ending przeniesiono do render_plan.output.ending zgodnie z kontraktem V5.');
+    }else if(JSON.stringify(rp.ending)===JSON.stringify(output.ending)){
+      delete rp.ending;
+      record('render_plan.ending','removed_duplicate_ending','Usunięto identyczne, powtórzone pole ending; wersja kanoniczna pozostała w output.ending.');
+    }else{
+      warnings.push('Wykryto dwa różne pola ending. Nie wybrano automatycznie żadnego z nich; plan wymaga rozstrzygnięcia.');
+    }
+  }
+
+  // A zero-length fade has no visible or audible effect. Drop it rather than
+  // sending a no-op ending into the timeline compiler.
+  if(output?.ending&&isObject(output.ending)&&output.ending.type==='fade_out'&&finite(output.ending.duration)&&output.ending.duration<=EPS){
+    delete output.ending;
+    record('render_plan.output.ending','removed_zero_duration_fade','Usunięto fade_out o czasie 0 s, ponieważ nie ma żadnego efektu i nie tworzy ogona timeline.');
+  }
+
+  const cleanProfile=options.profile==='create_edit_clean';
+  if(Array.isArray(rp?.clips)){
+    rp.clips.forEach((clip,i)=>{
+      if(!isObject(clip))return;
+      const base='render_plan.clips['+i+']';
+      if(Array.isArray(clip.effects)){
+        clip.effects.forEach((effect,j)=>{
+          if(!isObject(effect)||effect.type!=='speed_ramp'||!isObject(effect.params))return;
+          if(Array.isArray(effect.params.points))return;
+          const fromRaw=Object.prototype.hasOwnProperty.call(effect.params,'from')?effect.params.from:effect.from;
+          const toRaw=Object.prototype.hasOwnProperty.call(effect.params,'to')?effect.params.to:effect.to;
+          const from=typeof fromRaw==='number'?fromRaw:Number(fromRaw);
+          const to=typeof toRaw==='number'?toRaw:Number(toRaw);
+          if(!finite(from)||!finite(to)||from<0.05||from>8||to<0.05||to>8)return;
+          effect.params={...effect.params,points:[{at:0,speed:from},{at:1,speed:to}]};
+          delete effect.params.from;delete effect.params.to;
+          delete effect.from;delete effect.to;
+          record(base+'.effects['+j+'].params','converted_speed_ramp_from_to_to_points','Znane parametry from/to zamieniono na dwa punkty liniowej rampy at=0 i at=1; wartości prędkości zachowano.');
+        });
+      }
+      if(cleanProfile&&Array.isArray(clip.effects)&&clip.effects.length){
+        const count=clip.effects.length;
+        clip.effects=[];
+        record(base+'.effects','removed_effects_for_clean_cut_profile','Usunięto '+count+' efektów, ponieważ podstawowy profil CREATE_EDIT dopuszcza wyłącznie czyste cięcia.');
+        warnings.push('Klip '+(clip.id||i+1)+': efekty wyłączono zgodnie z podstawowym profilem clean-cut.');
+      }
+      if(cleanProfile&&Object.prototype.hasOwnProperty.call(clip,'camera_tracking')){
+        delete clip.camera_tracking;
+        record(base+'.camera_tracking','removed_tracking_for_clean_cut_profile','Camera tracking wyłączono w podstawowym profilu CREATE_EDIT.');
+        warnings.push('Klip '+(clip.id||i+1)+': camera tracking wyłączono w profilu clean-cut.');
+      }
+    });
+  }
+  if(cleanProfile&&Array.isArray(rp?.transitions)&&rp.transitions.length&&rp.transitions.every(t=>isObject(t)&&t.type==='cut'&&Number(t.duration)===0)){
+    const count=rp.transitions.length;
+    rp.transitions=[];
+    record('render_plan.transitions','removed_zero_duration_cut_annotations','Usunięto '+count+' jawnych adnotacji cut duration=0; granice klipów same definiują cięcia.');
+  }
+  return{plan:normalized,changes,warnings};
 }
 
-return {validatePlan,normalizePlan,compileTimeline,getSourceTime,getOutputTimeForSource,createAudioGainEvaluator,audioGainAt,mapAudioOutputSample,frameEdge};
+return {validatePlan,normalizePlan,normalizeTransitionOverlaps,compileTimeline,getSourceTime,getOutputTimeForSource,createAudioGainEvaluator,audioGainAt,mapAudioOutputSample,frameEdge};
 })();
 const ES_TRACKING = (()=>{
 
@@ -856,7 +965,7 @@ const ES_TRACKING = (()=>{
 const EPS=1e-6;
 const ROOT_REQUIRED=['schema','version','field_status','source_observations','music_analysis','audio_measurements','director_decisions','render_plan'];
 const STATUS_VALUES={source_observations:'advisory',music_analysis:'advisory',audio_measurements:'executable_readonly',director_decisions:'advisory',render_plan:'executable',validation_report:'advisory'};
-const EFFECTS=new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp','tile_mosaic']);
+const EFFECTS=new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp']);
 const TRANSITIONS=new Set(['crossfade','flash','whip_left','whip_right','whip_up','whip_down','zoom','spin','glitch']);
 
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x), finite=x=>typeof x==='number'&&Number.isFinite(x), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
