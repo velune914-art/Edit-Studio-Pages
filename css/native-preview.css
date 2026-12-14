@@ -1,0 +1,101 @@
+
+/* Native, hardware-decoded live preview. Canvas remains dedicated to export only. */
+.stage {
+  position:relative !important;
+  display:block !important;
+  width:min(100%, min(36.5625vh, 360px)) !important;
+  height:auto !important;
+  aspect-ratio:9/16 !important;
+  min-height:0 !important;
+  max-height:min(65vh,650px) !important;
+  margin:0 auto !important;
+  overflow:hidden !important;
+  background:#05070b !important;
+  isolation:isolate;
+}
+#metadataVideo.edit-live-video,
+#editLiveVideoB.edit-live-video {
+  position:absolute !important;
+  inset:0 auto auto 0 !important;
+  display:block !important;
+  width:100%; height:100%;
+  max-width:none !important; max-height:none !important;
+  object-fit:cover;
+  object-position:center center;
+  background:#05070b;
+  opacity:0;
+  pointer-events:none;
+  z-index:1;
+  transform-origin:center center;
+  will-change:transform,opacity;
+  backface-visibility:hidden;
+}
+#editLiveVideoB.edit-live-video { z-index:2; }
+#editLiveOverlay {
+  position:absolute; inset:0; z-index:4; pointer-events:none;
+  background:#05070b; opacity:0;
+  will-change:opacity,background;
+}
+#stageCanvas.edit-export-canvas {
+  position:fixed !important; left:-10000px !important; top:0 !important;
+  width:1px !important; height:1px !important;
+  max-width:none !important; max-height:none !important;
+  opacity:0 !important; pointer-events:none !important;
+}
+.stagehint { z-index:8 !important; }
+@media(max-width:560px) {
+  .stage {
+    width:min(100%, min(28.125vh, 270px)) !important;
+    max-height:50vh !important;
+  }
+}
+
+
+/* Dynamic Tile Mosaic · compact local asset picker and native Canvas preview. */
+.tile-source-upload {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #29364a;
+  border-radius: 12px;
+  background: #0c121c;
+}
+.tile-source-heading {
+  margin-bottom: 5px;
+  color: #e8edf7;
+  font-size: 13px;
+  font-weight: 750;
+}
+.tile-source-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tile-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 7px 9px;
+  border: 1px solid #273449;
+  border-radius: 8px;
+  background: #090e16;
+  font-size: 12px;
+}
+.tile-source-row strong { color: #b9a2ff; }
+.tile-source-row span { color: #aab6c9; overflow-wrap: anywhere; }
+#tileSourcesStatus { margin-top: 8px; }
+
+#stageCanvas.edit-mosaic-preview-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  opacity: 1 !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+  object-fit: fill;
+}
