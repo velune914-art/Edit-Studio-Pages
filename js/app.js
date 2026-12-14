@@ -15,7 +15,7 @@ const MEDIABUNNY_URL = 'https://esm.sh/mediabunny@1.66.7';
 let MB = null, mediaInput = null, videoTrack = null, videoSink = null;
 let videoFile=null,audioFile=null,referenceVideoFile=null,videoUrl=null,audioUrl=null,videoDuration=0,audioDuration=0,videoFirstTimestamp=0,videoReady=false,audioReady=false;
 let geminiMasterPromptText='',geminiDirectorAlgorithmText='',geminiLibraryJsonText='',geminiLibraryData=null,geminiDocsReady=false,geminiDocsError='';
-const ES_GEMINI_PROMPT_VERSION='EDIT-DIRECTOR-v3.2-COMPACT-MOSAIC';
+const ES_GEMINI_PROMPT_VERSION='EDIT-DIRECTOR-v3.3-CLEAN-CUT';
 let generatedPromptText='',generatedPromptSignature='',pdfMakePromise=null,pdfMakeReady=false;
 const geminiDocsPromise=Promise.all([
  fetch('./prompts/GEMINI_MASTER_PROMPT_PL.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Master Prompt HTTP '+r.status);return r.text()}),
@@ -26,7 +26,7 @@ const geminiDocsPromise=Promise.all([
  geminiDirectorAlgorithmText=algorithm;
  const parsed=JSON.parse(library);
  if(parsed?.schema!=='edit-studio-library'||!Array.isArray(parsed.items))throw new Error('Nieprawidłowa biblioteka JSON.');
- if(parsed.items.length!==57)throw new Error('Oczekiwano 57 pozycji biblioteki, otrzymano '+parsed.items.length+'.');
+ if(!Array.isArray(parsed.principles)||!Array.isArray(parsed.references))throw new Error('Nieprawidłowe sekcje biblioteki.');
  const ids=parsed.items.map(item=>item.id);
  if(new Set(ids).size!==ids.length)throw new Error('Biblioteka zawiera powtórzone identyfikatory.');
  geminiLibraryData=parsed;
@@ -324,9 +324,9 @@ async function createPrompt(){
   energy_curve:analysis.energyCurve||[]
  };
  const availableTileSources=[...tileSourceAssets.values()].map(source=>({source_id:source.id,file:source.file?.name||'video',duration_seconds:Number(source.duration.toFixed(3)),width:source.width,height:source.height}));
-  const tileSourcesPrompt=JSON.stringify(availableTileSources,null,2);
-  const effects="AKTYWNE, KONTROLOWANE EFEKTY — NIE ZOSTAWIAJ CAŁEGO PLANU BEZ STYLIZACJI. Dla editu 15–30 s zaplanuj zwykle 3–6 zastosowań efektów, co najmniej 2 różne typy; dla 8–15 s zwykle 2–4 efekty. Nie dodawaj ich do każdego klipu. Wybierz wyłącznie funkcje z listy i dopasuj parametry do źródła.\n"+currentEffectList();
- const transitions="AKTYWNE, CELOWE PRZEJŚCIA — nie używaj wyłącznie clean cut. Przy 3+ sensownych klipach zaplanuj zwykle 2–4 stylizowane przejścia; przy 2 klipach co najmniej jedno, jeśli pomaga. Clean cut zostaw tam, gdzie jest lepszy. Każde stylizowane transition wymaga prawdziwego overlapu na warstwach 0/1.\n"+currentTransitionList();
+  const tileSourcesPrompt='WYŁĄCZONE: nie używaj dodatkowych źródeł, tile_mosaic ani wielokafelkowej kompozycji.';
+  const effects="BIBLIOTEKA EFEKTÓW JEST WYŁĄCZONA I WYCZYSZCZONA. Nie dodawaj fx ani effects do żadnego klipu; pozostaw effects:[] we wszystkich klipach.";
+ const transitions="BIBLIOTEKA PRZEJŚĆ JEST WYŁĄCZONA I WYCZYSZCZONA. Nie dodawaj stylizowanych transitions, overlapów ani tile_mosaic. Używaj wyłącznie czystych cięć bez nakładania; pozostaw transitions:[] .";
  const tracking=trackingEnabled?`
 CAMERA TRACKING v5.0 JEST WŁĄCZONY:
 - Możesz włączyć tracking tylko dla obiektów rzeczywiście widocznych w źródłowym filmie.
@@ -339,22 +339,22 @@ CAMERA TRACKING v5.0 JEST WŁĄCZONY:
 Nie dodawaj camera_tracking do klipów. Nie dodawaj sztucznych BBox ani identyfikatorów obiektów tylko po to, aby wypełnić schemat.`;
  const example={
   clips:[
-   {id:"clip_01",src:[1.2,4.25],at:[0,3.05],fx:[{type:"zoom",from:1,to:1.07}]},
+   {id:"clip_01",src:[1.2,4.25],at:[0,3.05]},
    {id:"clip_02",src:[5.1,8.75],at:[2.85,6.5]}
   ],
-  transitions:[{from:"clip_01",to:"clip_02",type:"flash"}]
+  transitions:[]
  };
  const referenceInfo=referenceVideoFile?referenceVideoFile.name+' · '+fmtSize(referenceVideoFile.size):'nie dołączono';
  const prompt=`EDIT STUDIO DYNAMIC PROMPT: ${ES_GEMINI_PROMPT_VERSION}\n\nJESTEŚ REŻYSEREM MONTAŻU, MONTAŻYSTĄ MUZYCZNYM, COLOR EDITOREM I KONTROLEREM JAKOŚCI. Projektujesz kompletny, spójny TikTok edit dla EDIT STUDIO v5.0. Otrzymasz film do editu, muzykę, opcjonalny film referencyjny oraz jeden PDF EDIT_STUDIO_GEMINI_PAKIET.pdf zawierający ten dynamiczny prompt, pełny Master Prompt i pełną bibliotekę JSON. Użytkownik dołączy osobno wszystkie wymienione pliki wideo i audio.
 
 CEL:
-Stwórz najlepszy możliwy edit dla tego konkretnego filmu i muzyki. Przeczytaj w tym samym PDF pełny rozdział EDIT DIRECTOR ALGORITHM v3.1. Jest on nadrzędnym, obowiązkowym procesem decyzyjnym: zrozum materiał i emocję, wymyśl koncepcję, zaprojektuj rytm, następnie dobierz efekty i przejścia, a na końcu sprawdź renderability i czytelność. Biblioteka jest katalogiem rzeczywiście dostępnych narzędzi. Wybierz kilka technik, które tworzą rozpoznawalny styl tego konkretnego filmu: zwykle 3–6 efektów (co najmniej 2 różne typy) i 2–4 stylizowane przejścia dla 15–30 s, gdy są co najmniej 3 sensowne klipy. Nie wybieraj efektu tylko dlatego, że istnieje, ale nie zostawiaj wszystkiego pustego. Zapisz użyte techniki bezpośrednio w krótkim render_plan jako fx i transitions. Dodatkowy raport technique_decisions nie jest potrzebny w odpowiedzi.
+Stwórz najlepszy możliwy edit dla tego konkretnego filmu i muzyki. Przeczytaj w tym samym PDF pełny rozdział EDIT DIRECTOR ALGORITHM v3.1. Biblioteka efektów, przejść i przepisów została całkowicie wyczyszczona. Nie projektuj ani nie wykonuj stylizowanych efektów, przejść, tile_mosaic ani overlapów. Skup się na reżyserii ujęć, kadrowaniu, długości, kolejności, ciągłości i dopasowaniu do muzyki. Każdy klip ma effects:[], a render_plan.transitions ma być pustą tablicą.
 
 MATERIAŁY:
 - Film do editu (jedyne podstawowe źródło ujęć): ${videoFile.name}, czas ${videoDuration.toFixed(3)} s, source_id=source_main.
 - Audio / muzyka: ${audioFile.name}, czas ${audioDuration.toFixed(3)} s.
 - Film referencyjny (opcjonalny): ${referenceInfo}. Jeśli jest dołączony, analizuj go wyłącznie jako inspirację stylistyczną i techniczną. Nie używaj jego klatek ani czasów jako źródła klipów w render_plan.
-- Dostępne lokalne źródła do renderowania: ${tileSourcesPrompt}
+- Dodatkowe źródła i Dynamic Tile Mosaic: WYŁĄCZONE.
 - Nie zakładaj istnienia dodatkowych filmów. Używaj wyłącznie źródeł z powyższej listy.
 - Rzeczywisty sample rate z lokalnego dekodera: ${audioRate} Hz.
 - Wyjście: ${w}x${h}, 9:16, ${fps} FPS.
@@ -373,8 +373,8 @@ OBOWIĄZKOWA PROCEDURA REŻYSERSKA — NIE POMIJAJ ETAPÓW:
 6. WYMYŚL JEDNĄ KONCEPCJĘ. Jedno zdanie ma wyjaśnić temat, emocję i ideę montażu. Dobierz formę do materiału: narracyjną, portretową, akcyjną, atmosferyczną, performance lub kontrastową. Nie wciskaj filmu w gotowy szablon.
 7. WYBIERZ TYLKO NAJMOCNIEJSZE UJĘCIA. Każdy klip ma wnosić nową informację, akcję, emocję lub celowy akcent. Ustawiaj sceny logicznie, zachowuj ciągłość ruchu i spojrzeń, nie powtarzaj tej samej informacji. Pozwól ważnym gestom dokończyć się na ekranie.
 8. DOPASUJ DŁUGOŚĆ KLIPÓW. W krótkim edicie 15–30 s rozważ najpierw 5–9 mocnych klipów, ale nie traktuj tego jako limitu. Większość ujęć powinna mieć czas potrzebny do odczytania obrazu. Nie dodawaj mikroujęć tylko dla tempa.
-9. ZAPROJEKTUJ WIZUALNY STYL. Użyj aktywnie kilku pasujących efektów i stylizowanych przejść zgodnie z regułami powyżej. W 15–30 s zwykle 3–6 zastosowań efektów (co najmniej 2 różne typy) oraz 2–4 stylizowane przejścia, jeśli są co najmniej 3 sensowne klipy. Stwórz przynajmniej jeden hero moment. Nie nakładaj efektu na każdy klip i nie stosuj przejść wszędzie. Możesz zejść poniżej celu tylko z konkretnym uzasadnieniem źródłowym; brak stylizacji nie może być automatycznym wyborem. Każdy stylizowany transition musi mieć prawdziwy overlap warstw 0/1.
-10. WYKONAJ CZTERY AUDYTY: (A) historia i czytelność ujęć; (B) rzeczywiste dopasowanie do przesłuchanej muzyki; (C) styl: czy wybrano kilka celowych efektów/przejść, istnieje hero moment, a montaż nie jest surowym rzędem podobnych klipów; (D) czasy/ID/timeline/zgodność JSON i możliwości renderera. Jeżeli nie możesz potwierdzić ważnego momentu, zgłoś NEEDS_REVIEW. Nie deklaruj finalnego render QA, jeśli plik nie został wygenerowany i obejrzany.
+9. ZAPROJEKTUJ WIZUALNY STYL PRZEZ DOBÓR UJĘĆ. Użyj rytmu, kontrastu planów, kierunku ruchu, kompozycji, właściwego kadrowania i naturalnych cięć. Nie dodawaj efektów ani stylizowanych przejść. Nie używaj tile_mosaic.
+10. WYKONAJ TRZY AUDYTY: (A) historia i czytelność ujęć; (B) rzeczywiste dopasowanie do przesłuchanej muzyki; (C) technika: ciągłość timeline, prawdziwe source ranges, brak overlapów, effects:[] i transitions:[]. Jeżeli nie możesz potwierdzić ważnego momentu, zgłoś NEEDS_REVIEW. Nie deklaruj finalnego render QA, jeśli plik nie został wygenerowany i obejrzany.
 
 ZASADY JAKOŚCI:
 - Pierwszy kadr natychmiast pokazuje temat albo stawia ciekawe pytanie.
@@ -412,16 +412,12 @@ ZASADY SKRÓTU:
 - Preferuj 4–7 mocnych klipów; dodaj więcej tylko wtedy, gdy historia naprawdę tego wymaga. Każdy klip: id, src:[source_start,source_end], at:[timeline_start,timeline_end]. Czasy są w sekundach.
 - fx jest opcjonalną tablicą. Dodawaj tylko celowe efekty i minimalne potrzebne parametry. Bez at efekt obejmuje cały klip; at:[start,end] oznacza czas lokalny klipu.
 - transitions jest opcjonalne. Wpisuj wyłącznie {from,to,type}; nie wpisuj start ani duration. Aplikacja wyznaczy je z overlapu. Nie nakładaj trzech klipów naraz.
-- Jeśli zadanie wyraźnie wymaga pokazania siatki, użyj najwyżej jednego efektu tile_mosaic w fx: {"type":"tile_mosaic","params":{"version":1,"replace_base":true,"tiles":[...]}}. Nie dodawaj go automatycznie do zwykłego editu.
-- Każdy tile ma obowiązkowo tylko: id, source_id, source_start, source_end, rect:{x,y,w,h}. Używaj wyłącznie source_id z lokalnej listy źródeł podanej wyżej. source_main może być użyte wielokrotnie dla różnych prawdziwych fragmentów. Dodatkowe tile_src_* tylko wtedy, gdy faktycznie są dostępne.
-- Dla krótkiego JSON pomijaj opcjonalne crop, fit, opacity, rotation, scale, z, background, border_color i border_width, jeśli nie są potrzebne.
-- Domyślnie NIE dodawaj tile.keyframes. Statyczny układ kafelków wystarczy. Jeśli animacja jest naprawdę konieczna, użyj maksymalnie dwóch punktów: {at:0,rect:{...}} i {at:1,rect:{...}}. Nie dodawaj pola easing do keyframes, kafelka ani params.
-- Jeżeli easing jest absolutnie konieczny, używaj wyłącznie: linear, easeIn, easeInOut, easeOutCubic. Nie wymyślaj nazw typu easeOut, smooth, elastic ani innych.
+- Nie używaj tile_mosaic ani dodatkowych źródeł. Funkcja została wyłączona.
 - Nie zwracaj layer, fit, output, gaps, ustawień audio, source_observations, music_analysis, audio_measurements, director_decisions, shots, technique_decisions, validation_report, field_status, BBox ani kopii biblioteki. Aplikacja uzupełni je lokalnie.
 - Nie przepisuj analizy filmu/muzyki do JSON. Dokładność i prawdziwe timestampy są ważniejsze niż liczba klipów.
 - Jeśli nie możesz potwierdzić czasu lub sceny, nie zgaduj. Zwróć tylko NEEDS_REVIEW zamiast uszkodzonego albo wymyślonego planu.
 OSTATNI QUALITY PASS:
-Sprawdź pełną mapę źródeł, czy żaden klip nie wychodzi poza przypisaną scenę/obserwację, zróżnicowanie długości ujęć, efekty, przejścia, overlap, warstwy, parametry, wszystkie ID, source sample rate, audio source range i ending. Dla typowego editu 15–30 s zweryfikuj obecność 3–6 efektów i 2–4 stylizowanych przejść, chyba że materiał daje konkretny powód do mniejszej liczby. Jeśli nie możesz potwierdzić wymaganej danej, nie fabrykuj jej. Popraw plan przed zwróceniem.`;
+Sprawdź pełną mapę źródeł, czy żaden klip nie wychodzi poza przypisaną scenę/obserwację, zróżnicowanie długości ujęć, brak efektów, brak przejść, brak overlapów, wszystkie ID, source sample rate, audio source range i ending. Upewnij się, że effects:[] i transitions:[] oraz że klipy łączą się zwykłymi cięciami. Jeśli nie możesz potwierdzić wymaganej danej, nie fabrykuj jej. Popraw plan przed zwróceniem.`;
  $('promptBox').value=prompt;
  generatedPromptText=prompt;
  generatedPromptSignature=getPromptInputSignature();
@@ -441,9 +437,9 @@ function updateGeminiPackageState(){
   (videoReady?'✓':'○')+' 1. Film do editu: '+(videoFile?videoFile.name+' · '+fmtSize(videoFile.size):'wymagany'),
   (audioReady?'✓':'○')+' 1. Muzyka: '+(audioFile?audioFile.name+' · '+fmtSize(audioFile.size):'wymagana'),
   (promptCurrent?'✓':'○')+' 2. Prompt: '+(promptCurrent?'wygenerowany dla aktualnych plików i ustawień':'kliknij „Generuj prompt” po wczytaniu materiałów'),
-  (geminiDocsReady?'✓':'…')+' 3. PDF: '+(geminiDocsReady?'algorytm reżysera, Master Prompt i kompletna biblioteka '+geminiLibraryData.items.length+' pozycji gotowe':geminiDocsError||'wczytywanie dokumentacji…'),
+  (geminiDocsReady?'✓':'…')+' 3. PDF: '+(geminiDocsReady?'algorytm reżysera, Master Prompt i informacja o wyczyszczonej bibliotece gotowe':geminiDocsError||'wczytywanie dokumentacji…'),
   referenceVideoFile?'Opcjonalny film referencyjny: '+referenceVideoFile.name:'Film referencyjny: pominięty',
-  extraSources.length?'Opcjonalne źródła mozaiki: '+extraSources.length:'Dodatkowe filmy do mozaiki: nie są wymagane'
+  'Dodatkowe filmy do Dynamic Tile Mosaic: wyłączone'
  ];
  host.textContent=lines.join('\n');
  const ready=!!(videoFile&&audioFile&&videoReady&&audioReady&&audioDiagnostics&&decodedAudioCache&&geminiDocsReady&&promptCurrent);
@@ -549,7 +545,7 @@ function buildGeminiPdfDefinition(extraSources){
  const content=[
   {text:'EDIT STUDIO',style:'brand'},
   {text:'KOMPLETNY PAKIET REŻYSERSKI DLA GEMINI',style:'coverTitle'},
-  {text:'EDIT DIRECTOR v3.1 · NOWY MONTAŻ, EFEKTY I PRZEJŚCIA',style:'coverSubtitle'},
+  {text:'EDIT DIRECTOR v3.1 · NOWY MONTAŻ, CZYSTE CIĘCIA',style:'coverSubtitle'},
   {text:'Wygenerowano: '+new Date().toLocaleString('pl-PL'),style:'metaText'},
   {text:'WORKFLOW',style:'sectionTitle'},
   {ol:[
@@ -557,7 +553,7 @@ function buildGeminiPdfDefinition(extraSources){
    'Następnie dołącz ręcznie główny film do editu: '+videoFile.name+'.',
    'Dołącz ręcznie muzykę: '+audioFile.name+'.',
    referenceVideoFile?'Opcjonalnie dołącz film referencyjny '+referenceVideoFile.name+'. To inspiracja stylu, nigdy źródło klipów render_plan.':'Film referencyjny jest opcjonalny. Nie trzeba go dodawać.',
-   extraSources.length?'Dołącz dodatkowe źródła tylko wtedy, gdy są potrzebne do tile_mosaic: '+extraSources.map(x=>x.id+' / '+x.file.name).join('; ')+'.':'Nie dodawaj dodatkowych filmów do mozaiki. Nie są wymagane.',
+   'Nie dodawaj dodatkowych filmów do mozaiki. Dynamic Tile Mosaic jest wyłączone.',
    'Poproś Gemini o jeden poprawny JSON EDIT STUDIO v5. Wklej go w polu odpowiedzi i kliknij „Wczytaj plan”.'
   ],style:'bodyText'},
   {text:'CO ZAWIERA TEN PDF',style:'sectionTitle'},
@@ -565,8 +561,8 @@ function buildGeminiPdfDefinition(extraSources){
    'Dynamiczny prompt wygenerowany po wczytaniu aktualnego filmu, muzyki i lokalnych pomiarów audio.',
    'Pełny EDIT DIRECTOR ALGORITHM: rozpoznanie scen, ocena ujęć, opowieść, rytm, wybór technik i końcowy audyt.',
    'Pełny Gemini Master Prompt z trybami ANALYZE_REFERENCE i CREATE_EDIT.',
-   'Wszystkie '+geminiLibraryData.items.length+' pozycji biblioteki z opisami, statusem, warunkami użycia i ograniczeniami.',
-   'Pełny źródłowy JSON biblioteki jako załącznik techniczny.'
+   'Biblioteka przepisów, efektów i przejść została wyczyszczona; nie wybieraj technik z katalogu.',
+   'Pusty JSON biblioteki potwierdzający brak aktywnych pozycji.'
   ],style:'bodyText'},
   {text:'Ważne: film i audio nie znajdują się wewnątrz PDF. EDIT STUDIO nie wysyła plików na serwer. Użytkownik dołącza je samodzielnie w Gemini.',style:'importantNote'},
   {text:'01 · DYNAMICZNY PROMPT DLA TEGO MATERIAŁU',style:'sectionTitle',pageBreak:'before'},
@@ -575,7 +571,8 @@ function buildGeminiPdfDefinition(extraSources){
   {text:geminiDirectorAlgorithmText,style:'longText'},
   {text:'03 · GEMINI MASTER PROMPT',style:'sectionTitle',pageBreak:'before'},
   {text:geminiMasterPromptText,style:'longText'},
-  {text:'04 · BIBLIOTEKA MONTAŻOWA · OPIS WSZYSTKICH POZYCJI',style:'sectionTitle',pageBreak:'before'}
+  {text:'04 · STATUS BIBLIOTEKI MONTAŻOWEJ',style:'sectionTitle',pageBreak:'before'},
+  {text:'Biblioteka została wyczyszczona. Obecnie: 0 przepisów, 0 efektów, 0 przejść i 0 referencji. Nie dobieraj ani nie generuj technik stylizowanych. W tym projekcie stosuj zwykłe cięcia.',style:'importantNote'}
  ];
  for(const principle of (geminiLibraryData.principles||[])){
   content.push({text:principle.title||'Zasada',style:'subsectionTitle'});
@@ -626,7 +623,7 @@ async function generateGeminiPdf(){
  if(!promptCurrent){status.textContent='Najpierw kliknij „Generuj prompt”. Po każdej zmianie filmu, muzyki lub ustawień wygeneruj prompt ponownie.';status.className='message warn';updateGeminiPackageState();return;}
  if(!geminiDocsReady){status.textContent='Nie można przygotować PDF: '+(geminiDocsError||'dokumentacja jeszcze się wczytuje.');status.className='message bad';return;}
  button.disabled=true;button.textContent='PRZYGOTOWUJĘ PDF…';
- status.textContent='Składam kompletny dokument: prompt, algorytm reżysera, Master Prompt i '+geminiLibraryData.items.length+' pozycji biblioteki…';
+ status.textContent='Składam dokument: prompt, algorytm reżysera, Master Prompt i status wyczyszczonej biblioteki…';
  status.className='message';
  try{
   const pdfMake=await ensurePdfMake();
