@@ -145,11 +145,51 @@
     return Object.values(node).some(value => containsText(value, needle, seen));
   }
 
+  // Add only whitespace break opportunities so long prompt lines fit the PDF page.
+  // JSON lines are wrapped after commas outside quoted strings, keeping their meaning intact.
+  function wrapPromptForPdf(value, maxLineLength = 112) {
+    const sourceLines = String(value ?? '').replace(/\r\n?/g, '\n').split('\n');
+    const wrapLine = line => {
+      if (line.length <= maxLineLength) return [line];
+      const output = [];
+      let start = 0;
+      while (line.length - start > maxLineLength) {
+        let inString = false;
+        let escaped = false;
+        let lastSpace = -1;
+        let lastComma = -1;
+        const limit = Math.min(line.length - 1, start + maxLineLength);
+        for (let i = start; i <= limit; i += 1) {
+          const char = line[i];
+          if (!inString) {
+            if (/\s/.test(char)) lastSpace = i;
+            if (char === ',') lastComma = i + 1;
+          }
+          if (char === '\\' && inString && !escaped) {
+            escaped = true;
+            continue;
+          }
+          if (char === '"' && !escaped) inString = !inString;
+          escaped = false;
+        }
+        const breakAt = lastSpace > start ? lastSpace : lastComma > start ? lastComma : -1;
+        if (breakAt < 0) break;
+        output.push(line.slice(start, breakAt).trimEnd());
+        start = breakAt;
+        while (start < line.length && /\s/.test(line[start])) start += 1;
+      }
+      output.push(line.slice(start));
+      return output;
+    };
+    return sourceLines.flatMap(wrapLine).join('\n');
+  }
+
   function buildDocument(context) {
     const media = context.media || {};
     const output = context.output || {};
     const plan = context.plan;
     const normalization = Array.isArray(context.normalization) ? context.normalization.slice(0, 24) : [];
+    const promptForPdf = wrapPromptForPdf(context.prompt);
     const content = [
       { text: 'EDIT STUDIO', style: 'brand' },
       { text: 'PAKIET MONTAŻOWY DLA GEMINI', style: 'title' },
@@ -350,9 +390,10 @@
       { text: 'Skopiuj pełną treść poniżej. Nie pomijaj fragmentów kontraktu V5.', style: 'bodySmall', margin: [0, 0, 0, 9] },
       {
         table: {
-          widths: ['*'],
+          // A fixed width prevents pdfmake's table auto-sizing from expanding past the A4 page.
+          widths: [510],
           body: [[{
-            text: context.prompt,
+            text: promptForPdf,
             fontSize: 7.1,
             lineHeight: 1.13,
             color: '#182238',
@@ -430,7 +471,7 @@
       if (!Array.isArray(doc.content) || doc.content.length === 0) {
         throw new Error('Generator nie przygotował treści dokumentu. PDF nie został pobrany.');
       }
-      if (!containsText(doc.content, context.prompt)) {
+      if (!containsText(doc.content, wrapPromptForPdf(context.prompt))) {
         throw new Error('Wygenerowany dokument nie zawiera aktualnego promptu. PDF nie został pobrany.');
       }
       const filename = fileName(context.projectName) + '-PAKIET-GEMINI.pdf';
