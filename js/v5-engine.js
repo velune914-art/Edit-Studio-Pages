@@ -14,7 +14,7 @@ const STATUS_VALUES = {
 };
 const EFFECTS = new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp']);
 const TRANSITIONS = new Set(['crossfade','flash','whip_left','whip_right','whip_up','whip_down','zoom','spin','glitch']);
-const ROLES = new Set(['hook','establish','build','anticipation','climax','payoff','ending','outro','accent']);
+const ROLES = new Set(['hook','establish','build','anticipation','climax','payoff','ending','outro','accent','scale','progression','focus','climax_hold']);
 const MUSIC_SECTION_TYPES = new Set(['intro','build','drop','breakdown','outro','verse','chorus','bridge','other']);
 const MUSIC_ANCHOR_TYPES = new Set(['exact_beat','pre_beat','post_beat','half_beat','transient','off_grid_intentional']);
 const MUSIC_ANCHOR_EDGES = new Set(['clip_start','clip_end','transition_in','transition_out']);
@@ -217,7 +217,8 @@ function validateDirector(block,clipIds,sceneIds,errors,warnings){
     unknownAdvisory(s,['observation_id','render_clip_ids','role','priority','rationale','music_anchor','expected_effect','expected_transition_out'],p,warnings);
     required(s,['observation_id','render_clip_ids','role','rationale'],p,errors);
     string(s,'observation_id',p,errors);string(s,'rationale',p,errors,{allowEmpty:true});
-    if(!ROLES.has(s.role)) add(errors,p+'.role','Nieznana rola narracyjna.');
+    string(s,'role',p,errors);
+    if(typeof s.role==='string' && !ROLES.has(s.role)) warn(warnings,p+'.role','Nieznana etykieta narracyjna „'+s.role+'” zachowana jako advisory; nie blokuje wykonywalnego render_plan.');
     if(!Array.isArray(s.render_clip_ids)||!s.render_clip_ids.length) add(errors,p+'.render_clip_ids','Wymagana niepusta tablica ID klipów.');
     else s.render_clip_ids.forEach((id,j)=>{
       if(typeof id!=='string') add(errors,p+'.render_clip_ids['+j+']','ID klipu musi być tekstem.');
