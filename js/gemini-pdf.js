@@ -137,6 +137,14 @@
       ...risks];
   }
 
+  function containsText(node, needle, seen = new Set()) {
+    if (typeof node === 'string') return node.includes(needle);
+    if (!node || typeof node !== 'object' || seen.has(node)) return false;
+    seen.add(node);
+    if (Array.isArray(node)) return node.some(value => containsText(value, needle, seen));
+    return Object.values(node).some(value => containsText(value, needle, seen));
+  }
+
   function buildDocument(context) {
     const media = context.media || {};
     const output = context.output || {};
@@ -362,6 +370,7 @@
     );
 
     return {
+      content,
       info: {
         title: 'EDIT STUDIO - pakiet montażowy dla Gemini',
         author: 'EDIT STUDIO',
@@ -418,6 +427,12 @@
         throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania PDF. Wygeneruj prompt ponownie.');
       }
       const doc = buildDocument(context);
+      if (!Array.isArray(doc.content) || doc.content.length === 0) {
+        throw new Error('Generator nie przygotował treści dokumentu. PDF nie został pobrany.');
+      }
+      if (!containsText(doc.content, context.prompt)) {
+        throw new Error('Wygenerowany dokument nie zawiera aktualnego promptu. PDF nie został pobrany.');
+      }
       const filename = fileName(context.projectName) + '-PAKIET-GEMINI.pdf';
       await pdfMake.createPdf(doc).download(filename);
       setStatus('PDF został wygenerowany i przekazany do pobrania. Pliki wideo i audio dodaj osobno w Gemini.', 'good');
