@@ -105,6 +105,11 @@
       if (delta > Math.max(1, Number(audioDuration) * 0.02)) warnings.push('Długość blueprintu różni się od czasu pliku audio o ' + delta.toFixed(2) + ' s. Sprawdź, czy AI analizowało właściwy plik.');
     }
     if (value.analysis_status !== undefined && !['complete', 'partial'].includes(value.analysis_status)) errors.push('analysis_status musi być complete albo partial.');
+    if (value.analysis_notes !== undefined &&
+        (!Array.isArray(value.analysis_notes) || value.analysis_notes.length > 100 ||
+          value.analysis_notes.some(note => typeof note !== 'string' || note.length > 500))) {
+      errors.push('analysis_notes musi być tablicą maksymalnie 100 krótkich tekstowych notatek.');
+    }
     if (value.track?.bpm !== undefined && value.track.bpm !== null) {
       const bpm = isObject(value.track.bpm) ? value.track.bpm.value : value.track.bpm;
       if (bpm !== null && (!finite(bpm) || bpm <= 0 || bpm > 400)) errors.push('track.bpm.value musi być tempem 0..400 BPM albo null, gdy tempo jest niepewne.');
@@ -112,9 +117,20 @@
           (!finite(value.track.bpm.confidence) || value.track.bpm.confidence < 0 || value.track.bpm.confidence > 1)) errors.push('track.bpm.confidence musi być liczbą 0..1.');
       if (isObject(value.track.bpm) && value.track.bpm.changes !== undefined) {
         const changes = value.track.bpm.changes;
-        if (!Array.isArray(changes) || changes.length > 200 || changes.some(item =>
-          !isObject(item) || !finite(item.time_sec) || item.time_sec < 0 || item.time_sec > duration ||
-          !finite(item.bpm) || item.bpm <= 0 || item.bpm > 400)) errors.push('track.bpm.changes zawiera nieprawidłowe punkty zmian tempa.');
+        if (!Array.isArray(changes) || changes.length > 200 ||
+            changes.some(item => !isObject(item) || !finite(item.time_sec) || item.time_sec < 0 ||
+              item.time_sec > duration || !finite(item.bpm) || item.bpm <= 0 || item.bpm > 400)) {
+          errors.push('track.bpm.changes zawiera nieprawidłowe punkty zmian tempa.');
+        } else {
+          let previousChange = -Infinity;
+          changes.forEach((item, index) => {
+            if (item.time_sec < previousChange) errors.push('track.bpm.changes musi być uporządkowane według time_sec.');
+            previousChange = item.time_sec;
+            if (item.confidence !== undefined && (!finite(item.confidence) || item.confidence < 0 || item.confidence > 1)) {
+              errors.push('track.bpm.changes[' + index + '].confidence musi być liczbą 0..1.');
+            }
+          });
+        }
       }
     }
     const effectiveDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
@@ -142,6 +158,21 @@
       }
     }
     checkTimeArray(value.beat_grid, 'beat_grid', effectiveDuration, errors, { max: MAX_EVENTS });
+    if (Array.isArray(value.beat_grid)) value.beat_grid.forEach((beat, index) => {
+      if (!isObject(beat)) return;
+      for (const field of ['bar', 'beat']) {
+        const v = beat[field];
+        if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 1 || v > 10000)) {
+          errors.push('beat_grid[' + index + '].' + field + ' musi być dodatnią liczbą całkowitą albo null.');
+        }
+      }
+      if (beat.is_downbeat !== undefined && typeof beat.is_downbeat !== 'boolean') {
+        errors.push('beat_grid[' + index + '].is_downbeat musi być boolean.');
+      }
+      if (beat.strength_0_1 !== undefined && (!finite(beat.strength_0_1) || beat.strength_0_1 < 0 || beat.strength_0_1 > 1)) {
+        errors.push('beat_grid[' + index + '].strength_0_1 musi być liczbą 0..1.');
+      }
+    });
     checkTimeArray(value.events, 'events', effectiveDuration, errors, { max: MAX_EVENTS, requireType: true });
     checkTimeArray(value.energy_curve, 'energy_curve', effectiveDuration, errors, { max: 3000 });
     if (Array.isArray(value.events)) value.events.forEach((item, index) => {
@@ -169,7 +200,16 @@
     if (value.anchors !== undefined) {
       checkTimeArray(value.anchors, 'anchors', effectiveDuration, errors, { max: 1000, requireType: true });
       if (Array.isArray(value.anchors)) value.anchors.forEach((anchor, index) => {
-        if (isObject(anchor) && anchor.strength_0_1 !== undefined && (!finite(anchor.strength_0_1) || anchor.strength_0_1 < 0 || anchor.strength_0_1 > 1)) errors.push('anchors[' + index + '].strength_0_1 musi być liczbą 0..1.');
+        if (!isObject(anchor)) return;
+        if (anchor.strength_0_1 !== undefined && (!finite(anchor.strength_0_1) || anchor.strength_0_1 < 0 || anchor.strength_0_1 > 1)) {
+          errors.push('anchors[' + index + '].strength_0_1 musi być liczbą 0..1.');
+        }
+        if (anchor.priority !== undefined && !['primary', 'secondary'].includes(anchor.priority)) {
+          errors.push('anchors[' + index + '].priority musi być primary albo secondary.');
+        }
+        if (anchor.edit_intent !== undefined && typeof anchor.edit_intent !== 'string') {
+          errors.push('anchors[' + index + '].edit_intent musi być tekstem.');
+        }
       });
     }
     if (value.vocal_cues !== undefined) checkTimeArray(value.vocal_cues, 'vocal_cues', effectiveDuration, errors, { max: 2000, requireType: true });
@@ -202,7 +242,11 @@
       if (!Array.isArray(value.instrument_layers) || value.instrument_layers.length > 200) errors.push('instrument_layers musi być tablicą maksymalnie 200 warstw.');
       else value.instrument_layers.forEach((layer, index) => {
         const start = Number(layer?.start_sec), end = Number(layer?.end_sec);
-        if (!isObject(layer) || typeof layer.instrument !== 'string' || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > effectiveDuration + 0.001) errors.push('instrument_layers[' + index + '] wymaga instrument, start_sec i end_sec w granicach utworu.');
+        if (!isObject(layer) || typeof layer.instrument !== 'string' || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > effectiveDuration + 0.001) {
+          errors.push('instrument_layers[' + index + '] wymaga instrument, start_sec i end_sec w granicach utworu.');
+        } else if (layer.confidence !== undefined && (!finite(layer.confidence) || layer.confidence < 0 || layer.confidence > 1)) {
+          errors.push('instrument_layers[' + index + '].confidence musi być liczbą 0..1.');
+        }
       });
     }
     if (!isObject(value.edit_guidance)) errors.push('Brakuje obiektu edit_guidance.');
@@ -224,6 +268,11 @@
         if (!Array.isArray(windows) || windows.length > 500 || windows.some(pair => !Array.isArray(pair) || pair.length !== 2 || !finite(pair[0]) || !finite(pair[1]) || pair[0] < 0 || pair[1] <= pair[0] || pair[1] > effectiveDuration)) errors.push('edit_guidance.avoid_cut_windows_sec zawiera nieprawidłowe zakresy.');
       }
       if (value.edit_guidance.sync_strategy !== undefined && !['hard_sync', 'phrase_sync', 'hybrid', 'counter_rhythm'].includes(value.edit_guidance.sync_strategy)) errors.push('edit_guidance.sync_strategy ma nieobsługiwaną wartość.');
+      if (value.edit_guidance.notes !== undefined &&
+          (!Array.isArray(value.edit_guidance.notes) || value.edit_guidance.notes.length > 100 ||
+            value.edit_guidance.notes.some(note => typeof note !== 'string' || note.length > 500))) {
+        errors.push('edit_guidance.notes musi być tablicą maksymalnie 100 krótkich tekstowych wskazówek.');
+      }
     }
     if (Array.isArray(value.energy_curve)) value.energy_curve.forEach((item, index) => {
       if (isObject(item) && (!finite(item.value_0_1) || item.value_0_1 < 0 || item.value_0_1 > 1)) errors.push('energy_curve[' + index + '].value_0_1 musi być liczbą 0..1.');
@@ -275,6 +324,11 @@
       '',
       'SCHEMATY ELEMENTÓW (wypełniaj wyłącznie danymi rzeczywiście ustalonymi):',
       '- beat_grid[]: time_sec, bar (liczba lub null), beat (liczba lub null), is_downbeat (boolean), beat_role (np. downbeat/backbeat/offbeat/beat), strength_0_1 i confidence.',
+      '- track.bpm: value to BPM or null; confidence 0..1; beat_unit is quarter/eighth/half; changes[] uses {time_sec,bpm,confidence} for real tempo changes, not for each bar.',
+      '- track.time_signature: numerator/denominator are both positive integers or both null if unknown; confidence 0..1. track.key is null, or {tonic,mode,confidence}; provide key only at high confidence.',
+      '- edit_guidance.must_hit_times_sec: absolute anchor timestamps from the beginning of the track. secondary_hit_times_sec: absolute secondary accents. These are NOT interval lengths.',
+      '- edit_guidance.cut_intervals_sec: suggested durations between cuts in seconds, e.g. [1.2,0.8] as interval lengths, NOT timestamps. avoid_cut_windows_sec: pairs [start_sec,end_sec] where a cut should be avoided.',
+      '- edit_guidance.sync_strategy: hard_sync / phrase_sync / hybrid / counter_rhythm. cut_density: sparse / medium / dense / variable. Use hybrid by default, not every beat as a cut.',
       '- events[]: time_sec, type, strength_0_1, confidence, description. Wpisuj istotne kick/snare/clap/hi-hat/fill/riser/impact/vocal/silence, nie każdy drobny transient.',
       '- sections[]: type, start_sec, end_sec, energy_0_1, tension_0_1, rhythmic_density_0_1, confidence, description.',
       '- rhythmic_phrases[]: start_sec, end_sec, bars (liczba lub null), phrase_role (setup/repetition/build/release/turnaround/hook/other), confidence, description.',
