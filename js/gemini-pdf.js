@@ -78,63 +78,39 @@
       .slice(0, 60) || 'EDIT_STUDIO';
   }
 
-  function riskTitle(code) {
-    const labels = {
-      REPEATED_SOURCE_RANGE: 'Powtarzające się zakresy źródłowe',
-      VERY_SHORT_SHOT: 'Bardzo krótkie ujęcie',
-      LONG_SHOT_WITHOUT_ACTION: 'Długie ujęcie bez opisanej akcji',
-      NARRATIVE_RHYTHM_RISK: 'Możliwe ryzyko rytmu narracji',
-      UNUSED_OBSERVATION: 'Scena bez wykorzystania w montażu',
-      MUSIC_ANCHOR_UNCLEAR: 'Niejasne odniesienie do muzyki',
-      LIMITED_SOURCE_COVERAGE: 'Wykorzystano mały fragment materiału',
-      SHOT_ORDER_RISK: 'Możliwe ryzyko kolejności ujęć',
-      DURATION_TARGET_MISMATCH: 'Długość różni się od celu reżyserskiego'
-    };
-    return labels[code] || 'Uwaga lokalnego recenzenta AI';
-  }
-
-  function riskDescription(item) {
-    const code = item?.code;
-    const descriptions = {
-      REPEATED_SOURCE_RANGE: 'Model zauważył, że te same zakresy źródłowe są używane ponownie. Powtórzenie może być celowe, ale warto sprawdzić, czy wnosi wartość.',
-      VERY_SHORT_SHOT: 'Jedno z ujęć jest bardzo krótkie. Sprawdź, czy akcja pozostaje czytelna w podglądzie.',
-      LONG_SHOT_WITHOUT_ACTION: 'Opis długiego ujęcia nie zawiera wyraźnej akcji. Może to być świadoma pauza, więc nie zmieniaj go automatycznie.',
-      NARRATIVE_RHYTHM_RISK: 'Na podstawie samych metadanych model nie jest pewien, czy rytm ujęć wspiera zamierzony rozwój filmu.',
-      UNUSED_OBSERVATION: 'W analizie znajduje się scena, do której nie odwołuje się żadne ujęcie reżyserskie.',
-      MUSIC_ANCHOR_UNCLEAR: 'Opisane kotwice muzyczne nie tworzą oczywistego odniesienia do wybranego montażu.',
-      LIMITED_SOURCE_COVERAGE: 'Montaż korzysta z ograniczonego fragmentu materiału źródłowego.',
-      SHOT_ORDER_RISK: 'Powiązania między opisami scen a kolejnością klipów mogą wymagać dodatkowego sprawdzenia.',
-      DURATION_TARGET_MISMATCH: 'Rzeczywista długość montażu różni się od zadeklarowanego celu reżyserskiego.'
-    };
-    return descriptions[code] || 'To jest sugestia pomocnicza, a nie błąd walidatora.';
-  }
-
-  function buildAiReview(aiReview) {
-    if (!aiReview || !Array.isArray(aiReview.risks) || !aiReview.risks.length) {
-      return [
-        { text: 'Lokalna recenzja AI', style: 'sectionTitle' },
-        { text: 'Nie wykonano recenzji lokalnym modelem. Plan Doctor i walidator V5 działają niezależnie od modelu.', style: 'bodySmall' }
-      ];
+  function verifyGeminiPacket(context) {
+    const prompt = String(context?.prompt || '');
+    const media = context?.media || {};
+    const output = context?.output || {};
+    const requiredSections = [
+      'PRIORYTET 0 — WYKONAJ ZADANIE TERAZ',
+      'DANE MATERIAŁÓW:',
+      'TWARDY LIMIT CZASU ŹRÓDŁOWEGO',
+      'PREFERENCJA GĘSTOŚCI MONTAŻU',
+      'LOKALNA MAPA KANDYDATÓW ZMIAN UJĘCIA',
+      'LOKALNE POMIARY AUDIO (READ-ONLY)',
+      'ALGORYTM REŻYSERSKI V5',
+      'KONTRAKT TECHNICZNY CREATE_EDIT V5',
+      'WYMAGANY KORZEŃ:'
+    ];
+    const missing = requiredSections.filter(section => !prompt.includes(section));
+    const missingMedia = [];
+    if (!String(media.videoName || '').trim()) missingMedia.push('nazwa filmu');
+    if (!String(media.audioName || '').trim()) missingMedia.push('nazwa audio');
+    if (!(Number(media.videoDuration) > 0)) missingMedia.push('długość filmu');
+    if (!(Number(media.audioDuration) > 0)) missingMedia.push('długość audio');
+    const invalidOutput = ![output.width, output.height, output.fps].every(value =>
+      Number.isFinite(Number(value)) && Number(value) > 0
+    );
+    if (!prompt.trim()) throw new Error('Prompt Gemini jest pusty. Wygeneruj go ponownie.');
+    if (missing.length || missingMedia.length || invalidOutput) {
+      const details = [];
+      if (missing.length) details.push('sekcje promptu: ' + missing.join(', '));
+      if (missingMedia.length) details.push('manifest: ' + missingMedia.join(', '));
+      if (invalidOutput) details.push('ustawienia wyjściowe');
+      throw new Error('Pakiet Gemini jest niekompletny (' + details.join('; ') + '). PDF nie został pobrany.');
     }
-    const risks = aiReview.risks.slice(0, 12).map(item => ({
-      margin: [0, 3, 0, 5],
-      table: {
-        widths: ['*'],
-        body: [[{
-          fillColor: item.severity === 'high' ? '#fff1f2' : item.severity === 'medium' ? '#fff8e8' : '#effaf5',
-          margin: 7,
-          stack: [
-            { text: riskTitle(item.code), bold: true, fontSize: 9, color: '#162033' },
-            { text: riskDescription(item), fontSize: 8, color: '#49566b', margin: [0, 3, 0, 0] },
-            { text: safeText(item.path, 'Bez wskazanej ścieżki') + (Array.isArray(item.clip_ids) && item.clip_ids.length ? ' · ' + item.clip_ids.join(', ') : ''), fontSize: 7, color: '#69758a', margin: [0, 4, 0, 0] }
-          ]
-        }]]
-      },
-      layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 0, paddingTop: () => 0, paddingBottom: () => 0 }
-    }));
-    return [{ text: 'Lokalna recenzja AI', style: 'sectionTitle' },
-      { text: 'To pomocnicza ocena metadanych planu. Model nie oglądał źródłowego filmu ani audio, a jego uwagi nie są błędami walidatora.', style: 'bodySmall', margin: [0, 0, 0, 5] },
-      ...risks];
+    return true;
   }
 
   function containsText(node, needle, seen = new Set()) {
@@ -184,6 +160,16 @@
     return sourceLines.flatMap(wrapLine).join('\n');
   }
 
+  function formatDensity(value) {
+    const labels = {
+      auto: 'Auto · wybór Gemini',
+      few: 'Mało · dłuższe, mocniejsze ujęcia',
+      medium: 'Średnio · zrównoważone tempo',
+      many: 'Dużo · gęstszy montaż i krótkie klastry'
+    };
+    return labels[value] || labels.auto;
+  }
+
   function buildDocument(context) {
     const media = context.media || {};
     const output = context.output || {};
@@ -205,6 +191,7 @@
               { text: 'POLECENIE WYKONAWCZE DLA GEMINI · TRYB CREATE_EDIT', bold: true, fontSize: 10, color: '#38336f' },
               { text: 'Wykonaj montaż na podstawie dołączonych materiałów. Ten PDF jest poleceniem, nie tylko opisem projektu. Nie pytaj użytkownika, co ma zostać zrobione. Nie streszczaj plików, nie proponuj opcji i nie kończ pytaniem. Przeanalizuj materiały i zwróć od razu jeden kompletny, importowalny JSON EDIT STUDIO V5, bez markdownu i bez komentarzy.', fontSize: 8.5, color: '#293652', margin: [0, 5, 0, 0] },
               { text: 'Jeżeli dokument zawiera tylko nazwę projektu, użyj jej jako nazwy i kontynuuj pracę. Jeżeli dołączono kilka filmów, użyj głównego pliku wskazanego w manifeście materiałów. Obecny renderer V5 obsługuje jeden główny film oraz jedno wejście audio. Wejściem audio może być MP3/M4A/WAV albo MP4/MOV z muzyką, użyty wyłącznie jako kontener dźwięku. Dodatkowe filmy nie mogą tworzyć kolejnych źródeł obrazu na timeline.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
+              ,{ text: 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V5, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
             ]
           }]]
         },
@@ -222,6 +209,7 @@
             [{ text: 'Długość audio', bold: true }, formatDuration(media.audioDuration)],
             [{ text: 'Format wyjściowy', bold: true }, safeText(output.width, '720') + ' × ' + safeText(output.height, '1280') + ' · ' + safeText(output.fps, '30') + ' FPS'],
             [{ text: 'Kadrowanie', bold: true }, output.fit === 'contain' ? 'Pokaż cały obraz' : 'Wypełnij 9:16'],
+            [{ text: 'Gęstość montażu', bold: true }, formatDensity(output.clipDensity)],
             [{ text: 'Docelowe urządzenie', bold: true }, 'Xiaomi Redmi 14C · profil bazowy 720p / 30 FPS']
           ]
         },
@@ -268,7 +256,10 @@
           'Podstawowy profil używa czystych cięć: bez efektów, stylizowanych przejść, overlapów, gaps i camera trackingu.',
           'Pierwszy klip zaczyna się w 0 s, klipy stykają się bez luk, a output.duration kończy się razem z ostatnim klipem.',
           'Czasy źródłowe muszą mieścić się w prawdziwych plikach. EDIT STUDIO wykonuje lokalną analizę audio i kontrolę planu.',
-          'Plan Doctor może automatycznie normalizować wyłącznie znane, jednoznaczne warianty. Każdy plan nadal przechodzi walidację i kompilację V5.'
+          'Mapa cięć filmu jest orientacyjną listą kandydatów, nie pewną prawdą. Gemini ma sprawdzić granice w obrazie, zwłaszcza w trailerze lub gotowym edicie.',
+          'Pomiary audio w promptcie są lokalne i read-only. Nie wolno ich wymyślać ani zastępować własnymi estymacjami.',
+          'Pełny dynamiczny prompt dalej w PDF zawiera algorytm reżyserski V5 i kompletny kontrakt JSON V5.',
+          'Deterministyczny Plan Doctor może normalizować wyłącznie znane, jednoznaczne warianty. Każdy plan nadal przechodzi walidację i kompilację V5.'
         ],
         fontSize: 8.5,
         color: '#344055',
@@ -384,7 +375,6 @@
       );
     }
 
-    content.push(...buildAiReview(context.aiReview));
     content.push(
       { text: '05  /  PROMPT DLA GEMINI', style: 'sectionTitle', pageBreak: 'before', margin: [0, 0, 0, 8] },
       { text: 'Skopiuj pełną treść poniżej. Nie pomijaj fragmentów kontraktu V5.', style: 'bodySmall', margin: [0, 0, 0, 9] },
@@ -462,19 +452,21 @@
       setStatus('Ładowanie silnika PDF. Pierwsze użycie pobierze bibliotekę i czcionki z CDN…', 'warn');
       const context = window.EDIT_STUDIO_GET_PDF_CONTEXT?.();
       if (!context?.prompt) throw new Error('Brak aktualnego promptu. Najpierw kliknij „Przygotuj prompt”.');
+      verifyGeminiPacket(context);
       const pdfMake = await ensurePdfMake();
       const freshContext = window.EDIT_STUDIO_GET_PDF_CONTEXT?.();
       if (!freshContext || freshContext.prompt !== context.prompt || freshContext.generatedAt !== context.generatedAt) {
         throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania PDF. Wygeneruj prompt ponownie.');
       }
-      const doc = buildDocument(context);
+      verifyGeminiPacket(freshContext);
+      const doc = buildDocument(freshContext);
       if (!Array.isArray(doc.content) || doc.content.length === 0) {
         throw new Error('Generator nie przygotował treści dokumentu. PDF nie został pobrany.');
       }
       if (!containsText(doc.content, wrapPromptForPdf(context.prompt))) {
         throw new Error('Wygenerowany dokument nie zawiera aktualnego promptu. PDF nie został pobrany.');
       }
-      const filename = fileName(context.projectName) + '-PAKIET-GEMINI.pdf';
+      const filename = fileName(freshContext.projectName) + '-PAKIET-GEMINI.pdf';
       await pdfMake.createPdf(doc).download(filename);
       setStatus('PDF został wygenerowany i przekazany do pobrania. Pliki wideo i audio dodaj osobno w Gemini.', 'good');
     } catch (error) {
