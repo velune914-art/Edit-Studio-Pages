@@ -181,6 +181,18 @@
     const firstTimestamp = Number(args.firstTimestamp) || 0;
     const duration = Number(args.duration);
     const options = { ...DEFAULTS, ...(args.options || {}) };
+    const signal = args.signal || null;
+    const ABORTED = {};
+    const abortPromise = signal ? new Promise(resolve => {
+      if (signal.aborted) resolve(ABORTED);
+      else signal.addEventListener('abort', () => resolve(ABORTED), { once: true });
+    }) : null;
+    const awaitWithAbort = promise => abortPromise
+      ? Promise.race([promise, abortPromise]).then(value => {
+          if (value === ABORTED) throw new Error('Analiza mapy cięć została przerwana po przekroczeniu limitu czasu.');
+          return value;
+        })
+      : promise;
 
     if (!videoTrack || !MediaBunny || typeof MediaBunny.CanvasSink !== 'function' ||
         !Number.isFinite(duration) || duration <= 0) {
@@ -225,22 +237,32 @@
     };
 
     if (typeof sink.canvasesAtTimestamps === 'function') {
+      const iterator = sink.canvasesAtTimestamps(requested)[Symbol.asyncIterator]();
       let index = 0;
-      for await (const wrapped of sink.canvasesAtTimestamps(requested)) {
-        addFrame(wrapped, requested[index] ?? requested[requested.length - 1]);
-        index += 1;
-        // Yield regularly so the editor UI remains responsive on mid-range phones.
-        if (index % 12 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+      try {
+        while (true) {
+          const step = await awaitWithAbort(iterator.next());
+          if (step.done) break;
+          addFrame(step.value, requested[index] ?? requested[requested.length - 1]);
+          index += 1;
+          // Yield regularly so the editor UI remains responsive on mid-range phones.
+          if (index % 12 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      } finally {
+        if (signal?.aborted && typeof iterator.return === 'function') {
+          Promise.resolve(iterator.return()).catch(() => {});
+        }
       }
     } else if (typeof sink.getCanvas === 'function') {
       for (let i = 0; i < requested.length; i += 1) {
-        const wrapped = await sink.getCanvas(requested[i]);
+        const wrapped = await awaitWithAbort(sink.getCanvas(requested[i]));
         addFrame(wrapped, requested[i]);
         if ((i + 1) % 12 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       }
     } else {
       throw new Error('Wersja dekodera nie udostępnia odczytu klatek do analizy.');
     }
+    if (signal?.aborted) throw new Error('Analiza mapy cięć została przerwana po przekroczeniu limitu czasu.');
 
     samples.sort((a, b) => a.time - b.time);
     const detected = detectCutCandidates(samples, options);
