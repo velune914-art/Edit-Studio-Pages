@@ -503,7 +503,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.7', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.8', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
       if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY')) {
@@ -518,17 +518,17 @@
         'OPIS KAŻDEGO KLIPU','WNIOSKI DLA ALGORYTMU',
         'WYMAGANY FORMAT ODPOWIEDZI — JEDEN JSON','SCHEMAT:',
         'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA',
-        'KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ'
+        'KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ','ŹRÓDŁA I GRANICE WNIOSKOWANIA'
       ]);
       const body = [
         { text: 'EDIT STUDIO', style: 'brand' },
         { text: 'Analiza gotowego edita', style: 'title' },
-        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.1', style: 'subtitle' },
+        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.2', style: 'subtitle' },
         { text: 'Jak użyć dokumentu', style: 'section' },
         { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
-        { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Gotowy edit powinien mieć osadzoną ścieżkę audio.', margin: [0, 0, 0, 3] },
+        { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Jeśli masz oryginalny, nieedytowany film źródłowy użyty do stworzenia edita, dołącz go również. Pozwoli to dopasować wybrane ujęcia do materiału źródłowego.', margin: [0, 0, 0, 3] },
         { text: '3. Gemini ma przeanalizować cały film i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
-        { text: '4. Skopiuj cały JSON i prześlij go z powrotem do ChatGPT. Ten sam prompt stosuj do kolejnych referencji.', margin: [0, 0, 0, 12] },
+        { text: '4. Skopiuj cały JSON i prześlij go z powrotem do ChatGPT. Ten sam prompt stosuj do kolejnych referencji. Jeśli dołączyłeś tylko finalny edit, Gemini nie może zgadywać źródłowych czasów klipów.', margin: [0, 0, 0, 12] },
         { text: 'PROMPT DLA GEMINI', style: 'section', pageBreak: 'before' }
       ];
       let inSchema = false;

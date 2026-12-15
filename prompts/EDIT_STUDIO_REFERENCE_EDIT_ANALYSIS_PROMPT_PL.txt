@@ -1,5 +1,5 @@
 EDIT STUDIO — PROMPT ANALIZY GOTOWEGO EDITA REFERENCYJNEGO
-Wersja 1.1 | Etap: badanie rytmu i konstrukcji klipów | Tryb: CUTS ONLY
+Wersja 1.2 | Etap: badanie rytmu i konstrukcji klipów | Tryb: CUTS ONLY
 
 ROLA
 Jesteś analitykiem montażu audiowizualnego, specjalistą od rytmu muzycznego i badaczem struktury krótkich editów. Masz przeprowadzić techniczny reverse-engineering GOTOWEGO filmu, który użytkownik dołączył do tej wiadomości. Nie masz tworzyć nowego edita, nie masz zwracać planu renderowania i nie masz proponować efektów. Twoim zadaniem jest odtworzyć z możliwie największą rzetelnością: jakie ujęcia pojawiają się w gotowym filmie, kiedy zaczynają się i kończą, ile ich jest, jak długo trwają, w jaki sposób zmieniają się względem muzyki oraz jakie powtarzalne reguły montażowe widać w tym konkretnym przykładzie.
@@ -15,8 +15,9 @@ PLIKI I ZAKRES
 1. Głównym materiałem jest dołączony GOTOWY EDIT. Zawiera on obraz po montażu oraz, zwykle, osadzoną ścieżkę muzyczną.
 2. Przeanalizuj dokładnie cały film od pierwszej do ostatniej sekundy. Nie zatrzymuj się na pierwszych kilkunastu sekundach.
 3. Osobny oryginalny plik muzyczny jest opcjonalny. Jeśli został dołączony, użyj go do dokładniejszego rozpoznania zdarzeń muzycznych, ale wszystkie timestampy raportuj na osi czasu GOTOWEGO EDITA, gdzie 00:00.000 oznacza początek wyeksportowanego filmu. Wskaż wykryte przesunięcie/offset soundtracku względem filmu.
-4. Nie potrzebujesz surowego filmu źródłowego. Nie próbuj odgadywać, z jakiego oryginalnego materiału pochodzi każde ujęcie ani ile sekund miało ono w oryginale. Interesuje nas wyłącznie widoczna konstrukcja finalnego edita.
-5. Jeśli dźwięk nie jest dostępny, jest zbyt cichy albo nie da się go wiarygodnie rozpoznać, oznacz analizę audio jako częściową. Nie wymyślaj beatów ani timestampów.
+4. Surowy, nieedytowany film źródłowy jest opcjonalny, ale bardzo wartościowy. Jeśli użytkownik dołączy również oryginalny materiał, porównaj go z finalnym editem i mapuj ujęcia finalne do źródłowych przedziałów czasu. Nie zakładaj, że wszystkie fragmenty źródła zostały użyte.
+5. Jeśli dostępny jest tylko finalny edit, analizuj jego widoczną konstrukcję, ale jawnie ustaw source_mapping.status = final_edit_only. Nie wymyślaj oryginalnych source_start/source_end, nie twierdź, że znasz odrzucone klipy ani nie opisuj, które fragmenty źródła pominięto.
+6. Jeśli dźwięk nie jest dostępny, jest zbyt cichy albo nie da się go wiarygodnie rozpoznać, oznacz analizę audio jako częściową. Nie wymyślaj beatów ani timestampów.
 
 METODA — WYKONAJ DWA PEŁNE PRZEBIEGI
 
@@ -32,9 +33,16 @@ PRZEBIEG B — KAŻDY KLIP I KAŻDE CIĘCIE
 - Odróżniaj prawdziwe cięcie od ruchu kamery, zmiany ostrości, błysku, nagłego ruchu, zasłonięcia obiektywu lub zmiany ekspozycji.
 - Jeżeli granica jest niejasna, podaj najlepszy szacunek, zakres możliwego czasu i niską pewność. Nie ukrywaj niepewności.
 - Dla każdego klipu zapisz początek, koniec, długość oraz konkretny opis tego, co widać.
-- Jedna pozycja shots[] oznacza jedno nieprzerwane ujęcie obrazu. Jeżeli w ramach opisu sekwencji widać kilka kolejnych źródeł/scen oddzielonych twardymi cięciami, rozbij je na osobne shoty. Nie łącz kilku ujęć w jeden opis tylko dlatego, że tworzą jedną akcję.
+- Jedna pozycja shots[] oznacza jeden nieprzerwany segment obrazu z jednego ujęcia źródłowego. Jeżeli w opisie występuje „sekwencja”, „następnie”, „po czym”, zmiana sceny, zmiana kąta lub zmiana źródła, sprawdź, czy nie ma wewnętrznego cięcia i rozbij segment na osobne shoty, jeśli granica jest widoczna. Nie łącz kilku ujęć w jeden opis tylko dlatego, że pokazują tę samą osobę lub akcję. Nie dziel natomiast jednego ciągłego ujęcia tylko dlatego, że osoba wykonuje kilka następujących po sobie ruchów.
 - Dla każdego cięcia zapisz, jaki dźwięk lub fragment muzyki występuje w pobliżu i czy cięcie jest przed, na, po, pomiędzy beatami czy na granicy frazy.
 - Jeżeli w referencji występuje wipe, blended boundary lub inny zabieg, odnotuj wyłącznie widoczną granicę oraz niepewność pomiaru. Nie przedstawiaj go jako instrukcji ani wzorca do wdrożenia. Badany algorytm nadal dotyczy zwykłych cięć.
+
+ŹRÓDŁA I GRANICE WNIOSKOWANIA
+- Jeśli użytkownik podał oryginalne surowe wideo, oznacz source_mapping.status = paired_source_available i próbuj dopasować każdy shot do source_asset_id oraz source_time_range. Podawaj confidence i metodę dopasowania (visual_match/audio_match/manual_visual_correspondence). Jeśli nie da się ustalić dokładnego źródłowego czasu, pozostaw null.
+- Dla każdego shotu oceń widoczną jakość materiału: ostrość, ekspozycję, czytelność głównego podmiotu i klarowność ruchu. Są to oceny percepcyjne 0..1, nie pomiary laboratoryjne.
+- Oddziel ruch obecny w oryginalnym ujęciu od efektu dodanego w postprodukcji. Wymień wyłącznie obserwację, nie sugeruj zastosowania efektu w algorytmie CUTS ONLY.
+- Rozróżnij powrót dokładnie tego samego fragmentu, powrót tej samej sceny pod innym kątem, tego samego podmiotu w nowej akcji oraz tylko podobny motyw.
+- Jeśli nie masz oryginalnego źródła, nie próbuj wnioskować, jakie najlepsze klipy były dostępne, ale odrzucone. Finalny edit pokazuje tylko wybrane ujęcia.
 
 ANALIZA MUZYKI — NIE MYL BEATU Z KAŻDYM DŹWIĘKIEM
 Rozróżniaj:
@@ -46,13 +54,17 @@ Rozróżniaj:
 - kick, snare, clap, hi-hat, bass hit, fill, riser, impact, crash;
 - wejście wokalu, początek frazy wokalnej, vocal chop, pauzę i ciszę;
 - granicę frazy, zmianę sekcji, zmianę melodii/harmonii i powrót motywu.
+- pełny pulsowy grid w całym dostępnym zakresie, jeśli można go wiarygodnie odtworzyć: kolejne beaty, downbeaty, beat w takcie, takt i subdivizję (np. 1/2, 1/4, 1/8); nie wypisuj wyłącznie kilku najważniejszych downbeatów.
+- jeśli BPM lub grid nie są pewne, podaj status partial/unknown i zakres prawdopodobnego tempa zamiast wymuszać pojedynczą wartość.
 
 Nie zakładaj, że każdy beat ma powodować cięcie. Nie zakładaj też, że cięcie zawsze wypada idealnie na beacie. Celem jest ustalenie, jak autor TEGO EDITA faktycznie używa muzyki.
 
 DLA KAŻDEGO CIĘCIA OBLICZ RELACJĘ DO DŹWIĘKU
-- Wskaż najbliższe istotne zdarzenie audio.
-- Podaj jego timestamp na osi filmu.
-- Podaj delta_ms = (czas cięcia - czas zdarzenia audio) × 1000.
+- Rozdziel dwie rzeczy: (1) najbliższe zdarzenie audio wyłącznie według najmniejszej wartości bezwzględnej różnicy czasu oraz (2) zdarzenie muzyczne, które najlepiej wyjaśnia sens cięcia. To nie musi być to samo.
+- Dla nearest_audio_event oblicz delta_ms = (czas cięcia - czas zdarzenia audio) × 1000. Musi to być matematycznie najbliższy event z salient_audio_events; nie wybieraj zdarzenia odleglejszego tylko dlatego, że jest mocniejsze.
+- Dla musical_match_audio_event_id wybierz najlepszy muzyczny kontekst (np. drop, downbeat, backbeat, wokal, fill, granica frazy); podaj krótkie uzasadnienie i confidence.
+- Zapisz najbliższy beat-grid point, poprzedni i następny beat oraz pozycję taktu/miary, jeżeli grid jest dostępny.
+- Jeśli różnica odległości dwóch eventów jest mniejsza niż dokładność pomiaru granicy, oznacz remis/unknown zamiast udawać pewność.
 - Ujemna delta oznacza, że obraz zmienia się PRZED dźwiękiem. Dodatnia delta oznacza, że cięcie występuje PO dźwięku.
 - Zaklasyfikuj relację: before_event, on_event, after_event, offbeat, phrase_boundary, no_clear_relation albo unknown.
 - Nie uznawaj automatycznie najbliższego hi-hatu lub drobnego transientu za najważniejszy punkt odniesienia. Wybierz zdarzenie, które słyszalnie ma znaczenie dla montażu.
@@ -80,7 +92,11 @@ Opisuj widoczne fakty, nie domyślaj się niewidocznej fabuły. Dla każdego uj�
 - ruch kamery lub obiektu, jeśli jest czytelny;
 - energię wizualną 0..1 i emocjonalny ton, tylko jako ocenę percepcyjną;
 - prawdopodobną funkcję montażową: hook, establish, build, anticipation, accent, contrast, climax, payoff, hold, ending, other albo unknown;
-- czy podobne ujęcie/motyw pojawiło się już wcześniej.
+- czy podobne ujęcie/motyw pojawiło się już wcześniej;
+- identyfikator sceny/rodziny wizualnej i relację reuse_type (exact_reuse, same_scene_new_angle, same_subject_new_action, same_motif, none, unknown);
+- fazę akcji na wejściu/wyjściu i action_peak_sec, jeśli da się to ustalić;
+- ocenę sharpness, exposure, subject_visibility i motion_clarity 0..1;
+- jeśli źródło surowe jest dostępne: source_asset_id, source_start_sec, source_end_sec i source_match_confidence. W przeciwnym razie null.
 
 WNIOSKI DLA ALGORYTMU
 Na końcu oddziel:
@@ -99,7 +115,7 @@ SCHEMAT:
   "version": 1,
   "analysis_status": "complete",
   "media": {
-    "reference_id": "reference_01",
+    "reference_id": null,
     "filename": null,
     "video_duration_sec": null,
     "resolution": {"width": null, "height": null},
@@ -108,7 +124,14 @@ SCHEMAT:
     "audio_quality": "good",
     "soundtrack_description": null,
     "soundtrack_offset_sec": 0,
-    "timeline_basis": "final_edit_from_zero"
+    "timeline_basis": "final_edit_from_zero",
+    "metadata_source": "container_metadata|visual_estimate|unknown",
+    "metadata_confidence": 0
+  },
+  "source_mapping": {
+    "status": "final_edit_only",
+    "source_assets": [],
+    "shot_mappings": []
   },
   "overview": {
     "edit_type": "movie_edit",
@@ -138,8 +161,11 @@ SCHEMAT:
   },
   "music_map": {
     "analysis_status": "complete",
+    "beat_grid_status": "partial",
     "bpm_estimate": {"value": null, "confidence": 0, "half_double_time_ambiguity": null},
+    "pulse_summary": {"beat_interval_sec": null, "interval_variability_sec": null, "meter_confidence": 0},
     "time_signature": null,
+    "beat_grid_events": [],
     "main_beat_events": [],
     "salient_audio_events": [],
     "musical_sections": []
@@ -152,9 +178,21 @@ SCHEMAT:
       "duration_sec": null,
       "visual_description": null,
       "main_subject": null,
+      "scene_id": null,
+      "visual_family_id": null,
+      "repeated_from_shot_ids": [],
+      "reuse_type": "unknown",
       "shot_scale": "unknown",
       "visible_action": null,
+      "action_phase_at_start": "unknown",
+      "action_peak_sec": null,
+      "action_phase_at_end": "unknown",
       "camera_or_subject_motion": null,
+      "image_quality": {"sharpness_0_1": null, "exposure_0_1": null, "subject_visibility_0_1": null, "motion_clarity_0_1": null},
+      "source_asset_id": null,
+      "source_start_sec": null,
+      "source_end_sec": null,
+      "source_match_confidence": null,
       "visual_energy_0_1": null,
       "emotional_tone": null,
       "editorial_function": "unknown",
@@ -163,6 +201,8 @@ SCHEMAT:
         "nearest_event_id": null,
         "event_time_sec": null,
         "delta_ms": null,
+        "nearest_beat_time_sec": null,
+        "musical_match_event_id": null,
         "relation": "unknown",
         "confidence": 0
       },
@@ -180,6 +220,13 @@ SCHEMAT:
       "nearest_audio_event_id": null,
       "audio_event_time_sec": null,
       "delta_ms": null,
+      "musical_match_audio_event_id": null,
+      "musical_match_reason": null,
+      "previous_beat_time_sec": null,
+      "nearest_beat_time_sec": null,
+      "next_beat_time_sec": null,
+      "bar_index": null,
+      "beat_index_in_bar": null,
       "music_relation": "unknown",
       "beat_position": "unknown",
       "visual_change": null,
@@ -216,7 +263,8 @@ DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA
 - shot_scale: wide, medium, close_up, extreme_close_up, detail albo unknown.
 - editorial_function: hook, establish, build, anticipation, accent, contrast, climax, payoff, hold, ending, other albo unknown.
 - Każde confidence jest liczbą 0..1. Nie używaj 1.0, jeśli granica lub zdarzenie jest tylko przybliżone.
-- Wszystkie timestampy są sekundami od początku GOTOWEGO EDITA. Zapisuj z dokładnością, którą da się obronić. Nie udawaj precyzji do 0.001 s, jeżeli możesz określić granicę tylko z dokładnością około 0.1 s.
+- Wszystkie timestampy są sekundami od początku GOTOWEGO EDITA. Zapisuj z dokładnością, którą da się obronić. Nie wpisuj reference_id = reference_01 automatycznie: użyj ID podanego przez użytkownika, a jeśli go nie ma, zwróć null. Nie zgaduj unikalnego ID ani nazw plików.
+- metadata_source musi oznaczać, czy rozdzielczość/FPS pochodzą z metadanych kontenera, oceny wizualnej czy są unknown. Nigdy nie odgaduj FPS ani rozdzielczości z wyglądu filmu. Nie udawaj precyzji do 0.001 s, jeżeli możesz określić granicę tylko z dokładnością około 0.1 s.
 - shots[] musi zawierać wszystkie rozpoznane ujęcia. start_sec/end_sec muszą tworzyć uporządkowaną oś czasu bez sztucznych przerw i bez nakładania. W razie niepewności granicy oznacz ją w cuts[] i uncertainties[].
 - cuts[] musi zawierać każde przejście obrazu między dwoma ujęciami. Dla klipu blended/occluded nie wymyślaj jednego pewnego czasu; użyj time_range_sec.
 - metrics muszą wynikać z shots[]/cuts[]. Jeżeli wyliczenie nie jest możliwe, ustaw null.
@@ -225,13 +273,19 @@ DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA
 - Suma duration_sec wszystkich shotów powinna odpowiadać video_duration_sec, pierwszy shot zaczynać się w 0 i ostatni kończyć na video_duration_sec. Sprawdź również, czy end_sec jednego shotu zgadza się z start_sec następnego. Każda niezgodność wymaga jawnego wyjaśnienia.
 - Suma count w duration_buckets musi być równa shot_count. Stosuj dokładnie półotwarte przedziały z poprzedniej sekcji; wartości na granicy zaliczaj tylko do przedziału rozpoczynającego się od tej wartości.
 - cuts_per_5_sec ma używać kolejnych okien [0,5), [5,10), [10,15) itd. Ostatnie okno może być krótsze. Każde cięcie licz dokładnie raz według time_sec; cuts_per_sec = cut_count / (window_end_sec - window_start_sec). Suma cut_count ze wszystkich okien musi być równa cuts.length.
-- cut_density_by_music_section licz osobno dla każdej sekcji. cuts_per_sec = cut_count / rzeczywista długość sekcji. median_shot_duration_sec licz z shotów zaczynających się w tej sekcji.
-- main_beat_events i salient_audio_events mają zawierać tylko zdarzenia istotne dla montażu, a nie każdy drobny hi-hat.
+- cut_density_by_music_section licz osobno dla każdej sekcji według jednolitej reguły półotwartej [start_sec,end_sec): granica na starcie sekcji należy do tej sekcji, a granica na końcu już nie. Każde cięcie ma trafić do dokładnie jednej sekcji. cuts_per_sec = cut_count / rzeczywista długość sekcji. shot_count i median_shot_duration_sec licz z shotów zaczynających się w tej sekcji. Mediana dla parzystej liczby wartości to średnia dwóch środkowych wartości.
+- beat_grid_events powinny zawierać pełną siatkę beatów/subdivizji w zakresie, który da się wiarygodnie odtworzyć. main_beat_events i salient_audio_events zawierają dodatkowo zdarzenia istotne dla montażu, a nie każdy drobny hi-hat.
+- nearest_audio_event_id musi być rzeczywiście najbliższym czasowo elementem salient_audio_events. Jeśli chcesz wskazać silniejszy, ale dalszy akcent, zapisz go oddzielnie jako musical_match_audio_event_id.
 - cuts_per_5_sec podaj jako obiekty {"window_start_sec":0,"window_end_sec":5,"cut_count":0,"cuts_per_sec":0}.
 - cut_density_by_music_section podaj jako {"section_type":"build","start_sec":0,"end_sec":5,"cut_count":0,"cuts_per_sec":0,"median_shot_duration_sec":null}.
+- beat_grid_events: {"time_sec":0,"bar_index":1,"beat_index_in_bar":1,"subdivision":"beat","type":"downbeat","confidence":0.8}.
 - main_beat_events: {"time_sec":0,"type":"downbeat","confidence":0.8}.
 - salient_audio_events: {"id":"audio_01","time_sec":0,"type":"kick|snare|bass_hit|impact|fill|vocal_entry|vocal_phrase|riser|pause|silence|melodic_peak|phrase_boundary|other","strength_0_1":0.8,"description":null,"confidence":0.8}.
 - musical_sections: {"type":"intro|verse|build|pre_drop|drop|chorus|breakdown|bridge|instrumental|outro|other","start_sec":0,"end_sec":5,"energy_0_1":0.5,"rhythmic_density_0_1":0.5,"confidence":0.8}.
+- source_mapping.source_assets: {"source_asset_id":"source_01","filename":null,"duration_sec":null}; shot_mappings: {"shot_id":"shot_01","source_asset_id":"source_01","source_start_sec":null,"source_end_sec":null,"confidence":0.0,"match_method":"unknown"}.
+- source_mapping.status: final_edit_only, paired_source_available albo partial. Przy final_edit_only source_start_sec/source_end_sec muszą pozostać null.
+- action_phase_at_start/action_phase_at_end: setup, movement_start, peak, reaction, aftermath, hold, unknown.
+- reuse_type: exact_reuse, same_scene_new_angle, same_subject_new_action, same_motif, none, unknown.
 - patterns[].status: observed albo hypothesis.
 - W JSON nie używaj komentarzy, wielokropków, NaN ani wartości tekstowych zamiast null/liczb.
 
@@ -241,12 +295,16 @@ KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ
 3. Czy shots[] pokrywa całą oś czasu od 0 do video_duration_sec?
 4. Czy długość każdego klipu = end_sec - start_sec?
 5. Czy shot_count = shots.length, cut_count = cuts.length, suma duration_buckets = shot_count, a statystyki i percentyle są policzone z shots[] metodą nearest-rank?
-5a. Czy okna 5-sekundowe mają poprawne półotwarte granice, a suma ich cut_count = cuts.length?
+5a. Czy okna 5-sekundowe oraz sekcje muzyczne używają reguły [start,end), przypisują granicę na starcie do sekcji rozpoczynającej się w tym czasie i czy suma ich cut_count = cuts.length?
+5c. Czy nearest_audio_event jest bezwzględnie najbliższy czasowo, a mocniejszy, ale dalszy event jest oddzielony jako musical_match_audio_event?
+5d. Czy podałeś pełny beat grid tam, gdzie jest możliwy, i oznaczyłeś partial/unknown zamiast tworzyć rzadkie downbeaty udające cały grid?
 5b. Czy żaden shot nie łączy kilku odrębnych ujęć i czy shots[] pokrywa cały film bez luk/overlapów?
 6. Czy delta_ms ma poprawny znak: cięcie przed dźwiękiem jest ujemne, po dźwięku dodatnie?
 7. Czy nie pomyliłeś krótkiego transientu z głównym beatem?
 8. Czy oddzieliłeś fakty od hipotez?
 9. Czy nie dopisałeś efektów/przejść jako zasad algorytmu?
 10. Czy nie wymyśliłeś timestampów, BPM, scen ani działań, których nie da się zobaczyć lub usłyszeć?
+11. Czy bez surowego źródła nie przypisujesz źródłowych in/out ani nie twierdzisz, że wiesz, które fragmenty zostały odrzucone?
+12. Czy każdy unikalny shot ma osobny wpis, a powtarzanie motywu odróżnia exact reuse od samego podobieństwa?
 
 ODPOWIEDŹ: jeden JSON zgodny z powyższym schematem. Nie twórz edita. Nie zwracaj JSON V5. Nie dodawaj przejść ani efektów.
