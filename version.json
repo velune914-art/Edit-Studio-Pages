@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-15.6",
+  "buildId": "2026-12-15.7",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "CUTS ONLY profile and reference-edit analysis workflow",
+  "release": "reference-analysis prompt v1.1 with metric consistency checks",
   "releasedAt": "2026-12-15"
 }

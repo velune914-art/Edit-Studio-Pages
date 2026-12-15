@@ -503,7 +503,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.6', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.7', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
       if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY')) {
@@ -523,7 +523,7 @@
       const body = [
         { text: 'EDIT STUDIO', style: 'brand' },
         { text: 'Analiza gotowego edita', style: 'title' },
-        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.0', style: 'subtitle' },
+        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.1', style: 'subtitle' },
         { text: 'Jak użyć dokumentu', style: 'section' },
         { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
         { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Gotowy edit powinien mieć osadzoną ścieżkę audio.', margin: [0, 0, 0, 3] },

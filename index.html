@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="application-version" content="EDIT STUDIO v5.3; Gemini two-stage workflow; CUTS ONLY; V5 render plan">
-<meta name="application-build" content="2026-12-15.6">
+<meta name="application-build" content="2026-12-15.7">
 <link rel="canonical" href="https://velune914-art.github.io/Edit-Studio-Pages/">
 <title>EDIT STUDIO v5.3 · Gemini two-stage · V5</title>
-<link rel="stylesheet" href="css/app.css?v=2026-12-15.6">
-<link rel="stylesheet" href="css/native-preview.css?v=2026-12-15.6">
-<link rel="stylesheet" href="css/library.css?v=2026-12-15.6">
+<link rel="stylesheet" href="css/app.css?v=2026-12-15.7">
+<link rel="stylesheet" href="css/native-preview.css?v=2026-12-15.7">
+<link rel="stylesheet" href="css/library.css?v=2026-12-15.7">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI TWO-STAGE · V5 RENDER · BUILD 2026-12-15.6</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI TWO-STAGE · V5 RENDER · BUILD 2026-12-15.7</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
 <div class="message warn" id="releaseUpdateNotice" role="status" aria-live="polite" hidden></div>
 <nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
@@ -88,7 +88,7 @@
 <textarea id="libraryMasterPrompt" class="library-master-text" rows="8" readonly placeholder="Ładowanie Master Prompt…"></textarea>
 <div class="library-detail-actions">
 <button class="library-action primary" id="copyMasterPromptBtn" type="button" disabled>Kopiuj prompt pomocniczy</button>
-<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-15.6" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
+<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-15.7" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
 </div>
 <div class="library-status" id="libraryPromptStatus" aria-live="polite"></div>
 </section>
@@ -97,7 +97,7 @@
 <p class="library-detail-copy">Pobierz PDF, dołącz go razem z gotowym editem do Gemini i wklej prompt analityczny. Gemini ma rozpisać wszystkie klipy i cięcia, zmierzyć ich długości oraz powiązać zmiany obrazu z beatami, akcentami, wokalem i sekcjami muzyki. Zwróci raport JSON, a nie gotowy montaż. Prześlij ten JSON do ChatGPT, aby budować algorytm na porównywalnych przykładach.</p>
 <div class="library-detail-actions">
 <button class="library-action primary" type="button" id="downloadReferencePromptPdf">Pobierz PDF · analiza referencyjna</button>
-<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.6" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt">Pobierz Prompt TXT</a>
+<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.7" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt">Pobierz Prompt TXT</a>
 </div>
 <div class="library-status" id="referencePromptPdfStatus" aria-live="polite"></div>
 </section>
@@ -107,20 +107,20 @@
 </section>
 
 <section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-15.6 · Gemini two-stage · V5 render pipeline</div>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-15.7 · Gemini two-stage · V5 render pipeline</div>
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/app.js?v=2026-12-15.6"></script>
-<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-15.6"></script>
-<script src="js/gemini-prompt-snapshot.js?v=2026-12-15.6"></script>
-<script src="js/source-cut-map.js?v=2026-12-15.6"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-15.6"></script>
-<script src="js/gemini-pdf.js?v=2026-12-15.6"></script>
-<script src="js/native-preview.js?v=2026-12-15.6"></script>
-<script src="js/library.js?v=2026-12-15.6"></script>
-<script src="js/two-stage-ai.js?v=2026-12-15.6"></script>
-<script src="js/project-autosave.js?v=2026-12-15.6"></script>
-<script src="js/release-check.js?v=2026-12-15.6"></script>
+<script src="js/app.js?v=2026-12-15.7"></script>
+<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-15.7"></script>
+<script src="js/gemini-prompt-snapshot.js?v=2026-12-15.7"></script>
+<script src="js/source-cut-map.js?v=2026-12-15.7"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-15.7"></script>
+<script src="js/gemini-pdf.js?v=2026-12-15.7"></script>
+<script src="js/native-preview.js?v=2026-12-15.7"></script>
+<script src="js/library.js?v=2026-12-15.7"></script>
+<script src="js/two-stage-ai.js?v=2026-12-15.7"></script>
+<script src="js/project-autosave.js?v=2026-12-15.7"></script>
+<script src="js/release-check.js?v=2026-12-15.7"></script>
 </body>
 </html>

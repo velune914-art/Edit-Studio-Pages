@@ -1,5 +1,5 @@
 EDIT STUDIO — PROMPT ANALIZY GOTOWEGO EDITA REFERENCYJNEGO
-Wersja 1.0 | Etap: badanie rytmu i konstrukcji klipów | Tryb: CUTS ONLY
+Wersja 1.1 | Etap: badanie rytmu i konstrukcji klipów | Tryb: CUTS ONLY
 
 ROLA
 Jesteś analitykiem montażu audiowizualnego, specjalistą od rytmu muzycznego i badaczem struktury krótkich editów. Masz przeprowadzić techniczny reverse-engineering GOTOWEGO filmu, który użytkownik dołączył do tej wiadomości. Nie masz tworzyć nowego edita, nie masz zwracać planu renderowania i nie masz proponować efektów. Twoim zadaniem jest odtworzyć z możliwie największą rzetelnością: jakie ujęcia pojawiają się w gotowym filmie, kiedy zaczynają się i kończą, ile ich jest, jak długo trwają, w jaki sposób zmieniają się względem muzyki oraz jakie powtarzalne reguły montażowe widać w tym konkretnym przykładzie.
@@ -32,7 +32,9 @@ PRZEBIEG B — KAŻDY KLIP I KAŻDE CIĘCIE
 - Odróżniaj prawdziwe cięcie od ruchu kamery, zmiany ostrości, błysku, nagłego ruchu, zasłonięcia obiektywu lub zmiany ekspozycji.
 - Jeżeli granica jest niejasna, podaj najlepszy szacunek, zakres możliwego czasu i niską pewność. Nie ukrywaj niepewności.
 - Dla każdego klipu zapisz początek, koniec, długość oraz konkretny opis tego, co widać.
+- Jedna pozycja shots[] oznacza jedno nieprzerwane ujęcie obrazu. Jeżeli w ramach opisu sekwencji widać kilka kolejnych źródeł/scen oddzielonych twardymi cięciami, rozbij je na osobne shoty. Nie łącz kilku ujęć w jeden opis tylko dlatego, że tworzą jedną akcję.
 - Dla każdego cięcia zapisz, jaki dźwięk lub fragment muzyki występuje w pobliżu i czy cięcie jest przed, na, po, pomiędzy beatami czy na granicy frazy.
+- Jeżeli w referencji występuje wipe, blended boundary lub inny zabieg, odnotuj wyłącznie widoczną granicę oraz niepewność pomiaru. Nie przedstawiaj go jako instrukcji ani wzorca do wdrożenia. Badany algorytm nadal dotyczy zwykłych cięć.
 
 ANALIZA MUZYKI — NIE MYL BEATU Z KAŻDYM DŹWIĘKIEM
 Rozróżniaj:
@@ -61,7 +63,7 @@ CO DOKŁADNIE ZMIERZYĆ
 2. Łączna liczba zwykłych cięć. Przy prostym montażu liczba cięć zwykle wynosi liczba klipów minus jeden; jeżeli są niepewne lub zasłonięte granice, zaznacz to.
 3. Długość każdego klipu oraz statystyki długości: minimum, maksimum, średnia, mediana, p10, p25, p75 i p90. Statystyki wylicz z własnej listy klipów, nie zgaduj ich oddzielnie.
 4. Gęstość cięć w kolejnych oknach 5-sekundowych oraz osobno w granicach sekcji muzycznych.
-5. Rozkład długości: ile klipów trwa krócej niż 0.25 s, 0.25–0.5 s, 0.5–0.75 s, 0.75–1.0 s, 1–1.5 s, 1.5–2 s, 2–3 s i ponad 3 s. Użyj dokładnie tych przedziałów; nie licz ujęć o niepewnej granicy jako pewnych.
+5. Rozkład długości: ile klipów trwa krócej niż 0.25 s, 0.25–0.5 s, 0.5–0.75 s, 0.75–1.0 s, 1–1.5 s, 1.5–2 s, 2–3 s i ponad 3 s. Użyj dokładnie tych przedziałów; nie licz ujęć o niepewnej granicy jako pewnych. Granice są jednoznaczne: <0.25; [0.25,0.50); [0.50,0.75); [0.75,1.00); [1.00,1.50); [1.50,2.00); [2.00,3.00]; >3.00 s. Każdy klip może trafić tylko do jednego przedziału.
 6. Jak często cięcie jest na downbeacie, innym mocnym akcencie, off-beacie, granicy frazy, przed wydarzeniem lub po nim.
 7. Czy powtarzające się podobne dźwięki dostają podobny rodzaj zmiany obrazu, czy montaż celowo utrzymuje ujęcie, zmienia skalę, robi serię cięć lub łamie wcześniejszy wzorzec.
 8. Czy tempo obrazu rośnie wraz z energią muzyki, czy występują kontrasty: szybki dźwięk + długi hold, cisza + mocna zmiana, wokal + spokojne ujęcie.
@@ -218,6 +220,12 @@ DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA
 - shots[] musi zawierać wszystkie rozpoznane ujęcia. start_sec/end_sec muszą tworzyć uporządkowaną oś czasu bez sztucznych przerw i bez nakładania. W razie niepewności granicy oznacz ją w cuts[] i uncertainties[].
 - cuts[] musi zawierać każde przejście obrazu między dwoma ujęciami. Dla klipu blended/occluded nie wymyślaj jednego pewnego czasu; użyj time_range_sec.
 - metrics muszą wynikać z shots[]/cuts[]. Jeżeli wyliczenie nie jest możliwe, ustaw null.
+- shot_count musi być równy shots.length, a cut_count musi być równy cuts.length. Jeśli każdy wpis shots[] opisuje pojedyncze ujęcie i oś jest ciągła, zwykle cuts.length = shots.length - 1. Jeżeli to się nie zgadza, popraw listę shotów/cięć albo ustaw analysis_status=partial i opisz przyczynę.
+- shot_duration_sec.min/max/mean/median i percentyle licz ponownie wyłącznie z duration_sec w shots[]. Do percentyli używaj metody nearest-rank: posortuj długości rosnąco; pX = element o indeksie ceil(X*N)-1 (indeksowanie od zera). Używaj tej samej metody we wszystkich raportach.
+- Suma duration_sec wszystkich shotów powinna odpowiadać video_duration_sec, pierwszy shot zaczynać się w 0 i ostatni kończyć na video_duration_sec. Sprawdź również, czy end_sec jednego shotu zgadza się z start_sec następnego. Każda niezgodność wymaga jawnego wyjaśnienia.
+- Suma count w duration_buckets musi być równa shot_count. Stosuj dokładnie półotwarte przedziały z poprzedniej sekcji; wartości na granicy zaliczaj tylko do przedziału rozpoczynającego się od tej wartości.
+- cuts_per_5_sec ma używać kolejnych okien [0,5), [5,10), [10,15) itd. Ostatnie okno może być krótsze. Każde cięcie licz dokładnie raz według time_sec; cuts_per_sec = cut_count / (window_end_sec - window_start_sec). Suma cut_count ze wszystkich okien musi być równa cuts.length.
+- cut_density_by_music_section licz osobno dla każdej sekcji. cuts_per_sec = cut_count / rzeczywista długość sekcji. median_shot_duration_sec licz z shotów zaczynających się w tej sekcji.
 - main_beat_events i salient_audio_events mają zawierać tylko zdarzenia istotne dla montażu, a nie każdy drobny hi-hat.
 - cuts_per_5_sec podaj jako obiekty {"window_start_sec":0,"window_end_sec":5,"cut_count":0,"cuts_per_sec":0}.
 - cut_density_by_music_section podaj jako {"section_type":"build","start_sec":0,"end_sec":5,"cut_count":0,"cuts_per_sec":0,"median_shot_duration_sec":null}.
@@ -232,7 +240,9 @@ KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ
 2. Czy każdy widoczny hard cut ma wpis w cuts[]?
 3. Czy shots[] pokrywa całą oś czasu od 0 do video_duration_sec?
 4. Czy długość każdego klipu = end_sec - start_sec?
-5. Czy liczba klipów/cięć i statystyki zgadzają się z tablicami?
+5. Czy shot_count = shots.length, cut_count = cuts.length, suma duration_buckets = shot_count, a statystyki i percentyle są policzone z shots[] metodą nearest-rank?
+5a. Czy okna 5-sekundowe mają poprawne półotwarte granice, a suma ich cut_count = cuts.length?
+5b. Czy żaden shot nie łączy kilku odrębnych ujęć i czy shots[] pokrywa cały film bez luk/overlapów?
 6. Czy delta_ms ma poprawny znak: cięcie przed dźwiękiem jest ujemne, po dźwięku dodatnie?
 7. Czy nie pomyliłeś krótkiego transientu z głównym beatem?
 8. Czy oddzieliłeś fakty od hipotez?
