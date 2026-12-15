@@ -2,9 +2,9 @@
   'use strict';
 
   const DEFAULTS = Object.freeze({
-    sampleHz: 6,
-    maxSamples: 720,
-    width: 96,
+    sampleHz: 4,
+    maxSamples: 360,
+    width: 64,
     gridColumns: 8,
     gridRows: 4,
     minThreshold: 0.22,
@@ -219,7 +219,7 @@
           samples.push({ time: Math.max(0, Math.min(duration, time)), signature });
         }
       }
-      if (onProgress && (processed === requested.length || processed % 36 === 0)) {
+      if (onProgress && (processed === requested.length || processed % 18 === 0)) {
         onProgress({ processed, total: requested.length, ratio: processed / requested.length });
       }
     };
@@ -229,11 +229,14 @@
       for await (const wrapped of sink.canvasesAtTimestamps(requested)) {
         addFrame(wrapped, requested[index] ?? requested[requested.length - 1]);
         index += 1;
+        // Yield regularly so the editor UI remains responsive on mid-range phones.
+        if (index % 12 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       }
     } else if (typeof sink.getCanvas === 'function') {
       for (let i = 0; i < requested.length; i += 1) {
         const wrapped = await sink.getCanvas(requested[i]);
         addFrame(wrapped, requested[i]);
+        if ((i + 1) % 12 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       }
     } else {
       throw new Error('Wersja dekodera nie udostępnia odczytu klatek do analizy.');
