@@ -5,17 +5,4 @@
 @media(max-width:560px){.app{padding:12px 10px 34px}.topbar{margin-bottom:13px}.brandmark{width:38px;height:38px}.brand h1{font-size:15px}.engine-pill{font-size:8px;padding:7px 8px}.card{padding:12px;border-radius:15px}.previewwrap{grid-template-columns:1fr}.stage{min-height:0}.stage canvas{max-height:50vh}.sidecontrols{grid-template-columns:repeat(3,1fr)}.sidecontrols .filemeta{grid-column:1/-1}.sidecontrols .btn{padding:10px 4px;font-size:9px}.uploadbox{padding:10px;gap:8px}.uploadtitle{font-size:11px}.pickerbtn{font-size:10px;padding:10px 5px}.librarygrid{grid-template-columns:1fr 1fr}.two{gap:7px}.nav button{padding:9px 11px}.tl-row{grid-template-columns:62px minmax(0,1fr)}.timeline-ruler{margin-left:70px}}
 
 
-/* EDIT STUDIO v5.1 - Plan Doctor, Local AI and direct PDF */
-.ai-risk-list{display:grid;gap:7px;margin-top:8px}
-.ai-risk{border:1px solid var(--line);border-radius:10px;background:#101722;padding:9px 10px}
-.ai-risk strong{display:block;font-size:10px;color:var(--text);margin-bottom:3px}
-.ai-risk p{font-size:9px;line-height:1.45;color:var(--muted);margin:0}
-.ai-risk[data-severity="high"]{border-color:#71404c;background:#21151b}
-.ai-risk[data-severity="medium"]{border-color:#725b34;background:#211c13}
-.ai-risk[data-severity="low"]{border-color:#355a50;background:#12201d}
-#localAiProgressFill{width:0}
 #geminiPdfStatus{overflow-wrap:anywhere}
-@media(max-width:560px){
-  .ai-risk{padding:8px}
-  .ai-risk strong{font-size:9px}
-}
