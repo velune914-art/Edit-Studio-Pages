@@ -136,12 +136,14 @@
     const draft = pendingRecoveryDraft;
     if (!matchesSavedFile(media.videoFile, draft.media?.video) || !matchesSavedFile(media.audioFile, draft.media?.audio)) return false;
     pendingRecoveryDraft = null;
+    if (draft.twoStage && window.EDIT_STUDIO_TWO_STAGE_IMPORT) window.EDIT_STUDIO_TWO_STAGE_IMPORT(draft.twoStage);
     $('planBox').value = String(draft.planText || '');
     if (String(draft.planText || '').trim() && window.EDIT_STUDIO_IMPORT_PLAN_TEXT) {
       await window.EDIT_STUDIO_IMPORT_PLAN_TEXT(draft.planText);
     }
-    $('promptBox').value = String(draft.prompt || '');
-    if (String(draft.prompt || '').trim()) window.EDIT_STUDIO_RESTORE_PROMPT_SNAPSHOT?.(draft.prompt);
+    $('promptBox').value = draft.twoStage ? '' : String(draft.prompt || '');
+    if (draft.twoStage) window.EDIT_STUDIO_RESTORE_PROMPT_SNAPSHOT?.('');
+    else if (String(draft.prompt || '').trim()) window.EDIT_STUDIO_RESTORE_PROMPT_SNAPSHOT?.(draft.prompt);
     return true;
   }
 
@@ -160,6 +162,7 @@
       },
       prompt: String($('promptBox')?.value || pendingRecoveryDraft?.prompt || ''),
       planText: String($('planBox')?.value || pendingRecoveryDraft?.planText || ''),
+      twoStage: window.EDIT_STUDIO_TWO_STAGE_EXPORT?.() || pendingRecoveryDraft?.twoStage || null,
       media: {
         video: fileMetadata(media.videoFile) || pendingRecoveryDraft?.media?.video || null,
         audio: fileMetadata(media.audioFile) || pendingRecoveryDraft?.media?.audio || null
@@ -289,7 +292,7 @@
   }
 
   function bindAutosave() {
-    for (const id of ['projectName', 'resolution', 'fps', 'fit', 'clipDensity', 'planBox', 'promptBox']) {
+    for (const id of ['projectName', 'resolution', 'fps', 'fit', 'clipDensity', 'planBox', 'promptBox', 'rhytLabJsonBox', 'audioPromptBox', 'musicBlueprintBox']) {
       const node = $(id);
       if (!node) continue;
       node.addEventListener('input', scheduleSave);
