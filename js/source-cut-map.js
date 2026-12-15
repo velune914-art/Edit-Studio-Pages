@@ -198,7 +198,7 @@
         !Number.isFinite(duration) || duration <= 0) {
       throw new Error('Brakuje dekodera albo prawidłowej długości filmu do analizy cięć.');
     }
-    if (typeof videoTrack.canDecode === 'function' && !(await videoTrack.canDecode())) {
+    if (typeof videoTrack.canDecode === 'function' && !(await awaitWithAbort(videoTrack.canDecode()))) {
       throw new Error('Film nie udostępnia dekodowalnej ścieżki wideo do analizy cięć.');
     }
 
