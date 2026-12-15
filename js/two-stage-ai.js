@@ -461,7 +461,7 @@
         return false;
       }
       musicBlueprint = value;
-      invalidateStage2(false);
+      invalidateStage2(true);
       const durationNote = check.warnings.length ? ' Ostrzeżenia: ' + check.warnings.join(' ') : '';
       setStatus('musicBlueprintStatus', 'Music blueprint poprawny: ' +
         (value.beat_grid?.length || 0) + ' beatów, ' + (value.events?.length || 0) +
