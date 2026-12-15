@@ -64,11 +64,12 @@ function esPrettyWarnings(validation) {
   return (validation?.warnings || []).map(w => typeof w === 'string' ? w : ((w.path ? w.path + ': ' : '') + w.message));
 }
 
-async function getLocalAudioMeasurements() {
+async function getLocalAudioMeasurements(onProgress = null) {
   if (!audioFile) throw new Error('Najpierw wybierz lokalny plik audio.');
-  if (!decodedAudioCache) decodedAudioCache = await decodeAudioFile(audioFile);
-  if (!audioDiagnostics) audioDiagnostics = makeBeatAnalysis(decodedAudioCache);
-  const a = audioDiagnostics;
+  const a = await ensureAudioDiagnostics(onProgress);
+  if (!decodedAudioCache || !Number.isInteger(decodedAudioCache.sampleRate)) {
+    throw new Error('Nie udało się potwierdzić lokalnych pomiarów audio.');
+  }
   const out = {
     analysed_duration: Number(a.analysedDuration || Math.min(decodedAudioCache.duration, 120)),
     source_sample_rate: Number(decodedAudioCache.sampleRate),
@@ -937,7 +938,7 @@ async function esGetSourceCutMap() {
       firstTimestamp: Number(videoFirstTimestamp) || 0,
       duration: Number(videoDuration) || 0,
       MediaBunny: MB,
-      options: { sampleHz: 6, maxSamples: 720, width: 96, maxPromptCuts: 120 },
+      options: { sampleHz: 4, maxSamples: 360, width: 64, maxPromptCuts: 120 },
       onProgress: progress => {
         setStatus(
           'planMessage',
@@ -1012,12 +1013,42 @@ async function esLoadDirectorAlgorithm() {
 }
 
 async function createPrompt() {
-  if (!videoFile || !audioFile) { setStatus('planMessage', 'Najpierw dodaj film i audio.', 'warn'); return; }
+  if (!videoFile || !audioFile || !videoReady || !audioReady) {
+    setStatus('planMessage', 'Najpierw dodaj film i audio oraz poczekaj na gotowość obu dekoderów.', 'warn');
+    return;
+  }
+  const button = $('makePromptBtn');
+  const audioButton = $('audioAnalyseBtn');
+  const originalLabel = button?.textContent || '✦ Przygotuj prompt';
   const signatureAtStart = getPromptInputSignature();
   invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
   const generationToken = promptCreationToken;
+  if (button) { button.disabled = true; button.textContent = 'Analizuję materiały…'; }
+  if (audioButton) audioButton.disabled = true;
+  setStatus('planMessage', 'Przygotowuję pakiet Gemini: muzyka, mapa istniejących cięć i algorytm V5…', 'warn');
   try {
-    const [measurements, directorAlgorithm, sourceCutMap] = await Promise.all([getLocalAudioMeasurements(), esLoadDirectorAlgorithm(), esGetSourceCutMap()]);
+    const [measurements, directorAlgorithm, sourceCutMap] = await Promise.all([
+      getLocalAudioMeasurements(progress => {
+        const labels = {
+          downsample: 'Przygotowanie audio',
+          fft: 'Analiza widma',
+          peaks: 'Wykrywanie transjentów',
+          tempo: 'Szukanie tempa',
+          phase: 'Dopasowanie rytmu',
+          complete: 'Kończenie analizy'
+        };
+        const pct = Math.round((Number(progress?.progress) || 0) * 100);
+        if (button) button.textContent = 'Analiza audio ' + pct + '%';
+        if ($('audioAnalysisSummary')) {
+          $('audioAnalysisSummary').textContent =
+            (labels[progress?.phase] || 'Analiza muzyki') + ' · ' + pct +
+            '%. Możesz nadal korzystać ze strony.';
+        }
+      }),
+      esLoadDirectorAlgorithm(),
+      esGetSourceCutMap()
+    ]);
+    if (button) button.textContent = 'Buduję prompt Gemini…';
     if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
       throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania promptu. Kliknij ponownie „Przygotuj prompt”.');
     }
@@ -1107,6 +1138,12 @@ Nie zwracaj przykładowego planu ani fikcyjnych danych. Wstaw faktycznie wybrane
     if (generationToken !== promptCreationToken) return;
     invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
     setStatus('planMessage', 'Nie udało się przygotować promptu: ' + e.message, 'bad');
+  } finally {
+    if (button) {
+      button.textContent = originalLabel;
+      button.disabled = !(videoFile && audioFile && videoReady && audioReady);
+    }
+    if (audioButton) audioButton.disabled = !(audioFile && audioReady);
   }
 }
 
@@ -1151,6 +1188,7 @@ function buildPdfContext(prompt) {
       height: resolution === 1080 ? 1920 : 1280,
       fps: Number($('fps')?.value) || 30,
       fit: $('fit')?.value || 'cover',
+      clipDensity: String($('clipDensity')?.value || 'auto'),
       duration: Number(rp?.output?.duration) || 0
     },
     plan: rp ? {
@@ -1173,8 +1211,7 @@ function buildPdfContext(prompt) {
       totalFrames: Number(compiledPlan?.timeline?.totalFrames) || 0,
       warnings: Array.isArray(compiledPlan?.warnings) ? compiledPlan.warnings.slice(0, 15).map(w => String(w?.message || w).slice(0, 200)) : []
     } : null,
-    normalization,
-    aiReview: window.EDIT_STUDIO_LOCAL_AI_REVIEW || null
+    normalization
   };
 }
 window.EDIT_STUDIO_GET_PDF_CONTEXT = function () {
@@ -1198,61 +1235,6 @@ window.EDIT_STUDIO_RESTORE_PROMPT_SNAPSHOT = function (value) {
   updatePreparedPromptButtons();
   window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PROMPT_READY'));
   return true;
-};
-
-window.EDIT_STUDIO_GET_LOCAL_AI_CONTEXT = function () {
-  if (!canonicalPlan || !compiledPlan) throw new Error('Najpierw poprawnie wczytaj i skompiluj plan Gemini V5.');
-  const p = canonicalPlan, rp = p.render_plan;
-  const scenes = Array.isArray(p.source_observations?.scenes) ? p.source_observations.scenes : [];
-  const shots = Array.isArray(p.director_decisions?.shots) ? p.director_decisions.shots : [];
-  const anchors = p.music_analysis?.anchors?.suggested;
-  const context = {
-    instruction: 'Review metadata only. The reviewer has not seen the source video or audio. Do not invent visual facts. Return only allowed risk codes from the system prompt.',
-    output: { width: rp.output.width, height: rp.output.height, fps: rp.output.fps, duration: rp.output.duration },
-    narrative: {
-      structure: p.director_decisions?.narrative?.structure || [],
-      theme: String(p.director_decisions?.narrative?.theme || '').slice(0, 180),
-      targetDuration: Number(p.director_decisions?.narrative?.duration_target) || 0
-    },
-    scenes: scenes.slice(0, 24).map(scene => ({
-      id: scene.id,
-      start: scene.source_start,
-      end: scene.source_end,
-      actions: Array.isArray(scene.actions) ? scene.actions.slice(0, 3).map(x => String(x).slice(0, 120)) : [],
-      camera: String(scene.camera_motion || '').slice(0, 100)
-    })),
-    shots: shots.slice(0, 24).map(shot => ({
-      scene: shot.observation_id,
-      clips: Array.isArray(shot.render_clip_ids) ? shot.render_clip_ids.slice(0, 4) : [],
-      role: shot.role
-    })),
-    clips: (Array.isArray(rp.clips) ? rp.clips : []).slice(0, 40).map(clip => ({
-      id: clip.id,
-      source: [clip.source_start, clip.source_end],
-      timeline: [clip.timeline_start, clip.timeline_end],
-      layer: clip.layer,
-      effectCount: Array.isArray(clip.effects) ? clip.effects.length : 0
-    })),
-    music: {
-      mood: String(p.music_analysis?.mood || '').slice(0, 180),
-      sections: (Array.isArray(p.music_analysis?.sections) ? p.music_analysis.sections : []).slice(0, 12),
-      anchors: Array.isArray(anchors) ? anchors.slice(0, 12).map(a => ({
-        time: Number(a?.time),
-        label: String(a?.label || '').slice(0, 60)
-      })) : []
-    },
-    importNormalizationCount: Array.isArray(p.validation_report?.technical?.import_normalization)
-      ? p.validation_report.technical.import_normalization.length : 0
-  };
-  const raw = JSON.stringify(context);
-  if (raw.length > 12000) {
-    context.scenes = context.scenes.slice(0, 12);
-    context.shots = context.shots.slice(0, 12);
-    context.clips = context.clips.slice(0, 24);
-    context.music.sections = context.music.sections.slice(0, 8);
-    context.music.anchors = context.music.anchors.slice(0, 8);
-  }
-  return context;
 };
 
 function cameraTrackingAt() { return null; } // Legacy centre-point tracker is not used by v5.
