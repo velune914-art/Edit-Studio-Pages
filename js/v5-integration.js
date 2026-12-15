@@ -1891,7 +1891,7 @@ function showV5Diagnostics(result) {
   const errors = result.errors || [], warnings = result.warnings || [];
   host.innerHTML = '';
   const line = document.createElement('div'); line.className = 'message ' + (status === 'VALID' || status === 'PASS' ? 'good' : status === 'FAIL' ? 'bad' : 'warn');
-  line.textContent = 'EDIT STUDIO v5.0 · ' + status + (result.qaStatus ? ' · Final QA: ' + result.qaStatus : ''); host.append(line);
+  line.textContent = 'EDIT STUDIO v5.3 · ' + status + (result.qaStatus ? ' · Final QA: ' + result.qaStatus : ''); host.append(line);
   for (const message of errors.slice(0, 8)) { const d = document.createElement('div'); d.className = 'tiny'; d.style.color = '#ffb6c0'; d.textContent = 'BŁĄD · ' + message; host.append(d); }
   for (const message of warnings.slice(0, 8)) { const d = document.createElement('div'); d.className = 'tiny'; d.textContent = 'UWAGA · ' + message; host.append(d); }
   if (!errors.length && !warnings.length) { const d = document.createElement('div'); d.className = 'tiny'; d.textContent = 'Brak błędów i ostrzeżeń na tym etapie.'; host.append(d); }
@@ -2061,62 +2061,58 @@ function renderSavedProjects() {
 }
 
 function esInstallOverrides() {
-  const versionLabel = document.querySelector('.brand small'); if (versionLabel) versionLabel.textContent = 'LOCAL NON-LINEAR EDIT ENGINE · v5.0';
-  document.title = 'EDIT STUDIO v5.0 · SMOOTHNESS QUALITY FIX';
-  const notice = document.querySelector('.message.warn');
-  if (notice && notice.textContent.includes('Redmi 13C')) notice.textContent = 'Profil bazowy do testów Redmi 14C: 720p / 30 FPS. 1080p i 60 FPS pozostają warunkowe do czasu potwierdzenia na urządzeniu.';
+  const buildId = document.querySelector('meta[name="application-build"]')?.content || 'unknown';
+  const versionLabel = document.querySelector('.brand small');
+  if (versionLabel) versionLabel.textContent = 'GEMINI TWO-STAGE · V5 RENDER · BUILD ' + buildId;
+  document.title = 'EDIT STUDIO v5.3 · Gemini two-stage · V5';
+
   const exportCard = $('exportBtn')?.closest('.card');
   if (exportCard && !$('v5Status')) {
-    const panel = document.createElement('div'); panel.className = 'divider'; exportCard.append(panel);
-    const head = document.createElement('div'); head.className = 'cardhead'; head.innerHTML = '<h3>Kontrola EDIT STUDIO v5.0</h3><span class="tiny">A · B · C · D · E</span>'; exportCard.append(head);
-    const status = document.createElement('div'); status.id = 'v5Status'; status.innerHTML = '<div class="message warn">Plan, kompilacja i final QA: NOT CHECKED.</div>'; exportCard.append(status);
-    const btns = document.createElement('div'); btns.className = 'actions';
-    const report = document.createElement('button'); report.id = 'v5ReportBtn'; report.className = 'btn ghost'; report.textContent = 'Pobierz raport QA'; report.disabled = true;
-    report.addEventListener('click', () => { if (lastRenderReport) downloadBlob(new Blob([JSON.stringify(lastRenderReport, null, 2)], { type: 'application/json' }), safeName($('projectName').value) + '-render-qa.json'); });
-    const planBtn = document.createElement('button'); planBtn.className = 'btn ghost'; planBtn.textContent = 'Pobierz pełny JSON v5'; planBtn.addEventListener('click', downloadFullPlan);
-    btns.append(report, planBtn); exportCard.append(btns);
-    const note = document.createElement('div'); note.className = 'notice'; note.textContent = 'Download filmu zostaje udostępniony dopiero po odczycie kontenera i dekodowaniu rzeczywistych próbek. Brak dowodów = NOT CHECKED. Testy Redmi 14C wykonuje się dopiero po ukończeniu całej aplikacji.'; exportCard.append(note);
-    // Keep the A-R device acceptance tests visible, persistent and explicitly untested until the real phone run.
-    const details = document.createElement('details'); details.style.marginTop = '12px';
-    const summary = document.createElement('summary'); summary.textContent = 'Końcowa checklista Redmi 14C · testy A–R (18 scenariuszy)'; summary.style.cursor = 'pointer'; summary.style.fontSize = '11px'; summary.style.fontWeight = '750'; details.append(summary);
-    const intro = document.createElement('p'); intro.className = 'tiny'; intro.textContent = 'Domyślnie wszystkie pozycje mają NOT_RUN. Zaznaczenie wyniku następuje dopiero po rzeczywistym teście na telefonie. Te pola nie zmieniają statusu QA eksportu.'; details.append(intro);
-    const device = document.createElement('div'); device.className = 'two';
-    const deviceFields = [['ram','RAM urządzenia'],['android','Android'],['chrome','Chrome']];
-    for (const [key,labelText] of deviceFields) { const f = document.createElement('div'); f.className = 'field'; const l = document.createElement('label'); l.textContent = labelText; const input = document.createElement('input'); input.id = 'v5Device_' + key; input.placeholder = 'Do uzupełnienia na telefonie'; input.style.width = '100%'; input.style.minWidth = '0'; input.style.border = '1px solid #2c394e'; input.style.borderRadius = '10px'; input.style.background = '#0c121c'; input.style.color = 'var(--text)'; input.style.padding = '9px'; f.append(l,input); device.append(f); }
-    details.append(device);
-    const tests = [
-      ['A','720p/30 · 5 s · bez efektów','Baseline: poprawny plik, rozdzielczość, FPS i ścieżki.'],
-      ['B','720p/30 · speed ramp + tracking','Deterministyczny crop; limity pan i zoom.'],
-      ['C','720p/30 · 15 s · glitch + blur','Brak crash; pomiar czasu i pamięci.'],
-      ['D','1080p/30 · 10 s','Gotowy plik przechodzi końcowy QA.'],
-      ['E','1080p/60 · 10 s','Działa albo zwraca czytelny błąd bez uszkodzonego pliku.'],
-      ['F','Wymuszony błąd kodeka MP4','WebM wyłącznie dla potwierdzonego codec_init/codec_frame/muxer.'],
-      ['G','Anulowanie eksportu','UI wraca, cache zwolniony, cleanup idempotentny.'],
-      ['H','Reverse i freeze','Reverse monotoniczny; freeze trzyma jedną klatkę i crop.'],
-      ['I','Gap: black / hold / freeze','Każdy typ wypełnia dokładnie żądany zakres.'],
-      ['J','Fade out','Ostatnia klatka i audio fade zgodne z planem.'],
-      ['K','Pan po przekątnej na limicie','Pan nie przekracza limitu + tolerancja.'],
-      ['L','Zoom na limicie','Zmiana scale/s nie przekracza limitu + tolerancja.'],
-      ['M','source_end < output.duration','Cisza po source_end jest identyczna w preview i eksporcie.'],
-      ['N','Fade in / fade out','Parity obwiedni preview/export do 50 ms.'],
-      ['O','off_grid_intentional','Brak false error; rationale wymagane.'],
-      ['P','intentional_black','Rationale i minimalny czas zgodne z planem.'],
-      ['Q','OOM w videoSource.add','Klasa memory; bez fallbacku.'],
-      ['R','Błąd composeFrameAt','Klasa composition; bez fallbacku.']
-    ];
-    let saved = {}; try { saved = JSON.parse(localStorage.getItem('editStudioDeviceTestsAR') || '{}'); } catch {}
-    const table = document.createElement('div'); table.style.display = 'grid'; table.style.gap = '7px';
-    for (const [id,labelText,criterion] of tests) {
-      const row = document.createElement('div'); row.className = 'projectrow'; row.style.alignItems = 'center';
-      const info = document.createElement('div'); const strong = document.createElement('strong'); strong.textContent = id + ' · ' + labelText; const small = document.createElement('small'); small.textContent = criterion; info.append(strong,small);
-      const select = document.createElement('select'); select.id = 'v5DeviceTest_' + id; select.style.maxWidth = '116px'; select.style.padding = '8px'; select.style.borderRadius = '9px'; select.style.background = '#0c121c'; select.style.color = 'var(--text)'; select.style.border = '1px solid #2c394e';
-      for (const [value,textLabel] of [['NOT_RUN','NOT RUN'],['PASS','PASS'],['FAIL','FAIL'],['BLOCKED','BLOCKED']]) { const opt = document.createElement('option'); opt.value = value; opt.textContent = textLabel; select.append(opt); }
-      select.value = saved[id] || 'NOT_RUN'; select.addEventListener('change', () => { const current = {}; for (const [testId] of tests) current[testId] = $('v5DeviceTest_' + testId).value; try { localStorage.setItem('editStudioDeviceTestsAR', JSON.stringify(current)); } catch {} }); row.append(info,select); table.append(row);
-    }
-    details.append(table);
-    const downloadTests = document.createElement('button'); downloadTests.className = 'btn ghost full'; downloadTests.style.marginTop = '9px'; downloadTests.textContent = 'Pobierz wyniki testów Redmi A–R (JSON)';
-    downloadTests.addEventListener('click', () => { const results = {}; for (const [testId] of tests) results[testId] = $('v5DeviceTest_' + testId)?.value || 'NOT_RUN'; const metadata = {}; for (const [key] of deviceFields) metadata[key] = $('v5Device_' + key)?.value || null; downloadBlob(new Blob([JSON.stringify({ schema:'edit-studio-device-tests', version:1, device:'Xiaomi Redmi 14C', metadata, tests:results, exported_at:new Date().toISOString(), note:'Wyniki należy uzupełnić po realnym teście urządzeniowym.' }, null, 2)], { type:'application/json' }), 'EDIT-STUDIO-Redmi-14C-tests-A-R.json'); });
-    details.append(downloadTests); exportCard.append(details);
+    const panel = document.createElement('div');
+    panel.className = 'divider';
+    exportCard.append(panel);
+
+    const head = document.createElement('div');
+    head.className = 'cardhead';
+    head.innerHTML = '<h3>Kontrola końcowego pliku</h3><span class="tiny">Plan · kompilacja · eksport</span>';
+    exportCard.append(head);
+
+    const status = document.createElement('div');
+    status.id = 'v5Status';
+    status.innerHTML = '<div class="message warn">Plan, kompilacja i końcowy plik: NOT CHECKED.</div>';
+    exportCard.append(status);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const report = document.createElement('button');
+    report.id = 'v5ReportBtn';
+    report.className = 'btn ghost';
+    report.textContent = 'Pobierz raport techniczny';
+    report.disabled = true;
+    report.addEventListener('click', () => {
+      if (lastRenderReport) {
+        downloadBlob(
+          new Blob([JSON.stringify(lastRenderReport, null, 2)], { type: 'application/json' }),
+          safeName($('projectName').value) + '-render-qa.json'
+        );
+      }
+    });
+
+    const planBtn = document.createElement('button');
+    planBtn.className = 'btn ghost';
+    planBtn.textContent = 'Pobierz JSON planu';
+    planBtn.addEventListener('click', downloadFullPlan);
+
+    actions.append(report, planBtn);
+    exportCard.append(actions);
+
+    const note = document.createElement('div');
+    note.className = 'notice';
+    note.textContent =
+      'Pobieranie filmu zostanie odblokowane dopiero po sprawdzeniu rzeczywistego pliku po eksporcie. ' +
+      'Ten status nie potwierdza jeszcze wydajności na fizycznym Redmi 14C ani jakości artystycznej editu.';
+    exportCard.append(note);
   }
   // Intercept controls whose original listener captured v3.2 functions.
   $('videoInput')?.addEventListener('change', () => { clearPreviewFrames(); }, true);
