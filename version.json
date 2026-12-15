@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-15.4",
+  "buildId": "2026-12-15.5",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "clarify helper prompt scope and two-stage library status",
+  "release": "remove unused legacy library UI renderer",
   "releasedAt": "2026-12-15"
 }
