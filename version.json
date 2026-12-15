@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-15.3",
+  "buildId": "2026-12-15.4",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "version source-of-truth and UI consistency hardening",
+  "release": "clarify helper prompt scope and two-stage library status",
   "releasedAt": "2026-12-15"
 }
