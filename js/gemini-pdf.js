@@ -82,6 +82,7 @@
     const prompt = String(context?.prompt || '');
     const media = context?.media || {};
     const output = context?.output || {};
+    const twoStage = context?.twoStage?.enabled === true ? context.twoStage : null;
     const requiredSections = [
       'PRIORYTET 0 — WYKONAJ ZADANIE TERAZ',
       'DANE MATERIAŁÓW:',
@@ -94,6 +95,12 @@
       'WYMAGANY KORZEŃ:'
     ];
     const missing = requiredSections.filter(section => !prompt.includes(section));
+    if (twoStage) {
+      if (!prompt.includes('EDIT STUDIO — ETAP 2/2: VIDEO DIRECTOR')) missing.push('ETAP 2/2 VIDEO DIRECTOR');
+      const blueprintJson = String(twoStage.musicBlueprintJson || '');
+      if (!blueprintJson || !prompt.includes(blueprintJson)) missing.push('pełny music_blueprint z Etapu 1');
+      if (twoStage.musicBlueprint?.schema !== 'edit-studio-music-blueprint' || twoStage.musicBlueprint?.version !== 1) missing.push('poprawny schemat music_blueprint');
+    }
     const missingMedia = [];
     if (!String(media.videoName || '').trim()) missingMedia.push('nazwa filmu');
     if (!String(media.audioName || '').trim()) missingMedia.push('nazwa audio');
@@ -174,11 +181,12 @@
     const media = context.media || {};
     const output = context.output || {};
     const plan = context.plan;
+    const twoStage = context.twoStage?.enabled === true ? context.twoStage : null;
     const normalization = Array.isArray(context.normalization) ? context.normalization.slice(0, 24) : [];
     const promptForPdf = wrapPromptForPdf(context.prompt);
     const content = [
       { text: 'EDIT STUDIO', style: 'brand' },
-      { text: 'PAKIET MONTAŻOWY DLA GEMINI', style: 'title' },
+      { text: twoStage ? 'PAKIET DLA VIDEO DIRECTOR · ETAP 2/2' : 'PAKIET MONTAŻOWY DLA GEMINI', style: 'title' },
       { text: safeText(context.projectName, 'Projekt bez nazwy'), style: 'subtitle' },
       { text: 'Wygenerowano: ' + formatDate(context.generatedAt), style: 'muted', margin: [0, 0, 0, 12] },
       {
@@ -188,10 +196,10 @@
             fillColor: '#edf2ff',
             margin: 11,
             stack: [
-              { text: 'POLECENIE WYKONAWCZE DLA GEMINI · TRYB CREATE_EDIT', bold: true, fontSize: 10, color: '#38336f' },
-              { text: 'Wykonaj montaż na podstawie dołączonych materiałów. Ten PDF jest poleceniem, nie tylko opisem projektu. Nie pytaj użytkownika, co ma zostać zrobione. Nie streszczaj plików, nie proponuj opcji i nie kończ pytaniem. Przeanalizuj materiały i zwróć od razu jeden kompletny, importowalny JSON EDIT STUDIO V5, bez markdownu i bez komentarzy.', fontSize: 8.5, color: '#293652', margin: [0, 5, 0, 0] },
+              { text: twoStage ? 'POLECENIE WYKONAWCZE · VIDEO DIRECTOR · ETAP 2/2' : 'POLECENIE WYKONAWCZE DLA GEMINI · TRYB CREATE_EDIT', bold: true, fontSize: 10, color: '#38336f' },
+              { text: twoStage ? 'Wykonaj wyłącznie Etap 2: obejrzyj główny film, użyj muzycznego blueprintu z Etapu 1 i zwróć jeden kompletny, importowalny JSON EDIT STUDIO V5. Nie przeprowadzaj ponownie analizy audio i nie zmieniaj timestampów blueprintu. Nie pytaj użytkownika ani nie streszczaj załączników.' : 'Wykonaj montaż na podstawie dołączonych materiałów. Ten PDF jest poleceniem, nie tylko opisem projektu. Nie pytaj użytkownika, co ma zostać zrobione. Nie streszczaj plików, nie proponuj opcji i nie kończ pytaniem. Przeanalizuj materiały i zwróć od razu jeden kompletny, importowalny JSON EDIT STUDIO V5, bez markdownu i bez komentarzy.', fontSize: 8.5, color: '#293652', margin: [0, 5, 0, 0] },
               { text: 'Jeżeli dokument zawiera tylko nazwę projektu, użyj jej jako nazwy i kontynuuj pracę. Jeżeli dołączono kilka filmów, użyj głównego pliku wskazanego w manifeście materiałów. Obecny renderer V5 obsługuje jeden główny film oraz jedno wejście audio. Wejściem audio może być MP3/M4A/WAV albo MP4/MOV z muzyką, użyty wyłącznie jako kontener dźwięku. Dodatkowe filmy nie mogą tworzyć kolejnych źródeł obrazu na timeline.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
-              ,{ text: 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V5, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
+              ,{ text: twoStage ? 'Dalsze strony zawierają pełny Prompt 2, muzyczny blueprint, algorytm reżyserski i kontrakt JSON V5. Etap 2 może używać wyłącznie efektów i przejść obsługiwanych przez V5; nie wymuszaj ich na każdym cięciu.' : 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V5, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
             ]
           }]]
         },
@@ -223,7 +231,13 @@
       },
       { text: '02  /  JAK UŻYĆ PAKIETU', style: 'sectionTitle', margin: [0, 18, 0, 7] },
       {
-        ol: [
+        ol: twoStage ? [
+          'Otwórz wybrane AI Video Director i dołącz główny film źródłowy oraz ten PDF. PDF zawiera analizę muzyki z Etapu 1; osobny plik muzyczny nie jest wymagany.',
+          'Skopiuj pełny Prompt 2 z dalszych stron PDF do rozmowy, jeśli asystent nie odczyta polecenia z dokumentu automatycznie.',
+          'AI ma obejrzeć oryginalny film, zidentyfikować istniejące cięcia, wybrać najmocniejsze ujęcia i dopasować je do niezmienionych timestampów music_blueprint. Ma zwrócić dokładnie jeden JSON V5 bez markdownu i komentarzy.',
+          'Wróć do EDIT STUDIO, wklej wynik do pola „Odpowiedź AI Video Director · JSON planu V5” i wybierz „Zweryfikuj i wczytaj JSON V5”.',
+          'Plan Doctor sprawdzi kontrakt, a następnie możesz obejrzeć podgląd, oś montażową i uruchomić renderowanie.'
+        ] : [
           'Otwórz Gemini i dołącz główny film źródłowy oraz osobne wejście audio wskazane w manifeście. Audio może być osobnym plikiem dźwiękowym albo drugim MP4/MOV, którego używasz tylko jako źródła soundtracku. Dołącz również ten PDF.',
           'Nie musisz dopisywać pytania ani opisywać zadania: polecenie wykonawcze znajduje się na pierwszej stronie PDF. Dla dodatkowego zabezpieczenia możesz wkleić pełny prompt z dalszej części dokumentu.',
           'Gemini ma od razu przeanalizować pliki i zwrócić dokładnie jeden kompletny obiekt JSON V5. Nie ma podsumowywać załączników ani prosić o wybór.',
@@ -243,7 +257,7 @@
             margin: 9,
             stack: [
               { text: 'WAŻNE', bold: true, color: '#3c3a78', fontSize: 9 },
-              { text: 'PDF nie zawiera filmu ani muzyki. Te pliki dodaj osobno w Gemini. Renderer V5 przyjmuje jeden główny film oraz jedno wejście audio. Wejściem audio może być MP3/M4A/WAV albo MP4/MOV zawierający soundtrack; w tym drugim wariancie obraz tego pliku jest ignorowany. Renderer nie składa dwóch obrazów wideo w jednym timeline.', fontSize: 8, color: '#394565', margin: [0, 3, 0, 0] }
+              { text: twoStage ? 'PDF nie zawiera binarnego filmu. Dołącz film źródłowy osobno do AI Video Director. Raport muzyczny został osadzony w Prompt 2. Przy lokalnym renderowaniu EDIT STUDIO nadal użyje osobno wybranego pliku audio.' : 'PDF nie zawiera filmu ani muzyki. Te pliki dodaj osobno w Gemini. Renderer V5 przyjmuje jeden główny film oraz jedno wejście audio. Wejściem audio może być MP3/M4A/WAV albo MP4/MOV zawierający soundtrack; w tym drugim wariancie obraz tego pliku jest ignorowany. Renderer nie składa dwóch obrazów wideo w jednym timeline.', fontSize: 8, color: '#394565', margin: [0, 3, 0, 0] }
             ]
           }]]
         },
@@ -253,7 +267,7 @@
       {
         ul: [
           'Struktura narracyjna ma wynikać z celu i materiału, a nie ze stałego szablonu.',
-          'Podstawowy profil używa czystych cięć: bez efektów, stylizowanych przejść, overlapów, gaps i camera trackingu.',
+          twoStage ? 'Etap 2 może używać przejść i efektów obsługiwanych przez V5, ale tylko wtedy, gdy podnoszą jakość rytmu i obrazu. Zwykłe cięcie pozostaje pełnoprawnym wyborem.' : 'Podstawowy profil używa czystych cięć: bez efektów, stylizowanych przejść, overlapów, gaps i camera trackingu.',
           'Pierwszy klip zaczyna się w 0 s, klipy stykają się bez luk, a output.duration kończy się razem z ostatnim klipem.',
           'Czasy źródłowe muszą mieścić się w prawdziwych plikach. EDIT STUDIO wykonuje lokalną analizę audio i kontrolę planu.',
           'Mapa cięć filmu jest orientacyjną listą kandydatów, nie pewną prawdą. Gemini ma sprawdzić granice w obrazie, zwłaszcza w trailerze lub gotowym edicie.',
@@ -376,8 +390,8 @@
     }
 
     content.push(
-      { text: '05  /  PROMPT DLA GEMINI', style: 'sectionTitle', pageBreak: 'before', margin: [0, 0, 0, 8] },
-      { text: 'Skopiuj pełną treść poniżej. Nie pomijaj fragmentów kontraktu V5.', style: 'bodySmall', margin: [0, 0, 0, 9] },
+      { text: twoStage ? '05  /  PROMPT 2 DLA VIDEO DIRECTOR' : '05  /  PROMPT DLA GEMINI', style: 'sectionTitle', pageBreak: 'before', margin: [0, 0, 0, 8] },
+      { text: 'Skopiuj pełną treść poniżej. Nie pomijaj fragmentów kontraktu V5 ani muzycznego blueprintu.', style: 'bodySmall', margin: [0, 0, 0, 9] },
       {
         table: {
           // A fixed width prevents pdfmake's table auto-sizing from expanding past the A4 page.
@@ -403,10 +417,10 @@
     return {
       content,
       info: {
-        title: 'EDIT STUDIO - pakiet montażowy dla Gemini',
+        title: twoStage ? 'EDIT STUDIO - Video Director Etap 2' : 'EDIT STUDIO - pakiet montażowy dla Gemini',
         author: 'EDIT STUDIO',
-        subject: 'Instrukcja, ustawienia i prompt do utworzenia montażu wideo',
-        keywords: 'EDIT STUDIO, Gemini, V5, video editing'
+        subject: twoStage ? 'Muzyczny blueprint i prompt reżyserski V5' : 'Instrukcja, ustawienia i prompt do utworzenia montażu wideo',
+        keywords: twoStage ? 'EDIT STUDIO, Video Director, music blueprint, V5' : 'EDIT STUDIO, Gemini, V5, video editing'
       },
       pageSize: 'A4',
       pageMargins: [42, 48, 42, 52],
@@ -466,9 +480,9 @@
       if (!containsText(doc.content, wrapPromptForPdf(context.prompt))) {
         throw new Error('Wygenerowany dokument nie zawiera aktualnego promptu. PDF nie został pobrany.');
       }
-      const filename = fileName(freshContext.projectName) + '-PAKIET-GEMINI.pdf';
+      const filename = fileName(freshContext.projectName) + (freshContext.twoStage?.enabled ? '-VIDEO-DIRECTOR-ETAP-2.pdf' : '-PAKIET-GEMINI.pdf');
       await pdfMake.createPdf(doc).download(filename);
-      setStatus('PDF został wygenerowany i przekazany do pobrania. Pliki wideo i audio dodaj osobno w Gemini.', 'good');
+      setStatus(freshContext.twoStage?.enabled ? 'PDF dla Etapu 2 został wygenerowany. Do drugiego AI dołącz główny film i ten PDF.' : 'PDF został wygenerowany i przekazany do pobrania. Pliki wideo i audio dodaj osobno w Gemini.', 'good');
     } catch (error) {
       setStatus('Nie udało się wygenerować PDF: ' + (error?.message || String(error)), 'bad');
     } finally {
