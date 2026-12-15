@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-15.8",
+  "buildId": "2026-12-15.9",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "reference analysis prompt v1.2: beat grid, source mapping, verified sync",
+  "release": "reference analysis prompt v1.3: independent audio pass, audio layers, energy curve, hold-through events, action sync and text overlays",
   "releasedAt": "2026-12-15"
 }
