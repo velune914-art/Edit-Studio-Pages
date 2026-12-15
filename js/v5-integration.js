@@ -917,7 +917,7 @@ function esGetSourceCutMapKey() {
   });
 }
 
-async function esGetSourceCutMap() {
+async function esGetSourceCutMap(signal = null, onProgress = null) {
   const key = esGetSourceCutMapKey();
   if (esSourceCutMapCache && esSourceCutMapCacheFile === videoFile && esSourceCutMapCacheKey === key) return esSourceCutMapCache;
 
@@ -938,13 +938,12 @@ async function esGetSourceCutMap() {
       firstTimestamp: Number(videoFirstTimestamp) || 0,
       duration: Number(videoDuration) || 0,
       MediaBunny: MB,
+      signal,
       options: { sampleHz: 4, maxSamples: 360, width: 64, maxPromptCuts: 120 },
       onProgress: progress => {
-        setStatus(
-          'planMessage',
-          'Mapa cięć filmu: ' + progress.processed + '/' + progress.total + ' próbek…',
-          ''
-        );
+        const message = 'Mapa cięć filmu: ' + progress.processed + '/' + progress.total + ' próbek…';
+        setStatus('planMessage', message, '');
+        if (typeof onProgress === 'function') onProgress(progress);
       }
     });
     esSourceCutMapCache = result;
@@ -960,6 +959,34 @@ async function esGetSourceCutMap() {
     esSourceCutMapCacheFile = videoFile;
     esSourceCutMapCacheKey = key;
     return unavailable;
+  }
+}
+ 
+async function esGetSourceCutMapForPrompt(button, timeoutMs = 10000) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null;
+  let timedOut = false;
+  const timeout = new Promise(resolve => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller?.abort();
+      const note = 'Skan filmu przekroczył limit ' + Math.round(timeoutMs / 1000) +
+        ' s. Pomijam mapę lokalną; Gemini nadal dostanie polecenie sprawdzenia istniejących cięć bezpośrednio w załączonym filmie.';
+      setStatus('planMessage', note, 'warn');
+      if (button) button.textContent = 'Kończę prompt bez mapy cięć…';
+      resolve({ status: 'unavailable', note });
+    }, timeoutMs);
+  });
+  try {
+    const scan = esGetSourceCutMap(controller?.signal || null, progress => {
+      if (!button) return;
+      const pct = Math.round((Number(progress?.ratio) || 0) * 100);
+      button.textContent = 'Analiza filmu ' + pct + '%';
+    });
+    const result = await Promise.race([scan, timeout]);
+    return timedOut ? result : result;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
 }
 
@@ -995,9 +1022,23 @@ function esGetClipDensityInstruction(value) {
 }
 
 async function esLoadDirectorAlgorithm() {
-  const response = await fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V5_CANDIDATE_PL.txt', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V5 (HTTP ' + response.status + ').');
-  const algorithm = (await response.text()).trim();
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null;
+  try {
+    const response = await Promise.race([
+      fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V5_CANDIDATE_PL.txt', {
+        cache: 'no-store',
+        ...(controller ? { signal: controller.signal } : {})
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller?.abort();
+          reject(new Error('Ładowanie algorytmu V5 trwa zbyt długo. Sprawdź połączenie z internetem i odśwież stronę.'));
+        }, 15000);
+      })
+    ]);
+    if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V5 (HTTP ' + response.status + ').');
+    const algorithm = (await response.text()).trim();
   const required = [
     '1. ODCZYTAJ JUŻ ISTNIEJĄCY MONTAŻ ŹRÓDŁA',
     '3. ODSŁUCHAJ MUZYKĘ JAK MONTAŻYSTA',
@@ -1008,8 +1049,16 @@ async function esLoadDirectorAlgorithm() {
     '10. KOMPILACJA DO ISTNIEJĄCEGO JSON V5'
   ];
   const missing = required.filter(token => !algorithm.includes(token));
-  if (missing.length) throw new Error('Algorytm reżyserski V5 jest niekompletny: ' + missing.join(', '));
-  return algorithm;
+    if (missing.length) throw new Error('Algorytm reżyserski V5 jest niekompletny: ' + missing.join(', '));
+    return algorithm;
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('Przerwano pobieranie algorytmu V5. Sprawdź połączenie z internetem.');
+    }
+    throw error;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 async function createPrompt() {
@@ -1023,32 +1072,44 @@ async function createPrompt() {
   const signatureAtStart = getPromptInputSignature();
   invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
   const generationToken = promptCreationToken;
-  if (button) { button.disabled = true; button.textContent = 'Analizuję materiały…'; }
+  if (button) { button.disabled = true; button.textContent = 'Dekoduję muzykę…'; }
   if (audioButton) audioButton.disabled = true;
-  setStatus('planMessage', 'Przygotowuję pakiet Gemini: muzyka, mapa istniejących cięć i algorytm V5…', 'warn');
+  setStatus('planMessage', 'Etap 1/3: dekoduję plik audio i analizuję rytm muzyki…', 'warn');
   try {
-    const [measurements, directorAlgorithm, sourceCutMap] = await Promise.all([
-      getLocalAudioMeasurements(progress => {
-        const labels = {
-          downsample: 'Przygotowanie audio',
-          fft: 'Analiza widma',
-          peaks: 'Wykrywanie transjentów',
-          tempo: 'Szukanie tempa',
-          phase: 'Dopasowanie rytmu',
-          complete: 'Kończenie analizy'
-        };
-        const pct = Math.round((Number(progress?.progress) || 0) * 100);
-        if (button) button.textContent = 'Analiza audio ' + pct + '%';
-        if ($('audioAnalysisSummary')) {
-          $('audioAnalysisSummary').textContent =
-            (labels[progress?.phase] || 'Analiza muzyki') + ' · ' + pct +
-            '%. Możesz nadal korzystać ze strony.';
-        }
-      }),
+    const measurements = await getLocalAudioMeasurements(progress => {
+      const labels = {
+        decode: 'Dekodowanie całego pliku audio',
+        downsample: 'Przygotowanie próbki audio',
+        fft: 'Analiza widma i ataków',
+        peaks: 'Wykrywanie transjentów',
+        tempo: 'Szukanie tempa',
+        phase: 'Dopasowanie fazy rytmu',
+        complete: 'Analiza muzyki zakończona'
+      };
+      const pct = Math.round((Number(progress?.progress) || 0) * 100);
+      const isDecode = progress?.phase === 'decode' && pct < 100;
+      if (button) button.textContent = isDecode ? 'Dekoduję muzykę…' : 'Analiza audio ' + pct + '%';
+      const message = (labels[progress?.phase] || 'Analiza muzyki') +
+        (isDecode ? '. To zależy od długości i formatu pliku.' : ' · ' + pct + '%');
+      if ($('audioAnalysisSummary')) $('audioAnalysisSummary').textContent = message;
+      setStatus('planMessage', 'Etap 1/3: ' + message, 'warn');
+    });
+
+    if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
+      throw new Error('Materiały lub ustawienia zmieniły się podczas analizy audio. Kliknij ponownie „Przygotuj prompt”.');
+    }
+
+    if (button) button.textContent = 'Analizuję cięcia filmu…';
+    setStatus('planMessage', 'Etap 2/3: sprawdzam istniejące cięcia filmu. Ten skan jest opcjonalny i ma limit 10 sekund…', 'warn');
+    const [directorAlgorithm, sourceCutMap] = await Promise.all([
       esLoadDirectorAlgorithm(),
-      esGetSourceCutMap()
+      esGetSourceCutMapForPrompt(button, 10000)
     ]);
+    if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
+      throw new Error('Materiały lub ustawienia zmieniły się podczas analizy filmu. Kliknij ponownie „Przygotuj prompt”.');
+    }
     if (button) button.textContent = 'Buduję prompt Gemini…';
+    setStatus('planMessage', 'Etap 3/3: składam prompt i zapisuję dokładny snapshot dla PDF…', 'warn');
     if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
       throw new Error('Materiały lub ustawienia zmieniły się podczas przygotowywania promptu. Kliknij ponownie „Przygotuj prompt”.');
     }
