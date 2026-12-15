@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="application-version" content="EDIT STUDIO v5.1; Plan Doctor; Local AI pilot; direct PDF; local autosave; role advisory v2">
-<title>EDIT STUDIO v5.1 · PLAN DOCTOR</title>
+<meta name="application-version" content="EDIT STUDIO v5.2; Gemini Director V5; responsive local analysis; PDF integrity; local autosave">
+<title>EDIT STUDIO v5.2 · GEMINI DIRECTOR</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/native-preview.css">
 <link rel="stylesheet" href="css/library.css">
@@ -37,26 +37,14 @@
 <div class="divider"></div><div class="cardhead"><h3>Oś montażowa / wybrane ujęcia</h3><span class="tiny" id="clipCount">0 klipów</span></div><div id="timelineRuler" class="timeline-ruler"><span>0 s</span><span>100%</span></div><div id="timelineView" class="timeline"><div class="empty">Po wczytaniu planu Gemini zobaczysz kolejność, długość i powtórzenia ujęć.</div></div><div class="divider"></div><div class="cliplist" id="clipList"><div class="empty">Lista klipów pojawi się po wczytaniu planu.</div></div>
 </section>
 <section class="card">
-<div class="cardhead"><div><div class="eyebrow">03 / analiza AI</div><h2>Prompt dla Gemini</h2></div><span class="tiny">Kopiuj → Gemini → wklej</span></div>
+<div class="cardhead"><div><div class="eyebrow">03 / PROMPT DLA GEMINI</div><h2>Prompt dla Gemini</h2></div><span class="tiny">Kopiuj → Gemini → wklej</span></div>
 <div class="field"><label for="promptBox">Prompt montażowy</label><textarea id="promptBox" readonly placeholder="Dodaj film i muzykę, a następnie przygotuj prompt."></textarea><div class="help">Prompt generuje kompaktowy plan JSON V5. Pomiar audio i kontrola techniczna są wykonywane lokalnie przez EDIT STUDIO. Podstawowy profil używa czystych cięć bez efektów i trackingu.</div></div>
 <div class="actions"><button class="btn primary" id="makePromptBtn" disabled>✦ Przygotuj prompt</button><button class="btn" id="copyPromptBtn" disabled>▣ Kopiuj</button><button class="btn ghost" id="openGeminiBtn">↗ Gemini + kopiuj prompt</button><button class="btn ghost" id="downloadGeminiPdfBtn" disabled>↓ Pobierz pakiet PDF</button></div>
 <div class="message" id="geminiPdfStatus" aria-live="polite">Pierwsza strona PDF jest poleceniem wykonawczym: Gemini ma od razu zwrócić JSON V5, bez pytań. Film i osobny plik audio dołączasz w Gemini. Przycisk Gemini kopiuje prompt i otwiera rozmowę.</div>
 <div class="divider"></div><div class="field"><label for="planBox">Odpowiedź Gemini / JSON planu</label><textarea id="planBox" placeholder="Wklej odpowiedź Gemini z jednym obiektem JSON. Możesz wkleić również tekst zawierający blok ```json ... ```."></textarea><div class="help">Obsługiwane są: dowolna kolejność scen, powtórzenia, freeze i reverse. Używaj wyłącznie czystych cięć, bez efektów, przejść stylizowanych i overlapów.</div></div>
 <div class="actions"><button class="btn green" id="parsePlanBtn">✓ Wczytaj plan</button><button class="btn" id="clearPlanBtn">Wyczyść</button><button class="btn ghost" id="exportPlanBtn">Zapisz JSON</button></div><div id="planMessage" class="status"></div>
 </section>
-<section class="card">
-<div class="cardhead"><div><div class="eyebrow">04 / AI NA URZĄDZENIU</div><h2>EDIT STUDIO Plan Doctor</h2></div><span class="tiny">Bez klucza API</span></div>
-<p class="tiny">Najpierw działa deterministyczna kontrola V5. Opcjonalny model lokalny może dodatkowo ocenić metadane montażu. Nie widzi filmu ani muzyki, nie zmienia planu i nie zastępuje walidatora. Najlepiej rozumie opisy po angielsku; polskie opisy mogą obniżyć jakość recenzji.</p>
-<div class="actions">
-<button class="btn ghost" id="localAiCheckBtn">Sprawdź urządzenie</button>
-<button class="btn" id="localAiLoadBtn" disabled>Pobierz model AI (~276 MB)</button>
-<button class="btn" id="localAiCpuBtn" disabled>Spróbuj tryb CPU</button>
-<button class="btn primary" id="localAiReviewBtn" disabled>Sprawdź plan AI</button>
-</div>
-<div class="message" id="localAiStatus" aria-live="polite">Model nie jest pobrany. Nic nie pobiera się automatycznie. Sprawdź zgodność urządzenia, a dopiero potem zdecyduj o pobraniu.</div>
-<div class="progress"><i id="localAiProgressFill"></i></div>
-<div class="message" id="localAiReport" aria-live="polite">Lokalna ocena AI pojawi się po poprawnym wczytaniu planu V5.</div>
-</section>
+
 </div>
 <aside class="stack">
 <section class="card"><div class="cardhead"><div><div class="eyebrow">04 / ustawienia projektu</div><h2>Format i jakość</h2></div></div>
@@ -94,19 +82,18 @@
 </section>
 
 <section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.1 · Plan Doctor · Local AI pilot · direct PDF package</div>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.2 · Gemini Director V5 · direct PDF package</div>
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/app.js?v=20261214-role-advisory-2"></script>
+<script src="js/app.js?v=20261215-mobile-audio-1"></script>
 <script id="editStudioV5Engine" src="js/v5-engine.js?v=20261214-source-range-advisory-1"></script>
 <script src="js/gemini-prompt-snapshot.js"></script>
-<script src="js/source-cut-map.js?v=20261215-editorial-cut-map-1"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=20261215-editorial-v5-1"></script>
-<script src="js/gemini-pdf.js"></script>
-<script src="js/local-ai.js"></script>
+<script src="js/source-cut-map.js?v=20261215-mobile-map-1"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=20261215-prompt-progress-1"></script>
+<script src="js/gemini-pdf.js?v=20261215-pdf-integrity-1"></script>
 <script src="js/native-preview.js"></script>
 <script src="js/library.js"></script>
-<script src="js/project-autosave.js?v=20261215-density-v5-1"></script>
+<script src="js/project-autosave.js?v=20261214-density-v5-1"></script>
 </body>
 </html>
