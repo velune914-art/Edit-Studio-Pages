@@ -217,7 +217,9 @@ async function ensureAudioDiagnostics(onProgress=null){
  if(!file)throw new Error('Najpierw wybierz lokalny plik audio.');
  if(audioAnalysisPromise&&audioAnalysisFile===file)return await audioAnalysisPromise;
  const job=(async()=>{
+  reportAudioProgress(onProgress,'decode',0,1);
   const buffer=decodedAudioCache||await decodeAudioFile(file);
+  reportAudioProgress(onProgress,'decode',1,1);
   if(audioFile!==file)throw new Error('Plik audio został zmieniony podczas analizy. Uruchom ją ponownie.');
   if(audioDiagnostics){decodedAudioCache=buffer;return audioDiagnostics}
   const result=await makeBeatAnalysis(buffer,onProgress);
