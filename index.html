@@ -25,9 +25,9 @@
 </div>
 <div class="message" id="mediaMessage">Wybierz główny film oraz źródło dźwięku. Źródłem dźwięku może być MP3/M4A/WAV albo MP4 z muzyką. Jeśli wskażesz drugi film jako audio, jego obraz zostanie pominięty, a strona odczyta tylko soundtrack.</div>
 <div class="message" id="sourceQualitySummary">Kontrola jakości źródła pojawi się po wybraniu filmu.</div>
-<div class="actions" style="margin-top:9px"><button class="btn ghost" id="deviceCheckBtn">Sprawdź urządzenie i silnik</button><button class="btn ghost" id="audioAnalyseBtn" disabled>Analizuj rytm muzyki</button></div>
-<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" disabled style="width:17px;height:17px;accent-color:var(--purple)"> Automatyczne dociąganie cięć do beatów · wyłączone w trybie V5</label><div class="help">Gemini decyduje, czy cięcie ma wypaść przed, na czy po akcencie. Tryb V5 nie przesuwa później montażu mechanicznie do siatki rytmu.</div></div>
-<div class="message" id="audioAnalysisSummary">Analiza rytmu nie została jeszcze wykonana.</div>
+<div class="actions" style="margin-top:9px"><button class="btn ghost" id="deviceCheckBtn">Sprawdź urządzenie i silnik</button><button class="btn ghost" id="audioAnalyseBtn" disabled>Pomiary techniczne audio (opcjonalne)</button></div>
+<div class="field" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px"><input id="snapBeats" type="checkbox" disabled style="width:17px;height:17px;accent-color:var(--purple)"> Automatyczne dociąganie cięć do beatów · wyłączone w trybie V5</label><div class="help">To narzędzie nie jest wymagane do Promptu 1. Dokładne decyzje montażowe powstaną z music_blueprint zwróconego przez Gemini; EDIT STUDIO nie przesuwa później cięć mechanicznie do siatki rytmu.</div></div>
+<div class="message" id="audioAnalysisSummary">Opcjonalne pomiary techniczne audio. Nie zastępują Promptu 1 i music_blueprint z Gemini.</div>
 </section>
 <section class="card">
 <div class="cardhead"><div><div class="eyebrow">02 / podgląd</div><h2>Podgląd montażu 9:16</h2></div><span class="tiny" id="previewState">Oczekiwanie na film</span></div>
@@ -103,7 +103,7 @@
 <script id="editStudioV5Engine" src="js/v5-engine.js?v=20261214-source-range-advisory-1"></script>
 <script src="js/gemini-prompt-snapshot.js"></script>
 <script src="js/source-cut-map.js?v=20261215-prompt-timeout-2"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=20261215-two-stage-1"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=20261215-direct-audio-1"></script>
 <script src="js/gemini-pdf.js?v=20261215-two-stage-1"></script>
 <script src="js/native-preview.js"></script>
 <script src="js/library.js"></script>
