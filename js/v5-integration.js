@@ -563,7 +563,7 @@ function esPrepareImportedPlan(input, audioMeasurements) {
   if (!copied.music_analysis) copied.music_analysis = {};
   if (!copied.director_decisions) copied.director_decisions = { version: 1, narrative: { structure: [], duration_target: Number(copied.render_plan?.output?.duration) || 1 }, shots: [], notes: [] };
   if (copied.validation_report) delete copied.validation_report; // Imported QA is advisory and never trusted as local evidence.
-  const schemaNormalization = ES_V5.normalizePlan(copied, { profile: 'create_edit_clean' });
+  const schemaNormalization = ES_V5.normalizePlan(copied, { profile: window.EDIT_STUDIO_TWO_STAGE_MODE === true ? 'create_edit_high_impact' : 'create_edit_clean' });
   copied = schemaNormalization.plan;
   const advisoryNormalization = esNormalizeV5AdvisoryObservations(copied);
   const dialectNormalization = esNormalizeGeminiDialectV5(copied, audioMeasurements);
@@ -587,27 +587,40 @@ function esValidateCreateEditPolicy(p) {
   const errors = [];
   const rp = p?.render_plan;
   if (!rp || typeof rp !== 'object') return errors;
-  if (Array.isArray(rp.transitions) && rp.transitions.length) {
-    errors.push('render_plan.transitions: Profil CREATE_EDIT dopuszcza wyłącznie zwykłe cięcia; transitions musi być [].');
+  const highImpactProfile = window.EDIT_STUDIO_TWO_STAGE_MODE === true;
+
+  if (!highImpactProfile && Array.isArray(rp.transitions) && rp.transitions.length) {
+    errors.push('render_plan.transitions: Profil clean-cut dopuszcza wyłącznie zwykłe cięcia; transitions musi być [].');
   }
-  if (Array.isArray(rp.gaps) && rp.gaps.length) {
-    errors.push('render_plan.gaps: Profil CREATE_EDIT nie dopuszcza niejawnych ani jawnych przerw; gaps musi być [].');
+  if (!highImpactProfile && Array.isArray(rp.gaps) && rp.gaps.length) {
+    errors.push('render_plan.gaps: Profil clean-cut nie dopuszcza przerw; gaps musi być [].');
   }
+
   const clips = Array.isArray(rp.clips) ? rp.clips : [];
   clips.forEach((clip, i) => {
-    if (Array.isArray(clip?.effects) && clip.effects.length) {
-      errors.push('render_plan.clips[' + i + '].effects: Efekty są wyłączone w podstawowym profilu CREATE_EDIT.');
+    if (!highImpactProfile && Array.isArray(clip?.effects) && clip.effects.length) {
+      errors.push('render_plan.clips[' + i + '].effects: Efekty są wyłączone w profilu clean-cut.');
     }
     if (clip?.camera_tracking?.enabled) {
-      errors.push('render_plan.clips[' + i + '].camera_tracking: Tracking jest wyłączony w podstawowym profilu CREATE_EDIT.');
+      errors.push('render_plan.clips[' + i + '].camera_tracking: Tracking pozostaje wyłączony w tym profilu.');
     }
   });
+
   for (let i = 0; i < clips.length; i++) for (let j = i + 1; j < clips.length; j++) {
     const a = clips[i], b = clips[j];
     if (![a?.timeline_start, a?.timeline_end, b?.timeline_start, b?.timeline_end].every(Number.isFinite)) continue;
     const overlap = Math.min(a.timeline_end, b.timeline_end) - Math.max(a.timeline_start, b.timeline_start);
-    if (overlap > 1e-6) {
-      errors.push('render_plan.clips: Klipy ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nakładają się o ' + overlap.toFixed(3) + ' s; użyj czystego cięcia bez overlapu.');
+    if (overlap <= 1e-6) continue;
+    if (!highImpactProfile) {
+      errors.push('render_plan.clips: Klipy ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nakładają się o ' + overlap.toFixed(3) + ' s; profil clean-cut wymaga styku bez overlapu.');
+      continue;
+    }
+    const hasTransition = (Array.isArray(rp.transitions) ? rp.transitions : []).some(transition =>
+      (String(transition?.from_clip) === String(a.id) && String(transition?.to_clip) === String(b.id)) ||
+      (String(transition?.from_clip) === String(b.id) && String(transition?.to_clip) === String(a.id))
+    );
+    if (!hasTransition) {
+      errors.push('render_plan.clips: Overlap klipów ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nie ma jawnego transition V5.');
     }
   }
   return errors;
@@ -1072,28 +1085,41 @@ async function createPrompt() {
   const signatureAtStart = getPromptInputSignature();
   invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
   const generationToken = promptCreationToken;
-  if (button) { button.disabled = true; button.textContent = 'Dekoduję muzykę…'; }
+  const twoStageActive = window.EDIT_STUDIO_TWO_STAGE_MODE === true;
+  if (button) { button.disabled = true; button.textContent = twoStageActive ? 'Przygotowuję bazę V5…' : 'Dekoduję muzykę…'; }
   if (audioButton) audioButton.disabled = true;
-  setStatus('planMessage', 'Etap 1/3: dekoduję plik audio i analizuję rytm muzyki…', 'warn');
   try {
-    const measurements = await getLocalAudioMeasurements(progress => {
-      const labels = {
-        decode: 'Dekodowanie całego pliku audio',
-        downsample: 'Przygotowanie próbki audio',
-        fft: 'Analiza widma i ataków',
-        peaks: 'Wykrywanie transjentów',
-        tempo: 'Szukanie tempa',
-        phase: 'Dopasowanie fazy rytmu',
-        complete: 'Analiza muzyki zakończona'
+    let measurements;
+    if (twoStageActive) {
+      setStatus('planMessage', 'Etap 1/3: muzyka zostanie opisana przez RhytLab i AI audio. Pomijam powtórną analizę audio, aby nie obciążać telefonu.', 'warn');
+      if ($('audioAnalysisSummary')) $('audioAnalysisSummary').textContent = 'Pomiary audio zostaną wstrzyknięte lokalnie przy imporcie JSON V5.';
+      measurements = {
+        status: 'DEFERRED_TO_LOCAL_PLAN_IMPORT',
+        analysed_duration: Number(audioDuration) || 0,
+        source_sample_rate: null,
+        note: 'Music blueprint from Stage 1 is the editorial source. Actual read-only local measurements are injected by EDIT STUDIO when the V5 plan is imported.'
       };
-      const pct = Math.round((Number(progress?.progress) || 0) * 100);
-      const isDecode = progress?.phase === 'decode' && pct < 100;
-      if (button) button.textContent = isDecode ? 'Dekoduję muzykę…' : 'Analiza audio ' + pct + '%';
-      const message = (labels[progress?.phase] || 'Analiza muzyki') +
-        (isDecode ? '. To zależy od długości i formatu pliku.' : ' · ' + pct + '%');
-      if ($('audioAnalysisSummary')) $('audioAnalysisSummary').textContent = message;
-      setStatus('planMessage', 'Etap 1/3: ' + message, 'warn');
-    });
+    } else {
+      setStatus('planMessage', 'Etap 1/3: dekoduję plik audio i analizuję rytm muzyki…', 'warn');
+      measurements = await getLocalAudioMeasurements(progress => {
+        const labels = {
+          decode: 'Dekodowanie całego pliku audio',
+          downsample: 'Przygotowanie próbki audio',
+          fft: 'Analiza widma i ataków',
+          peaks: 'Wykrywanie transjentów',
+          tempo: 'Szukanie tempa',
+          phase: 'Dopasowanie fazy rytmu',
+          complete: 'Analiza muzyki zakończona'
+        };
+        const pct = Math.round((Number(progress?.progress) || 0) * 100);
+        const isDecode = progress?.phase === 'decode' && pct < 100;
+        if (button) button.textContent = isDecode ? 'Dekoduję muzykę…' : 'Analiza audio ' + pct + '%';
+        const message = (labels[progress?.phase] || 'Analiza muzyki') +
+          (isDecode ? '. To zależy od długości i formatu pliku.' : ' · ' + pct + '%');
+        if ($('audioAnalysisSummary')) $('audioAnalysisSummary').textContent = message;
+        setStatus('planMessage', 'Etap 1/3: ' + message, 'warn');
+      });
+    }
 
     if (generationToken !== promptCreationToken || signatureAtStart !== getPromptInputSignature()) {
       throw new Error('Materiały lub ustawienia zmieniły się podczas analizy audio. Kliknij ponownie „Przygotuj prompt”.');
@@ -1120,6 +1146,7 @@ async function createPrompt() {
     const densityInstruction = esGetClipDensityInstruction(clipDensity);
     const sourceCutMapText = esFormatSourceCutMap(sourceCutMap);
     const tracking = false; // Camera tracking is disabled in the default CREATE_EDIT profile.
+    const audioSampleRateField = Number.isFinite(measurements.source_sample_rate) ? '"audio_sample_rate":' + measurements.source_sample_rate + ',' : '';
     const prompt = `PRIORYTET 0 — WYKONAJ ZADANIE TERAZ
 Ten prompt i załączony PDF są kompletnym poleceniem CREATE_EDIT. Sam fakt dołączenia materiałów wideo/audio oraz dokumentu projektu oznacza, że użytkownik chce gotowy plan montażu dla EDIT STUDIO. Nie pytaj „co mam zrobić?”, nie proś o wybór, nie przedstawiaj streszczenia załączników, nie proponuj menu opcji ani nie kończ odpowiedzi pytaniem. Przeanalizuj materiały i od razu zwróć JEDEN kompletny, importowalny JSON V5. Poza JSON-em nie zwracaj żadnego tekstu.
 
@@ -1179,7 +1206,7 @@ WYMAGANY KORZEŃ:
   "music_analysis":{"sections":[]},
   "audio_measurements":{},
   "director_decisions":{"version":1,"narrative":{"structure":[],"duration_target":12},"shots":[]},
-  "render_plan":{"output":{"width":${width},"height":${height},"fps":${fps},"duration":12,"audio_sample_rate":${measurements.source_sample_rate},"fit":"cover","fastStart":false},"clips":[],"transitions":[],"gaps":[],"music":{"source_start":0,"source_end":12,"offset":0,"volume":0.95,"fade_in":0,"fade_out":0}}
+  "render_plan":{"output":{"width":${width},"height":${height},"fps":${fps},"duration":12,${audioSampleRateField}"fit":"cover","fastStart":false},"clips":[],"transitions":[],"gaps":[],"music":{"source_start":0,"source_end":12,"offset":0,"volume":0.95,"fade_in":0,"fade_out":0}}
 }
 
 PRZYKŁAD STRUKTURY OBSERWACJI:
@@ -1272,9 +1299,18 @@ function buildPdfContext(prompt) {
       totalFrames: Number(compiledPlan?.timeline?.totalFrames) || 0,
       warnings: Array.isArray(compiledPlan?.warnings) ? compiledPlan.warnings.slice(0, 15).map(w => String(w?.message || w).slice(0, 200)) : []
     } : null,
-    normalization
+    normalization,
+    twoStage: window.EDIT_STUDIO_GET_TWO_STAGE_CONTEXT?.() || null
   };
 }
+window.EDIT_STUDIO_GET_MEDIA_INFO = function () {
+  return {
+    videoDuration: Number(videoDuration) || 0,
+    audioDuration: Number(audioDuration) || 0,
+    videoName: String(videoFile?.name || ''),
+    audioName: String(audioFile?.name || '')
+  };
+};
 window.EDIT_STUDIO_GET_PDF_CONTEXT = function () {
   return promptSnapshotManager.getContext(getPromptInputSignature(), $('promptBox')?.value || '');
 };
