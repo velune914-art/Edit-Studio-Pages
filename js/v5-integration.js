@@ -1091,7 +1091,7 @@ async function createPrompt() {
   try {
     let measurements;
     if (twoStageActive) {
-      setStatus('planMessage', 'Etap 1/3: muzyka zostanie opisana przez RhytLab i AI audio. Pomijam powtórną analizę audio, aby nie obciążać telefonu.', 'warn');
+      setStatus('planMessage', 'Etap 1/3: muzykę analizujesz osobno w Gemini, używając Promptu 1. Teraz zapisuję bazę V5 dla reżysera wideo; nie wykonuję ponownej analizy muzyki lokalnie.', 'warn');
       if ($('audioAnalysisSummary')) $('audioAnalysisSummary').textContent = 'Pomiary audio zostaną wstrzyknięte lokalnie przy imporcie JSON V5.';
       measurements = {
         status: 'DEFERRED_TO_LOCAL_PLAN_IMPORT',
