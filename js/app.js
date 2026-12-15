@@ -16,7 +16,7 @@ let MB = null, mediaInput = null, videoTrack = null, videoSink = null;
 let videoFile=null,audioFile=null,videoUrl=null,audioUrl=null,videoDuration=0,audioDuration=0,videoFirstTimestamp=0,videoReady=false,audioReady=false;
 let sourceVideoWidth=0,sourceVideoHeight=0,sourceVideoFps=0,sourceVideoBitrate=0,sourceVideoStatsEstimated=false;
 let plan=null,previewTime=0,previewPlaying=false,previewRaf=0,previewStartClock=0,previewStartTime=0,previewDrawBusy=false,previewToken=0;
-let audioDiagnostics=null,decodedAudioCache=null,outputBlobUrl=null,rendering=false,renderCancelled=false;
+let audioDiagnostics=null,decodedAudioCache=null,audioAnalysisPromise=null,audioAnalysisFile=null,outputBlobUrl=null,rendering=false,renderCancelled=false;
 const frameCache = new Map();
 const sourceFrameBlobs = new Map();
 let sourceFrameBlobBytes = 0;
@@ -65,29 +65,37 @@ function sleep(ms=0){return new Promise(r=>setTimeout(r,ms))}
 function safeName(s){return String(s||'edit-studio').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'edit-studio'}
 async function ensureMediabunny(){if(MB)return MB;setEngineState('ŁADOWANIE SILNIKA','loading');try{MB=await import(MEDIABUNNY_URL);if(!MB.Input||!MB.CanvasSink||!MB.Output)throw new Error('Moduł nie udostępnia wymaganych funkcji.');setEngineState('MEDIABUNNY GOTOWY','ok');return MB}catch(e){setEngineState('BRAK SILNIKA','');throw new Error('Nie udało się załadować bezpłatnego silnika Mediabunny. Włącz internet i otwórz stronę w aktualnym Chrome. Pliki nie są wysyłane na serwer. Szczegóły: '+(e.message||e))}}
 async function loadVideoEngine(file){
- const lib=await ensureMediabunny();setEngineState('DEKODOWANIE FILMU','loading');
+ const lib=await ensureMediabunny();
+ setEngineState('DEKODOWANIE FILMU','loading');
  mediaInput=new lib.Input({formats:lib.ALL_FORMATS,source:new lib.BlobSource(file)});
- videoTrack=await mediaInput.getPrimaryVideoTrack();if(!videoTrack)throw new Error('W pliku nie znaleziono ścieżki wideo.');
- const canDecode=await videoTrack.canDecode();if(!canDecode)throw new Error('Przeglądarka nie ma dekodera zgodnego z tym filmem. Spróbuj MP4 H.264.');
- const endTimestamp=await videoTrack.computeDuration();const firstTimestamp=await videoTrack.getFirstTimestamp();videoFirstTimestamp=Number.isFinite(Number(firstTimestamp))?Number(firstTimestamp):0;
- const relativeDuration=Number(endTimestamp)-videoFirstTimestamp;if(Number.isFinite(relativeDuration)&&relativeDuration>0)videoDuration=relativeDuration;
- sourceVideoWidth=Number(await videoTrack.getDisplayWidth())||0;sourceVideoHeight=Number(await videoTrack.getDisplayHeight())||0;sourceVideoFps=0;sourceVideoBitrate=0;sourceVideoStatsEstimated=false;
- // Estimate bitrate from a short packet sample; estimate FPS from actual frame timestamps.
- const statsJobs=[];
- if(typeof videoTrack.computePacketStats==='function')statsJobs.push(videoTrack.computePacketStats(180).then(v=>({kind:'packets',value:v})).catch(()=>null));
- if(typeof videoTrack.computeFrameRateMetrics==='function')statsJobs.push(videoTrack.computeFrameRateMetrics({targetPacketCount:180}).then(v=>({kind:'fps',value:v})).catch(()=>null));
- const statsResults=await Promise.all(statsJobs);
- for(const item of statsResults){
-   if(!item?.value)continue;
-   if(item.kind==='packets'&&Number.isFinite(item.value.averageBitrate)&&item.value.averageBitrate>0)sourceVideoBitrate=item.value.averageBitrate;
-   if(item.kind==='fps'&&Number.isFinite(item.value.bestGuessFrameRate)&&item.value.bestGuessFrameRate>1)sourceVideoFps=item.value.bestGuessFrameRate;
-   if(item.kind==='packets'&&!sourceVideoFps&&Number.isFinite(item.value.averagePacketRate)&&item.value.averagePacketRate>1)sourceVideoFps=item.value.averagePacketRate;
- }
- sourceVideoStatsEstimated=sourceVideoFps>0||sourceVideoBitrate>0;
- videoSink=new lib.CanvasSink(videoTrack,{width:Math.min(1280,Math.max(1,sourceVideoWidth||1280)),poolSize:2});
- frameCache.clear();sourceFrameBlobs.clear();sourceFrameBlobBytes=0;setEngineState('DEKODER GOTOWY','ok');videoReady=true;
- $('previewState').textContent='Dekoder klatek gotowy';$('videoMeta').textContent=formatTime(videoDuration);$('decoderMeta').textContent='CanvasSink / uporządkowane dekodowanie';
- updateSourceQualitySummary();drawPlaceholder('FILM ZAŁADOWANY · CZEKA NA PLAN');updateReadyState();
+ videoTrack=await mediaInput.getPrimaryVideoTrack();
+ if(!videoTrack)throw new Error('W pliku nie znaleziono ścieżki wideo.');
+ const track=videoTrack;
+ const canDecode=await track.canDecode();
+ if(!canDecode)throw new Error('Przeglądarka nie ma dekodera zgodnego z tym filmem. Spróbuj MP4 H.264.');
+ const endTimestamp=await track.computeDuration();
+ const firstTimestamp=await track.getFirstTimestamp();
+ videoFirstTimestamp=Number.isFinite(Number(firstTimestamp))?Number(firstTimestamp):0;
+ const relativeDuration=Number(endTimestamp)-videoFirstTimestamp;
+ if(Number.isFinite(relativeDuration)&&relativeDuration>0)videoDuration=relativeDuration;
+ sourceVideoWidth=Number(await track.getDisplayWidth())||0;
+ sourceVideoHeight=Number(await track.getDisplayHeight())||0;
+ // FPS/bitrate packet probes are advisory only. Do not block the editor or prompt button on mobile.
+ sourceVideoFps=0;
+ sourceVideoBitrate=0;
+ sourceVideoStatsEstimated=false;
+ videoSink=new lib.CanvasSink(track,{width:Math.min(1280,Math.max(1,sourceVideoWidth||1280)),poolSize:2});
+ frameCache.clear();
+ sourceFrameBlobs.clear();
+ sourceFrameBlobBytes=0;
+ setEngineState('DEKODER GOTOWY','ok');
+ videoReady=true;
+ $('previewState').textContent='Dekoder klatek gotowy';
+ $('videoMeta').textContent=formatTime(videoDuration);
+ $('decoderMeta').textContent='CanvasSink / uporządkowane dekodowanie';
+ updateSourceQualitySummary();
+ drawPlaceholder('FILM ZAŁADOWANY · CZEKA NA PLAN');
+ updateReadyState();
  if(window.EDIT_STUDIO_V5_MEDIA_READY)await window.EDIT_STUDIO_V5_MEDIA_READY();
 }
 function updateReadyState(){const ok=!!(videoFile&&audioFile&&videoReady&&audioReady);$('makePromptBtn').disabled=!ok;$('audioAnalyseBtn').disabled=!(audioFile&&audioReady);$('previewState').textContent=ok?'Materiały gotowe':videoFile?'Dodaj muzykę':audioFile?'Dodaj film':'Oczekiwanie na materiały'}
@@ -96,7 +104,7 @@ function drawPlaceholder(text){ctx.fillStyle='#05070b';ctx.fillRect(0,0,canvas.w
 $('chooseVideoBtn').addEventListener('click',()=>$('videoInput').click());
 $('chooseAudioBtn').addEventListener('click',()=>$('audioInput').click());
 $('videoInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;stopPreview();videoFile=f;window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_SELECTED',{detail:{kind:'video',name:f.name,size:f.size}}));videoReady=false;plan=null;videoDuration=0;videoSink=null;videoTrack=null;sourceVideoWidth=0;sourceVideoHeight=0;sourceVideoFps=0;sourceVideoBitrate=0;sourceVideoStatsEstimated=false;updateSourceQualitySummary();frameCache.clear();sourceFrameBlobs.clear();sourceFrameBlobBytes=0;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('videoName').textContent=f.name+' · '+fmtSize(f.size);$('videoBox').classList.add('ready');$('planBox').value='';renderClipList();renderTimeline();updateReadyPlan();$('mediaMessage').textContent='Film wybrany. Przygotowuję dekoder klatek…';const meta=$('metadataVideo');meta.src=videoUrl;meta.load();meta.onloadedmetadata=()=>{if(Number.isFinite(meta.duration)){videoDuration=meta.duration;$('videoMeta').textContent=formatTime(videoDuration);updateReadyState()}};try{await loadVideoEngine(f);$('mediaMessage').textContent='Film załadowany. Plik pozostaje lokalnie w przeglądarce.';$('mediaMessage').className='message good'}catch(err){setEngineState('BŁĄD DEKODERA','');videoReady=false;$('mediaMessage').textContent=err.message;$('mediaMessage').className='message bad';setStatus('planMessage',err.message,'bad')}updateReadyState();window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_READY',{detail:{kind:'video',ok:videoReady,name:f.name}}));e.target.value=''});
-$('audioInput').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;audioFile=f;window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_SELECTED',{detail:{kind:'audio',name:f.name,size:f.size}}));audioReady=false;audioDiagnostics=null;decodedAudioCache=null;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(f);musicAudio.src=audioUrl;musicAudio.load();$('audioName').textContent=f.name+' · '+fmtSize(f.size);$('audioBox').classList.add('ready');musicAudio.onloadedmetadata=async()=>{audioDuration=musicAudio.duration||0;audioReady=audioDuration>0;$('audioMeta').textContent=formatTime(audioDuration);updateReadyState();if(window.EDIT_STUDIO_V5_AUDIO_READY)await window.EDIT_STUDIO_V5_AUDIO_READY();window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_READY',{detail:{kind:'audio',ok:audioReady,name:f.name}}))};musicAudio.onerror=()=>{setStatus('planMessage','Nie udało się odczytać ścieżki dźwiękowej. Wybierz MP3/M4A/WAV albo MP4/MOV zawierający obsługiwany dźwięk.','bad');window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_READY',{detail:{kind:'audio',ok:false,name:f.name}}))};$('mediaMessage').textContent='Muzyka wybrana. Możesz odsłuchać ją w odtwarzaczu.';$('mediaMessage').className='message good';updateReadyState();e.target.value=''});
+$('audioInput').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;audioFile=f;window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_SELECTED',{detail:{kind:'audio',name:f.name,size:f.size}}));audioReady=false;audioDiagnostics=null;decodedAudioCache=null;audioAnalysisPromise=null;audioAnalysisFile=null;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(f);musicAudio.src=audioUrl;musicAudio.load();$('audioName').textContent=f.name+' · '+fmtSize(f.size);$('audioBox').classList.add('ready');musicAudio.onloadedmetadata=async()=>{audioDuration=musicAudio.duration||0;audioReady=audioDuration>0;$('audioMeta').textContent=formatTime(audioDuration);updateReadyState();if(window.EDIT_STUDIO_V5_AUDIO_READY)await window.EDIT_STUDIO_V5_AUDIO_READY();window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_READY',{detail:{kind:'audio',ok:audioReady,name:f.name}}))};musicAudio.onerror=()=>{setStatus('planMessage','Nie udało się odczytać ścieżki dźwiękowej. Wybierz MP3/M4A/WAV albo MP4/MOV zawierający obsługiwany dźwięk.','bad');window.dispatchEvent(new CustomEvent('EDIT_STUDIO_MEDIA_FILE_READY',{detail:{kind:'audio',ok:false,name:f.name}}))};$('mediaMessage').textContent='Muzyka wybrana. Możesz odsłuchać ją w odtwarzaczu.';$('mediaMessage').className='message good';updateReadyState();e.target.value=''});
 async function checkDevice(){
  try{
   const lib=await ensureMediabunny(),width=Number(plan?.output?.width||$('resolution').value||720),height=Number(plan?.output?.height||Math.round(width*16/9)),fps=Number(plan?.output?.fps||$('fps').value||30),sampleRate=Number(plan?.output?.audio_sample_rate||48000);
@@ -119,11 +127,27 @@ function fftInPlace(re,im){
   for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let k=0;k<half;k++){const uR=re[i+k],uI=im[i+k],vR=re[i+k+half]*wr-im[i+k+half]*wi,vI=re[i+k+half]*wr+im[i+k+half]*wi;re[i+k]=uR+vR;im[i+k]=uI+vI;re[i+k+half]=uR-vR;im[i+k+half]=uI-vI;const nr=wr*wlenR-wi*wlenI;wi=wr*wlenI+wi*wlenR;wr=nr}}
  }
 }
-function makeBeatAnalysis(buffer){
+function yieldToBrowser(){return new Promise(resolve=>setTimeout(resolve,0))}
+function reportAudioProgress(callback,phase,completed,total){
+ if(typeof callback!=='function')return;
+ const safeTotal=Math.max(1,Number(total)||1);
+ try{callback({phase,completed,total:safeTotal,progress:Math.max(0,Math.min(1,(Number(completed)||0)/safeTotal))})}catch(_){}
+}
+async function makeBeatAnalysis(buffer,onProgress=null){
  const maxDuration=Math.min(buffer.duration||0,120),sr=buffer.sampleRate,stride=Math.max(1,Math.round(sr/11025)),analysisRate=sr/stride;
  const sourceLength=Math.min(buffer.length,Math.floor(maxDuration*sr)),monoLength=Math.ceil(sourceLength/stride),mono=new Float32Array(monoLength),channels=buffer.numberOfChannels;
  const data=[];for(let c=0;c<channels;c++)data.push(buffer.getChannelData(c));
- for(let i=0,j=0;i<sourceLength;i+=stride,j++){let v=0;for(let c=0;c<channels;c++)v+=data[c][i]||0;mono[j]=v/channels}
+ const downsampleChunk=32768;
+ for(let start=0;start<monoLength;start+=downsampleChunk){
+  const end=Math.min(monoLength,start+downsampleChunk);
+  for(let j=start;j<end;j++){
+   const i=j*stride;let v=0;
+   for(let c=0;c<channels;c++)v+=data[c][i]||0;
+   mono[j]=v/channels;
+  }
+  reportAudioProgress(onProgress,'downsample',end,monoLength);
+  await yieldToBrowser();
+ }
  const N=1024,hop=256,half=N>>1,frames=Math.max(1,Math.floor((mono.length-N)/hop)+1),hann=new Float32Array(N);
  for(let i=0;i<N;i++)hann[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
  const re=new Float32Array(N),im=new Float32Array(N),prev=new Float32Array(half+1),flux=new Float32Array(frames),rms=new Float32Array(frames);
@@ -133,52 +157,99 @@ function makeBeatAnalysis(buffer){
   rms[f]=Math.sqrt(energy/N);fftInPlace(re,im);let sum=0;
   for(let k=2;k<=half;k++){const mag=Math.hypot(re[k],im[k]);const d=Math.max(0,mag-prev[k]);const weight=k<18?1.18:k<120?1.0:.82;sum+=d*weight;prev[k]=mag}
   flux[f]=sum;
+  if((f+1)%24===0){reportAudioProgress(onProgress,'fft',f+1,frames);await yieldToBrowser()}
  }
+ reportAudioProgress(onProgress,'fft',frames,frames);
  // Local adaptive peak picking, followed by a minimum-spacing pass.
  const peaks=[],globalMax=Math.max(...Array.from(flux).filter(Number.isFinite),.000001),localRadius=Math.max(4,Math.round(0.32*analysisRate/hop));
  for(let i=2;i<frames-2;i++){
   let local=0,n=0;for(let j=Math.max(0,i-localRadius);j<=Math.min(frames-1,i+localRadius);j++){local+=flux[j];n++}local/=Math.max(1,n);
   if(flux[i]>=flux[i-1]&&flux[i]>flux[i+1]&&flux[i]>local*1.42&&flux[i]>globalMax*.035){peaks.push({frame:i,time:(i*hop+N/2)/analysisRate,strength:flux[i]/globalMax})}
+  if((i+1)%256===0){reportAudioProgress(onProgress,'peaks',i+1,frames);await yieldToBrowser()}
  }
  const spaced=[];for(const p of peaks.sort((a,b)=>b.strength-a.strength)){if(spaced.every(q=>Math.abs(q.time-p.time)>.105))spaced.push(p);if(spaced.length>=90)break}spaced.sort((a,b)=>a.time-b.time);
  // Estimate tempo using autocorrelation of the onset envelope over a practical BPM range.
- const frameRate=analysisRate/hop;let best={bpm:0,lag:0,score:0},scores=[];
- for(let bpm=65;bpm<=185;bpm+=.5){const lag=Math.max(2,Math.round(frameRate*60/bpm));let xy=0,xx=0,yy=0;for(let i=lag;i<frames;i++){const a=flux[i],b=flux[i-lag];xy+=a*b;xx+=a*a;yy+=b*b}const score=xy/Math.sqrt(Math.max(1e-12,xx*yy));scores.push(score);if(score>best.score)best={bpm,lag,score}}
+ const frameRate=analysisRate/hop;let best={bpm:0,lag:0,score:0},bpmStep=0;
+ for(let bpm=65;bpm<=185;bpm+=.5){
+  const lag=Math.max(2,Math.round(frameRate*60/bpm));let xy=0,xx=0,yy=0;
+  for(let i=lag;i<frames;i++){const a=flux[i],b=flux[i-lag];xy+=a*b;xx+=a*a;yy+=b*b}
+  const score=xy/Math.sqrt(Math.max(1e-12,xx*yy));
+  if(score>best.score)best={bpm,lag,score};
+  bpmStep++;
+  if(bpmStep%8===0){reportAudioProgress(onProgress,'tempo',bpmStep,241);await yieldToBrowser()}
+ }
+ reportAudioProgress(onProgress,'tempo',241,241);
  // Prefer a stable interval between detected attacks when the pattern is consistent.
  const intervals=[];for(let i=1;i<spaced.length;i++){const d=spaced[i].time-spaced[i-1].time;if(d>=.32&&d<=.96)intervals.push(d)}
  const median=a=>{if(!a.length)return null;const z=[...a].sort((x,y)=>x-y);return z[Math.floor(z.length/2)]};
  const medInterval=median(intervals),mad=medInterval===null?Infinity:median(intervals.map(x=>Math.abs(x-medInterval))),peakConsistency=medInterval?Math.max(0,1-(mad||0)/Math.max(.001,medInterval*.2)):0;
  let period=best.bpm?60/best.bpm:null;
- // A mean of a stable interval train avoids the alternating +/- frame-quantisation bias of the median.
  const stableIntervals=medInterval===null?[]:intervals.filter(x=>Math.abs(x-medInterval)<=Math.max(.045,medInterval*.085));
  const intervalMean=stableIntervals.length?stableIntervals.reduce((a,b)=>a+b,0)/stableIntervals.length:null;
  if(intervalMean!==null&&stableIntervals.length>=5&&mad<Math.min(.085,medInterval*.16))period=intervalMean;
  if(!period||period<.32||period>.96)period=best.bpm?60/best.bpm:null;
  const bpm=period?60/period:0;
  // Align phase against the detected attacks (rather than a coarse FFT frame boundary).
- let phase=0,phaseScore=-1;if(period){const phaseSteps=Math.max(80,Math.ceil(period/.004));for(let j=0;j<phaseSteps;j++){const ph=j*period/phaseSteps;let score=0;for(const pk of spaced){const wrapped=((pk.time-ph+period/2)%period+period)%period-period/2;const d=Math.abs(wrapped);if(d<.13)score+=pk.strength*Math.exp(-.5*(d/.055)*(d/.055))}if(score>phaseScore){phaseScore=score;phase=ph}}}
+ let phase=0,phaseScore=-1;
+ if(period){
+  const phaseSteps=Math.max(80,Math.ceil(period/.004));
+  for(let j=0;j<phaseSteps;j++){
+   const ph=j*period/phaseSteps;let score=0;
+   for(const pk of spaced){const wrapped=((pk.time-ph+period/2)%period+period)%period-period/2;const d=Math.abs(wrapped);if(d<.13)score+=pk.strength*Math.exp(-.5*(d/.055)*(d/.055))}
+   if(score>phaseScore){phaseScore=score;phase=ph}
+   if((j+1)%24===0){reportAudioProgress(onProgress,'phase',j+1,phaseSteps);await yieldToBrowser()}
+  }
+ }
  const beats=[];if(period&&bpm>=62&&bpm<=190){let t=phase;while(t<maxDuration&&beats.length<320){let corrected=t,nearest=null,dist=.055;for(const pk of spaced){const d=Math.abs(pk.time-t);if(d<dist){dist=d;nearest=pk.time}}if(nearest!==null)corrected=nearest;beats.push(Number(corrected.toFixed(3)));t+=period}}
  const halfBeats=[];if(period&&bpm>=62&&bpm<=190){let t=phase;while(t<maxDuration&&halfBeats.length<640){halfBeats.push(Number(t.toFixed(3)));t+=period/2}}
  const transients=spaced.sort((a,b)=>b.strength-a.strength).slice(0,90).sort((a,b)=>a.time-b.time).map(p=>({time:Number(p.time.toFixed(3)),strength:Number(Math.min(1,p.strength).toFixed(3))}));
- let maxRms=.00001;for(const val of rms)if(val>maxRms)maxRms=val;const bucketCount=Math.min(24,Math.ceil(maxDuration/2)),buckets=[];
+ let maxRms=.00001;for(const val of rms)if(val>maxRms)maxRms=val;
+ const bucketCount=Math.min(24,Math.ceil(maxDuration/2)),buckets=[];
  for(let j=0;j<bucketCount;j++){const a=Math.floor(j*rms.length/bucketCount),z=Math.max(a+1,Math.floor((j+1)*rms.length/bucketCount));let sum=0;for(let k=a;k<z;k++)sum+=rms[k];buckets.push({time:Number((j*maxDuration/bucketCount).toFixed(2)),energy:Number((sum/(z-a)/maxRms).toFixed(3))})}
- // Short energy curve (0.5 s bins) gives Gemini section-level dynamics without sending raw audio features.
  const energyCurve=[],binSeconds=.5,binFrames=Math.max(1,Math.round(binSeconds*frameRate));
  for(let start=0;start<rms.length;start+=binFrames){const end=Math.min(rms.length,start+binFrames);let sum=0,peak=0;for(let k=start;k<end;k++){sum+=rms[k];peak=Math.max(peak,rms[k])}energyCurve.push({time:Number((start/frameRate).toFixed(2)),mean:Number((sum/Math.max(1,end-start)/maxRms).toFixed(3)),peak:Number((peak/maxRms).toFixed(3))})}
  const confidence=Math.max(0,Math.min(1,Math.max((best.score-.025)/.22,peakConsistency*.78)));
+ reportAudioProgress(onProgress,'complete',1,1);
  return{duration:buffer.duration,analysedDuration:maxDuration,sampleRate:sr,analysisRate:Number(analysisRate.toFixed(1)),bpm:confidence>.12&&bpm?Number(bpm.toFixed(1)):null,tempoConfidence:Number(confidence.toFixed(2)),beatPeriod:confidence>.12&&period?Number(period.toFixed(4)):null,beatPhase:confidence>.12&&period?Number(phase.toFixed(3)):null,beats,halfBeats,strongTransients:transients,buckets,energyCurve,frameRate:Number(frameRate.toFixed(2))};
+}
+async function ensureAudioDiagnostics(onProgress=null){
+ const file=audioFile;
+ if(!file)throw new Error('Najpierw wybierz lokalny plik audio.');
+ if(audioAnalysisPromise&&audioAnalysisFile===file)return await audioAnalysisPromise;
+ const job=(async()=>{
+  const buffer=decodedAudioCache||await decodeAudioFile(file);
+  if(audioFile!==file)throw new Error('Plik audio został zmieniony podczas analizy. Uruchom ją ponownie.');
+  if(audioDiagnostics){decodedAudioCache=buffer;return audioDiagnostics}
+  const result=await makeBeatAnalysis(buffer,onProgress);
+  if(audioFile!==file)throw new Error('Plik audio został zmieniony podczas analizy. Uruchom ją ponownie.');
+  decodedAudioCache=buffer;
+  audioDiagnostics=result;
+  return result;
+ })();
+ audioAnalysisPromise=job;
+ audioAnalysisFile=file;
+ try{return await job}
+ finally{if(audioAnalysisPromise===job){audioAnalysisPromise=null;audioAnalysisFile=null}}
 }
 async function analyseAudio(){
  if(!audioFile)return;
+ const selectedFile=audioFile;
  try{
-  setStatus('planMessage','Analizuję rytm muzyki (ataki, tempo i siatkę beatów)…','');$('audioAnalyseBtn').disabled=true;
-  const b=decodedAudioCache||await decodeAudioFile(audioFile);decodedAudioCache=b;
-  audioDiagnostics=makeBeatAnalysis(b);
+  setStatus('planMessage','Analizuję rytm muzyki lokalnie. Interfejs pozostaje dostępny…','');
+  $('audioAnalyseBtn').disabled=true;
+  $('audioAnalysisSummary').textContent='Analiza muzyki: przygotowanie danych…';
+  audioDiagnostics=await ensureAudioDiagnostics(progress=>{
+   const phases={downsample:'Przygotowanie próbki audio',fft:'Analiza widma i ataków',peaks:'Wykrywanie transjentów',tempo:'Szukanie tempa',phase:'Dopasowanie fazy rytmu',complete:'Kończenie'};
+   $('audioAnalysisSummary').textContent='Analiza muzyki: '+(phases[progress.phase]||progress.phase)+' · '+Math.round(progress.progress*100)+'%. Możesz nadal korzystać ze strony.';
+  });
   const bpm=audioDiagnostics.bpm?audioDiagnostics.bpm+' BPM':'niepewne tempo';
   $('audioAnalysisSummary').textContent='Analiza gotowa: '+bpm+' · pewność '+Math.round(audioDiagnostics.tempoConfidence*100)+'% · '+audioDiagnostics.beats.length+' punktów siatki rytmu · '+audioDiagnostics.strongTransients.length+' mocnych ataków. Analiza obejmuje pierwsze '+audioDiagnostics.analysedDuration.toFixed(1)+' s utworu.';
-  setStatus('planMessage','Analiza muzyki gotowa. Siatka rytmu i ataki zostaną przekazane Gemini oraz wykorzystane do korekty cięć.','good');
- }catch(e){audioDiagnostics=null;$('audioAnalysisSummary').textContent='Nie udało się przeanalizować muzyki: '+e.message;setStatus('planMessage','Analiza muzyki nie powiodła się: '+e.message,'warn')}
- finally{$('audioAnalyseBtn').disabled=!audioFile}
+  setStatus('planMessage','Analiza muzyki gotowa. Siatka rytmu i ataki są dostępne dla Gemini.','good');
+ }catch(e){
+  if(audioFile===selectedFile)audioDiagnostics=null;
+  $('audioAnalysisSummary').textContent='Nie udało się przeanalizować muzyki: '+e.message;
+  setStatus('planMessage','Analiza muzyki nie powiodła się: '+e.message,'warn');
+ }finally{$('audioAnalyseBtn').disabled=!(audioFile&&audioReady)}
 }
 $('audioAnalyseBtn').addEventListener('click',analyseAudio);
 function currentTransitionList(){return Object.entries(IMPLEMENTED_TRANSITIONS).map(([k,v])=>'- '+k+': '+v.desc).join('\n')}
