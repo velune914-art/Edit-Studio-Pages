@@ -971,12 +971,18 @@ function normalizePlan(plan,options={}){
         record(base+'.camera_tracking','removed_tracking_for_clean_cut_profile','Camera tracking wyłączono w podstawowym profilu CREATE_EDIT.');
         warnings.push('Klip '+(clip.id||i+1)+': camera tracking wyłączono w profilu clean-cut.');
       }
+      if(cleanProfile&&clip.layer!==0){
+        const previousLayer=clip.layer;
+        clip.layer=0;
+        record(base+'.layer','forced_layer_zero_for_clean_cut_profile','Warstwę '+String(previousLayer)+' zamieniono na 0. Profil CUTS ONLY nie używa warstw równoległych.');
+      }
     });
   }
-  if(cleanProfile&&Array.isArray(rp?.transitions)&&rp.transitions.length&&rp.transitions.every(t=>isObject(t)&&t.type==='cut'&&Number(t.duration)===0)){
+  if(cleanProfile&&Array.isArray(rp?.transitions)&&rp.transitions.length){
     const count=rp.transitions.length;
     rp.transitions=[];
-    record('render_plan.transitions','removed_zero_duration_cut_annotations','Usunięto '+count+' jawnych adnotacji cut duration=0; granice klipów same definiują cięcia.');
+    record('render_plan.transitions','removed_transitions_for_clean_cut_profile','Usunięto '+count+' rekordów przejść. W aktualnym profilu CUTS ONLY granice są zwykłymi stykami klipów.');
+    warnings.push('W profilu CUTS ONLY usunięto wszystkie rekordy render_plan.transitions.');
   }
   return{plan:normalized,changes,warnings};
 }

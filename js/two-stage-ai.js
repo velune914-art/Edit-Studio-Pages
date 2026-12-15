@@ -390,98 +390,84 @@
   function buildVideoDirectorPrompt(basePrompt, blueprint) {
     const json = JSON.stringify(blueprint, null, 2);
     let revised = String(basePrompt || '');
-    revised = replacePromptRule(
-      revised,
-      '- Używaj wyłącznie zwykłych cięć. Klipy muszą stykać się dokładnie na osi czasu: bez overlapów, bez przejść, bez gaps i bez równoczesnych warstw. Pierwszy klip zaczyna się na 0, a timeline_end ostatniego klipu wyznacza output.duration.',
-      '- Reżyseruj mocny, dynamiczny edit TikTok. Czyste cięcia są bazą, ale wolno i warto używać przejść oraz efektów V5, gdy mają wyraźny cel muzyczny lub wizualny. Nakładanie klipów jest dozwolone wyłącznie wewnątrz poprawnie zdefiniowanego transition i z maksymalnie dwiema warstwami naraz. Pierwszy klip zaczyna się na 0. Każde przejście musi mieścić się w overlapie dwóch klipów.'
-    );
-    revised = replacePromptRule(
-      revised,
-      '- Każdy klip ma effects:[] albo nie zawiera pola effects. Nie twórz speed_ramp, zoom, flash, shake, tracking ani żadnego innego efektu. Nie dodawaj camera_tracking.',
-      '- Efekty V5 są dozwolone selektywnie: zoom, shake, blur, flash, glitch, monochrome, saturation, vignette, contrast, brightness, rotate i speed_ramp. Każdy efekt wymaga poprawnych pól type/start/end i tylko parametrów obsługiwanych przez V5. Speed ramp wymaga points:[{at,speed}]. Nie dodawaj camera_tracking w tym profilu. Nie dodawaj efektów dekoracyjnie ani na wszystkich klipach.'
-    );
-    revised = replacePromptRule(
-      revised,
-      '- Ustaw render_plan.transitions:[] i render_plan.gaps:[]. Nie dodawaj pola render_plan.ending. W podstawowym profilu output.duration ma równać się końcowi ostatniego klipu; output.ending pomiń, jeśli nie istnieje rzeczywisty ogon.',
-      '- Wymagane są tablice render_plan.transitions i render_plan.gaps. transitions mogą być puste, jeśli zwykłe cięcia są lepsze; obsługiwane typy: crossfade, flash, whip_left, whip_right, whip_up, whip_down, zoom, spin, glitch. Każdy transition ma from_clip, to_clip, type, start i duration; musi odpowiadać rzeczywistemu overlapowi. gaps pozostaw puste, chyba że jest świadomie zaplanowana przerwa. Nie dodawaj pola render_plan.ending; output.duration ma odpowiadać końcowi timeline.'
-    );
-
     const algorithmStart = revised.indexOf('ALGORYTM REŻYSERSKI V5 — WYKONAJ CAŁY PROCES:');
     const contractStart = revised.indexOf('KONTRAKT TECHNICZNY CREATE_EDIT V5', algorithmStart);
-    const highImpactAlgorithm = [
-      'ALGORYTM REŻYSERSKI V5 — HIGH-IMPACT EDITORIAL PASS',
-      'A. ZIDENTYFIKUJ ŹRÓDŁO',
-      '- Rozpoznaj, czy wejście jest surowym footage, trailerem, gotowym editem, performance, highlight reel czy mieszanką. Jeżeli źródło jest już zmontowanym trailerem, nie traktuj go jako jednego ujęcia.',
-      '- Wykryj prawdziwe granice źródłowych ujęć na podstawie obrazu. Lokalna mapa 4 Hz jest jedynie orientacyjna i może pominąć szybkie cięcia. Dla każdej wybranej sceny sprawdź klatki na granicach i nie przecinaj losowo kilku ujęć źródłowych.',
-      '- Zbuduj wewnętrzny indeks ujęć: source in/out, zawartość, akcja, kompozycja 9:16, ruch, emocja i pewność.',
+    const cutsOnlyAlgorithm = [
+      'ALGORYTM REŻYSERSKI V5 — CUTS ONLY EDITORIAL PASS',
+      'A. ZIDENTYFIKUJ MATERIAŁ I JEGO NATURALNE GRANICE',
+      '- Rozpoznaj rodzaj źródła: surowe nagranie, trailer zmontowany wcześniej, gotowy fan edit, performance, highlight reel lub materiał mieszany.',
+      '- Jeżeli źródło ma już własne cięcia, rozpoznaj je i traktuj jako prawdziwą strukturę obrazu. Nie analizuj całego trailera jak jednego ujęcia i nie tnij losowo przez istniejące sceny.',
+      '- Lokalna mapa granic jest tylko orientacyjna. Zweryfikuj wzrokowo każdą ważną granicę w samym filmie. Odróżnij zmianę ujęcia od ruchu kamery, błysku, zmiany ostrości, ekspozycji lub zasłonięcia obrazu.',
+      '- Zbuduj indeks wszystkich użytecznych ujęć: source in/out, co widać, akcja, skala planu, ruch, emocja, czytelność, kompozycja 9:16 oraz pewność granic.',
       '',
-      'B. REŻYSERUJ, NIE LOSUJ',
-      '- Znajdź najlepsze momenty: najmocniejszą akcję, twarz/reakcję, reveal, zmianę stanu, ruch, napięcie, detal i payoff. Nie używaj wszystkich ujęć tylko dlatego, że istnieją.',
-      '- Każde ujęcie musi wnosić nową informację, emocję, skalę, punkt widzenia lub świadomy powrót motywu. Odrzucaj powtórzenia bez celu.',
-      '- Zbuduj dynamiczny przebieg pasujący do materiału: hook, budowanie, kontrast, drop/climax, payoff i mocny finał tylko tam, gdzie źródło rzeczywiście je umożliwia.',
-      '- Użytkownik oczekuje wyrazistego, profesjonalnego TikTok edit: odważnego tempa, selekcji najlepszych klatek, mocnych akcentów i kontrolowanych efektów. Nie rób generycznego pokazu kolejnych scen.',
+      'B. WYBIERZ UJĘCIA, NIE WYPEŁNIAJ OSI NA SIŁĘ',
+      '- Wybieraj najlepsze i najbardziej czytelne momenty. Każdy klip ma wnieść nową informację, reakcję, akcję, punkt widzenia, skalę, emocję lub celowy powrót motywu.',
+      '- Odrzucaj słabe, nieczytelne, przypadkowe i redundantne ujęcia. Nie musisz używać wszystkich scen źródłowych.',
+      '- Nie powtarzaj tego samego fragmentu bez konkretnego powodu montażowego. Jeżeli powrót motywu działa, odnotuj go i uzasadnij.',
+      '- Zbuduj naturalny przebieg: mocne otwarcie, rozwinięcie, kontrast, narastanie, kulminacja i payoff tylko wtedy, gdy materiał i utwór rzeczywiście na to pozwalają.',
+      '- Nie wymuszaj określonej liczby klipów. Liczba wynika z długości filmu, struktury muzyki, czytelności obrazu oraz preferencji gęstości Auto/Mało/Średnio/Dużo.',
       '',
-      'C. MUZYKA JEST MAPĄ CZASU',
-      '- Music blueprint jest nadrzędnym źródłem beatów, sekcji, akcentów, energii i wytycznych. Wszystkie jego pomiarowe timestampy są niezmienne.',
-      '- Nie tnij na każdym beacie. Wybieraj ważne downbeaty, dropy, mocne akcenty, frazy i świadome off-grid moments.',
-      '- Dla każdej ważnej kotwicy zdecyduj: cut przed/na/po, ruch wewnątrz ujęcia, hold, transition impact albo świadome pominięcie. Uzasadnij wybór w rationale.',
-      '- Jeżeli powtarzające się podobne bity wcześniej dostały zmianę obrazu, sprawdź kolejne podobne bity. Złamanie wzorca ma być celowe i przygotowane, nigdy przypadkową luką.',
-      '- Jeśli trailer już ma mocne cięcie blisko kotwicy muzycznej, zachowaj je zamiast nakładać drugi efekt.',
+      'C. USTAL DOKŁADNIE, CO POWODUJE ZMIANĘ KLIPU',
+      '- Music blueprint jest nadrzędnym źródłem czasu muzyki. Nie zmieniaj, nie zaokrąglaj i nie wymyślaj jego pomiarowych timestampów.',
+      '- Rozróżniaj główny beat, downbeat, backbeat, offbeat, subdivizję, mocny transient, bas, fill, pauzę, wejście wokalu, granicę frazy i zmianę sekcji. Nie traktuj każdego słyszalnego dźwięku jako równorzędnego akcentu.',
+      '- Dla każdej istotnej zmiany obrazu ustal najbliższe znaczące zdarzenie muzyczne i zdecyduj, czy cięcie wypada przed nim, dokładnie na nim, po nim, pomiędzy beatami czy na granicy frazy.',
+      '- Wykorzystuj różnicę czasu przed/po zdarzeniu: cięcie może przygotować akcent, pokryć jego uderzenie albo pokazać reakcję po nim. Nie przesuwaj timestampu zdarzenia w blueprintie.',
+      '- Nie tnij mechanicznie na każdym beacie. Część beatów powinna pozostać bez zmiany obrazu, jeśli hold buduje napięcie, rytmiczne oczekiwanie albo kontrast.',
+      '- Przy podobnych lub powtarzających się akcentach porównaj wcześniejsze reakcje montażowe. Utrzymuj wzorzec, jeżeli daje rytmiczną spójność; złam go świadomie tylko wtedy, gdy kolejny obraz lub dźwięk uzasadnia kontrast/payoff.',
       '',
-      'D. EFEKTY I PRZEJŚCIA V5 SĄ NARZĘDZIAMI, NIE DEKORACJĄ',
-      '- Możesz używać obsługiwanych transition: crossfade, flash, whip_left, whip_right, whip_up, whip_down, zoom, spin, glitch. Wybieraj je według ruchu, energii, kierunku i akcentu muzycznego.',
-      '- Możesz używać efektów klipu: zoom, shake, blur, flash, glitch, monochrome, saturation, vignette, contrast, brightness, rotate i speed_ramp. Stosuj tylko te, które faktycznie poprawiają ujęcie.',
-      '- Efekt ma określony początek i koniec w sekundach lokalnych klipu. Transition ma from_clip, to_clip, type, start i duration; jego czas globalny musi mieścić się w overlapie obu klipów. Dla pary nakładających się klipów użyj różnych warstw 0 i 1; maksymalnie dwie warstwy obrazu naraz.',
-      '- Używaj mocnych efektów punktowo: impact/drop, reveal, wejście postaci, nagła zmiana rytmu lub kulminacja. Nie nakładaj kilku efektów bez powodu i nie dawaj identycznego transition na każdej granicy.',
-      '- Speed ramp wymaga params.points:[{at,speed}], gdzie at jest znormalizowane 0..1, a speed mieści się w ograniczeniach V5. Nie używaj parametrów, których renderer nie obsługuje.',
-      '- Camera tracking pozostaje wyłączony. Nie twórz BBox ani camera_tracking.',
+      'D. ZMIENIAJ DŁUGOŚĆ UJĘĆ ZGODNIE Z MUZYKĄ I OBRAZEM',
+      '- Wyznacz długość każdego klipu indywidualnie. Nie stosuj jednej stałej długości ani prostego wzoru „jeden beat = jeden klip”.',
+      '- Podczas budowania energii możesz stopniowo skracać ujęcia lub tworzyć krótkie serie cięć, ale każde ujęcie musi pozostać czytelne.',
+      '- W spokojnych, wokalnych, emocjonalnych lub narracyjnych fragmentach stosuj dłuższe holdy, jeśli ekspresja i muzyka na tym zyskują.',
+      '- Zestawiaj gęstość cięć z energią, gęstością rytmiczną, frazami, kontrastami i ruchem obrazu. Nie zakładaj, że głośniejszy fragment zawsze wymaga większej liczby klipów.',
+      '- Rozpoznawaj, ile zmian obrazu przypada na pojedynczy akcent, serię podobnych akcentów, takt, frazę i sekcję muzyczną.',
       '',
-      'E. UŁÓŻ I SPRAWDŹ CAŁĄ SEKWENCJĘ',
-      '- Timeline ma zaczynać się od 0 s. Wszystkie source ranges mieszczą się w prawdziwym filmie. Powtórzenie source range jest dozwolone tylko z intencją reżyserską.',
-      '- Upewnij się, że przejścia odpowiadają overlapom, są krótkie i czytelne. Jeżeli przejście osłabia cięcie lub zasłania akcję, usuń je i zostaw cut.',
-      '- Obejrzyj mentalnie całą sekwencję od początku do końca: rytm, narastanie, powtarzalne akcenty, płynność, czytelność, emocja i payoff. Nie wymyślaj ujęć, gestów ani źródłowych timestampów.',
+      'E. REGUŁY CUTS ONLY',
+      '- Używaj wyłącznie zwykłych, bezpośrednich cięć. Nie twórz stylizowanych przejść, przenikań, efektów, speed ramp, dodatkowego trackingu ani nakładania klipów.',
+      '- Każdy render_plan.clips[] ma layer:0 i effects:[] (lub puste pole effects). Każdy kolejny klip zaczyna się dokładnie tam, gdzie poprzedni się kończy.',
+      '- render_plan.transitions:[] i render_plan.gaps:[] muszą pozostać puste. Nie twórz przejść typu cut jako osobnych obiektów; granice są zwykłymi stykami klipów.',
+      '- Jeśli granica źródłowego ujęcia jest niepewna, wybierz wyłącznie zakres, który możesz uzasadnić. Nie ukrywaj niepewności przez dodawanie przejścia lub overlapu.',
       '',
-      'F. WYJŚCIE',
-      '- Zwróć dokładnie jeden JSON zgodny z pełnym kontraktem EDIT STUDIO V5 znajdującym się poniżej. Nie dodawaj własnych root fields ani komentarzy.',
-      '- audio_measurements pozostaw {}: importer wstrzyknie dokładne lokalne pomiary read-only. Nie kopiuj ani nie zmieniaj timestampów blueprintu.',
-      '- Każdy director_decisions.shots ma observation_id i render_clip_ids istniejące w końcowych tablicach scen/klipów, kanoniczne role V5 i konkretne rationale.',
-      '- Przed zwróceniem JSON sprawdź schema/version, IDs, source in/out, timeline start/end, overlap/transition, parametry efektów, FPS, duration i zgodność z czasem audio/wideo.'
+      'F. KONTROLA CAŁEJ SEKWENCJI',
+      '- Timeline zaczyna się w 0. Klipy są chronologiczne, stykowe i bez overlapów. output.duration równa się końcowi ostatniego klipu. Nie dodawaj sztucznego czarnego ogona ani ending.',
+      '- Wszystkie source_start/source_end mieszczą się w długości głównego filmu. Nie używaj czasów z audio ani innych załączników jako czasu źródłowego obrazu.',
+      '- Sprawdź każdy klip i każdą granicę względem muzyki, powtarzalność reakcji na podobne akcenty, rozkład długości i gęstość w kolejnych sekcjach.',
+      '- Sprawdź, czy początek przyciąga uwagę, środek nie staje się monotonną serią przypadkowych scen, a koniec ma sensowny payoff lub naturalne rozwiązanie.',
+      '',
+      'G. WYJŚCIE',
+      '- Zwróć dokładnie jeden JSON zgodny z pełnym kontraktem EDIT STUDIO V5 znajdującym się poniżej. Bez Markdown, komentarzy i dodatkowego tekstu.',
+      '- audio_measurements pozostaw {}: importer wstawi rzeczywiste lokalne pomiary read-only. Nie kopiuj ani nie zmieniaj timestampów blueprintu.',
+      '- Każde director_decisions.shots[].render_clip_ids musi wskazywać ID klipów istniejących w końcowym render_plan.clips[]. Po każdej zmianie klipów sprawdź wszystkie referencje.',
+      '- Przed zwróceniem JSON sprawdź wszystkie source ranges, ID, duration, chronologię, styki, warstwy, puste effects/transitions/gaps oraz zgodność czasu obrazu i audio.'
     ].join('\n');
-    if (algorithmStart >= 0 && contractStart > algorithmStart) {
-      revised = revised.slice(0, algorithmStart) + highImpactAlgorithm + '\n\n' + revised.slice(contractStart);
+
+    if (algorithmStart < 0 || contractStart <= algorithmStart) {
+      throw new Error('Nie znaleziono granic algorytmu i kontraktu V5. Baza promptu nie została bezpiecznie zmieniona.');
     }
-    const blockedRules = [
-      '- Używaj wyłącznie zwykłych cięć. Klipy muszą stykać się dokładnie na osi czasu: bez overlapów, bez przejść, bez gaps i bez równoczesnych warstw. Pierwszy klip zaczyna się na 0, a timeline_end ostatniego klipu wyznacza output.duration.',
-      '- Każdy klip ma effects:[] albo nie zawiera pola effects. Nie twórz speed_ramp, zoom, flash, shake, tracking ani żadnego innego efektu. Nie dodawaj camera_tracking.',
-      '- Ustaw render_plan.transitions:[] i render_plan.gaps:[]. Nie dodawaj pola render_plan.ending. W podstawowym profilu output.duration ma równać się końcowi ostatniego klipu; output.ending pomiń, jeśli nie istnieje rzeczywisty ogon.'
-    ];
-    if (blockedRules.some(rule => revised.includes(rule))) {
-      throw new Error('Prompt V5 zawiera jeszcze zakaz clean-cut/efektów, który nie został zastąpiony dla Etapu 2.');
-    }
+    revised = revised.slice(0, algorithmStart) + cutsOnlyAlgorithm + '\n\n' + revised.slice(contractStart);
+    const requiredRules = ['render_plan.transitions:[]','render_plan.gaps:[]','bez overlapów','effects:[]'];
+    const missingRules = requiredRules.filter(rule => !revised.includes(rule));
+    if (missingRules.length) throw new Error('Baza Promptu 2 nie zawiera wymaganych reguł CUTS ONLY: ' + missingRules.join(', '));
 
     const preface = [
-      'EDIT STUDIO — ETAP 2/2: VIDEO DIRECTOR',
-      'To jest etap reżyserii obrazu. Muzyka została przeanalizowana w Etapie 1. Dołączony MUSIC BLUEPRINT jest nadrzędnym źródłem struktury, beatów, akcentów i sekcji utworu.',
-      'Nie przesuwaj, nie zaokrąglaj, nie dopisuj ani nie usuwaj timestampów pomiarowych blueprintu. Możesz wybierać tylko te punkty, które mają sens dla obrazu. Nie wymuszaj cięcia na każdym beacie.',
-      'Analizuj film źródłowy samodzielnie: rozpoznaj wszystkie istniejące zmiany ujęć, ich granice, akcje i momenty wizualnie najmocniejsze. Nie traktuj gotowego trailera jako jednego klipu. Nie przecinaj losowo przez istniejące ujęcia; korzystaj z rzeczywistych granic lub świadomie zachowuj krótką mini-sekwencję.',
-      'PRIORYTET STYLU: użytkownik chce mocny, profesjonalny TikTok edit, nie prosty pokaz kolejnych scen. Buduj hook, napięcie, zmianę energii, klastry akcentów, zaskoczenie i payoff, ale wyłącznie wtedy, gdy materiał daje takie możliwości. Łącz precyzyjne cięcia z wybranymi efektami i przejściami V5. Nie dodawaj transition tylko dlatego, że istnieje w bibliotece.',
-      'REGUŁY NADRZĘDNE: Etap 2 jest profilem HIGH-IMPACT. Każda starsza wzmianka o clean-cut-only, effects:[] lub transitions:[] w dawnym algorytmie jest nieaktualna i została zastąpiona osobnym algorytmem poniżej. Zachowaj kontrakt techniczny V5, lecz korzystaj z jego obsługiwanych efektów i przejść selektywnie.',
-      'Do drugiego AI dołącz główny film źródłowy oraz wygenerowany PDF. Osobny plik muzyczny nie jest wymagany, ponieważ pełna analiza muzyki znajduje się w tym PDF. Jeśli użytkownik dołączy także audio, traktuj je jedynie jako odsłuch kontrolny; nie zmieniaj timestampów blueprintu.',
+      'EDIT STUDIO — ETAP 2/2: VIDEO DIRECTOR · CUTS ONLY',
+      'ZADANIE: przeanalizuj dołączony główny film i przygotuj wykonywalny plan V5 dla montażu złożonego wyłącznie ze zwykłych cięć. Nie twórz efektów ani stylizowanych przejść.',
+      'Music blueprint z Etapu 1 jest nadrzędnym źródłem struktury, beatów, akcentów, fraz i sekcji utworu. Nie przesuwaj, nie zaokrąglaj, nie dopisuj ani nie usuwaj jego pomiarowych timestampów.',
+      'Film źródłowy analizuj od początku do końca. Rozpoznaj prawdziwe istniejące cięcia, szczególnie gdy wejściem jest trailer lub gotowy edit. Nie przecinaj losowo przez ujęcia źródłowe.',
+      'Profil CUTS ONLY jest obowiązkowy: effects:[]; render_plan.transitions:[]; render_plan.gaps:[]; layer:0; brak overlapów, przenikań, efektów, speed ramp i camera_tracking. Zmiana ujęcia może być wyłącznie zwykłym cięciem na dokładnej granicy dwóch sąsiednich klipów.',
+      'Dołącz główny film źródłowy oraz PDF z tym promptem. Nie musisz dołączać osobnego pliku audio, ponieważ music_blueprint znajduje się poniżej i w PDF. Jeśli dodatkowy plik audio został dołączony, może służyć wyłącznie do odsłuchu kontrolnego. Nie zmieniaj timestampów blueprintu.',
       '',
       'MUSIC BLUEPRINT — ETAP 1 (ZWERYFIKOWANE WEJŚCIE):',
       json,
       '',
       'MAPOWANIE DO KONTRAKTU V5:',
-      '- music_analysis.sections[]: przepisz rozpoznane sekcje z blueprintu jako obiekty wyłącznie {type,start,end}. Obsługiwane type: intro, build, drop, breakdown, outro, verse, chorus, bridge, other. start/end są sekundami od początku soundtracku. pre_drop mapuj na build tylko wtedy, gdy rzeczywiście narasta napięcie; instrumental mapuj na other lub chorus zależnie od funkcji.',
-      '- music_analysis.phrases[]: przepisz rhythmic_phrases jako {start,end,energy}. start/end są sekundami. energy to energy_0_1 tylko jeśli istnieje i jest wiarygodne; nie wymyślaj. Zachowaj phrase_role, bars, confidence i opis w music_analysis.anchors.phrase_metadata[].',
-      '- music_analysis.anchors musi być obiektem, nigdy tablicą. W anchors.suggested umieść tylko najważniejsze, wybrane przez Ciebie kotwice, nie każdy beat. Każda sugestia ma mieć {type,time,edge,priority,confidence,rationale}. type wybierz z exact_beat, pre_beat, post_beat, half_beat, transient, off_grid_intentional; edge z clip_start, clip_end, transition_in, transition_out. time to absolutny timestamp blueprintu. W rationale opisz, jaki moment dźwięku powinien pokryć obraz/ujawnienie. Wybierz zwykle 8–40 najważniejszych punktów, zależnie od długości i struktury utworu.',
-      '- Zachowaj ważne harmonic_events, melodic_motifs, instrument_layers, vocal_cues, energy_curve oraz BPM/metrical context jako advisory metadata wewnątrz music_analysis.anchors (np. harmonic_events, melodic_motifs, instrument_layers, vocal_cues, energy_curve, track_context). Nie dodawaj tych pól na root music_analysis, bo jego kontrakt dopuszcza tylko sections, phrases, anchors, mood.',
-      '- music_analysis.mood ma być krótką, konkretną charakterystyką emocji, groove i dynamiki utworu; nie używaj pustych przymiotników typu „energetyczny” bez opisu zmian.',
-      '- Nie dodawaj nowego root field music_blueprint do V5 JSON. Blueprint jest wejściem reżyserskim; wynik musi pozostać dokładnie w kontrakcie edit-studio-plan v5. Jeżeli lokalne pomiary read-only z bazy promptu różnią się od blueprintu, blueprint jest nadrzędny dla decyzji muzycznych; lokalne pomiary są wyłącznie technicznym cross-checkiem.',
-      '- Użyj audio_measurements:{} w odpowiedzi. EDIT STUDIO wstawi swoje rzeczywiste lokalne pomiary audio read-only podczas importu.',
-      '- Dla każdej wybranej kotwicy zdecyduj, czy obraz ma zmienić się chwilę PRZED dźwiękiem (przygotowanie), NA dźwięku (impact), czy CHWILĘ PO (reakcja). Nie przesuwaj kotwicy; zmieniaj tylko moment cięcia/transition w jej sąsiedztwie.',
-      '- Transition nie jest automatycznie równoznaczny z cięciem. Jeśli beat wypada w środku transition, opisz, czy na beacie ma nastąpić pełne ujawnienie nowej sceny. transition powinien kończyć się na anchorze, jeśli ten anchor jest payoff/reveal, albo zaczynać na anchorze, jeśli jest samym impactem. Nie nakładaj efektu na istniejący mocny cut.',
-      '- Efekty i przejścia dobieraj do konkretnego ujęcia i timestampu. Długości podawaj w sekundach. Jako punkt wyjścia używaj krótkich akcentów: flash zwykle 2–5 klatek, whip/glitch/zoom zwykle 4–10 klatek, crossfade zwykle 6–14 klatek przy 30 FPS; dopasuj długość do materiału i FPS, nie traktuj zakresów jako obowiązku. Nie stosuj długich przejść, które rozmywają tempo. Każde przejście musi mieścić się w overlapie.',
+      '- music_analysis.sections[]: przepisz rozpoznane sekcje jako obiekty wyłącznie {type,start,end}. Obsługiwane type: intro, build, drop, breakdown, outro, verse, chorus, bridge, other. Start/end to sekundy od początku soundtracku.',
+      '- music_analysis.phrases[]: przepisz rhythmic_phrases jako {start,end,energy}. Zachowaj phrase_role, bars, confidence i opis w music_analysis.anchors.phrase_metadata[].',
+      '- music_analysis.anchors musi być obiektem. W anchors.suggested umieść tylko najważniejsze kotwice, nie każdy beat. Każdy wpis: {type,time,edge,priority,confidence,rationale}. type: exact_beat, pre_beat, post_beat, half_beat, transient lub off_grid_intentional. edge: wyłącznie clip_start albo clip_end. Nie używaj transition_in ani transition_out.',
+      '- Zachowaj istotne harmonic_events, melodic_motifs, instrument_layers, vocal_cues, energy_curve oraz BPM/metrical context jako advisory metadata wewnątrz music_analysis.anchors. Nie dodawaj ich bezpośrednio na root music_analysis.',
+      '- Dla każdej wybranej kotwicy zdecyduj: cięcie chwilę PRZED dźwiękiem, NA dźwięku, CHWILĘ PO, pomiędzy beatami, na granicy frazy albo świadomy hold bez cięcia. Uzasadnij wybór; nie przesuwaj timestampu źródłowego.',
+      '- Nie ma obowiązkowej liczby klipów ani liczby cięć. Wybierz rytm wynikający z filmu, muzyki i ustawienia gęstości. Nie tnij każdego beatu.',
+      '- W JSON użyj audio_measurements:{}; EDIT STUDIO wstawi rzeczywiste lokalne pomiary audio read-only podczas importu.',
       '',
       'KOMPLETNY PROMPT V5 DLA REŻYSERA:',
       revised

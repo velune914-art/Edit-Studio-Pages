@@ -199,7 +199,7 @@
               { text: twoStage ? 'POLECENIE WYKONAWCZE · VIDEO DIRECTOR · ETAP 2/2' : 'POLECENIE WYKONAWCZE DLA GEMINI · TRYB CREATE_EDIT', bold: true, fontSize: 10, color: '#38336f' },
               { text: twoStage ? 'Wykonaj wyłącznie Etap 2: obejrzyj główny film, użyj muzycznego blueprintu z Etapu 1 i zwróć jeden kompletny, importowalny JSON EDIT STUDIO V5. Nie przeprowadzaj ponownie analizy audio i nie zmieniaj timestampów blueprintu. Nie pytaj użytkownika ani nie streszczaj załączników.' : 'Wykonaj montaż na podstawie dołączonych materiałów. Ten PDF jest poleceniem, nie tylko opisem projektu. Nie pytaj użytkownika, co ma zostać zrobione. Nie streszczaj plików, nie proponuj opcji i nie kończ pytaniem. Przeanalizuj materiały i zwróć od razu jeden kompletny, importowalny JSON EDIT STUDIO V5, bez markdownu i bez komentarzy.', fontSize: 8.5, color: '#293652', margin: [0, 5, 0, 0] },
               { text: 'Jeżeli dokument zawiera tylko nazwę projektu, użyj jej jako nazwy i kontynuuj pracę. Jeżeli dołączono kilka filmów, użyj głównego pliku wskazanego w manifeście materiałów. Obecny renderer V5 obsługuje jeden główny film oraz jedno wejście audio. Wejściem audio może być MP3/M4A/WAV albo MP4/MOV z muzyką, użyty wyłącznie jako kontener dźwięku. Dodatkowe filmy nie mogą tworzyć kolejnych źródeł obrazu na timeline.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
-              ,{ text: twoStage ? 'Dalsze strony zawierają pełny Prompt 2, muzyczny blueprint, algorytm reżyserski i kontrakt JSON V5. Etap 2 może używać wyłącznie efektów i przejść obsługiwanych przez V5; nie wymuszaj ich na każdym cięciu.' : 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V5, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
+              ,{ text: twoStage ? 'Dalsze strony zawierają pełny Prompt 2 w profilu CUTS ONLY, muzyczny blueprint, algorytm reżyserski i kontrakt JSON V5. Używaj wyłącznie zwykłych cięć: effects:[], transitions:[], gaps:[], layer:0 i zero overlapów.' : 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V5, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
             ]
           }]]
         },
@@ -490,11 +490,109 @@
     }
   }
 
+  async function downloadReferencePromptPdf() {
+    const button = $('downloadReferencePromptPdf');
+    const status = $('referencePromptPdfStatus');
+    if (!button || button.disabled) return;
+    const setReferenceStatus = (message, type = '') => {
+      if (!status) return;
+      status.textContent = message;
+      status.className = 'library-status' + (type ? ' ' + type : '');
+    };
+    try {
+      button.disabled = true;
+      button.textContent = 'Przygotowuję PDF…';
+      setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.6', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
+      const source = await response.text();
+      if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY')) {
+        throw new Error('Plik promptu ma nieprawidłową zawartość.');
+      }
+      const pdfMake = await ensurePdfMake();
+      const sectionNames = new Set([
+        'ROLA','CEL BADANIA','PLIKI I ZAKRES','METODA — WYKONAJ DWA PEŁNE PRZEBIEGI',
+        'PRZEBIEG A — MAPA CAŁEGO EDITA','PRZEBIEG B — KAŻDY KLIP I KAŻDE CIĘCIE',
+        'ANALIZA MUZYKI — NIE MYL BEATU Z KAŻDYM DŹWIĘKIEM',
+        'DLA KAŻDEGO CIĘCIA OBLICZ RELACJĘ DO DŹWIĘKU','CO DOKŁADNIE ZMIERZYĆ',
+        'OPIS KAŻDEGO KLIPU','WNIOSKI DLA ALGORYTMU',
+        'WYMAGANY FORMAT ODPOWIEDZI — JEDEN JSON','SCHEMAT:',
+        'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA',
+        'KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ'
+      ]);
+      const body = [
+        { text: 'EDIT STUDIO', style: 'brand' },
+        { text: 'Analiza gotowego edita', style: 'title' },
+        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.0', style: 'subtitle' },
+        { text: 'Jak użyć dokumentu', style: 'section' },
+        { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
+        { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Gotowy edit powinien mieć osadzoną ścieżkę audio.', margin: [0, 0, 0, 3] },
+        { text: '3. Gemini ma przeanalizować cały film i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
+        { text: '4. Skopiuj cały JSON i prześlij go z powrotem do ChatGPT. Ten sam prompt stosuj do kolejnych referencji.', margin: [0, 0, 0, 12] },
+        { text: 'PROMPT DLA GEMINI', style: 'section', pageBreak: 'before' }
+      ];
+      let inSchema = false;
+      const lines = source.replace(/\r\n?/g, '\n').split('\n');
+      for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (i < 2 || !line.trim()) continue;
+        if (line === 'SCHEMAT:') inSchema = true;
+        if (sectionNames.has(line)) {
+          body.push({ text: line, style: 'section', margin: [0, 8, 0, 4] });
+          if (line === 'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA') inSchema = false;
+          continue;
+        }
+        if (inSchema) {
+          body.push({ text: line, style: 'code', preserveLeadingSpaces: true, margin: [7, 0, 0, 0] });
+          continue;
+        }
+        if (line.startsWith('- ')) {
+          body.push({ text: [{ text: '• ', bold: true, color: '#23677d' }, line.slice(2)], margin: [0, 1, 0, 1] });
+          continue;
+        }
+        body.push({ text: line, margin: [0, 1.5, 0, 1.5] });
+      }
+      const docDefinition = {
+        pageSize: 'A4',
+        pageMargins: [43, 48, 43, 48],
+        defaultStyle: { font: 'Roboto', fontSize: 8.5, color: '#28313d', lineHeight: 1.15 },
+        content: body,
+        styles: {
+          brand: { fontSize: 9, bold: true, color: '#28758c', margin: [0, 0, 0, 7], characterSpacing: 1 },
+          title: { fontSize: 23, bold: true, color: '#17233a', margin: [0, 0, 0, 4] },
+          subtitle: { fontSize: 11, color: '#28758c', margin: [0, 0, 0, 18] },
+          section: { fontSize: 10.5, bold: true, color: '#1d657f', margin: [0, 8, 0, 4] },
+          code: { font: 'Roboto', fontSize: 6.7, color: '#36404d', lineHeight: 1.03 }
+        },
+        header: (currentPage) => currentPage === 1 ? null : ({
+          text: 'EDIT STUDIO  /  RESEARCH PROTOCOL',
+          fontSize: 7, color: '#8994a7', alignment: 'right', margin: [43, 18, 43, 0]
+        }),
+        footer: (currentPage, pageCount) => ({
+          columns: [
+            { text: 'EDIT STUDIO · analiza referencyjna · CUTS ONLY', alignment: 'left' },
+            { text: currentPage + ' / ' + pageCount, alignment: 'right' }
+          ],
+          fontSize: 7, color: '#8994a7', margin: [43, 0, 43, 18]
+        })
+      };
+      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.pdf');
+      setReferenceStatus('PDF został wygenerowany i pobrany. Dołącz go razem z gotowym editem do Gemini.', 'good');
+    } catch (error) {
+      setReferenceStatus('Nie udało się wygenerować PDF: ' + (error?.message || String(error)), 'bad');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Pobierz PDF · analiza referencyjna';
+    }
+  }
+
   function init() {
     const button = $('downloadGeminiPdfBtn');
-    if (!button) return;
-    button.addEventListener('click', downloadPdf);
-    button.disabled = !String($('promptBox')?.value || '').trim();
+    if (button) {
+      button.addEventListener('click', downloadPdf);
+      button.disabled = !String($('promptBox')?.value || '').trim();
+    }
+    $('downloadReferencePromptPdf')?.addEventListener('click', downloadReferencePromptPdf);
   }
 
   if (document.readyState === 'loading') {
@@ -502,4 +600,5 @@
   } else init();
 
   window.EDIT_STUDIO_DOWNLOAD_GEMINI_PDF = downloadPdf;
+  window.EDIT_STUDIO_DOWNLOAD_REFERENCE_PROMPT_PDF = downloadReferencePromptPdf;
 })();

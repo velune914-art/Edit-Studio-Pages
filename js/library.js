@@ -15,7 +15,7 @@
       const master=await masterResponse.text(), catalog=await catalogResponse.json();
       if(field)field.value=master;
       if(button)button.disabled=!master.trim();
-      if(promptStatus){promptStatus.textContent='Prompt pomocniczy do analizy referencji załadowany. Standardowy montaż działa przez Prompt 1 → music_blueprint → Prompt 2 + PDF; Prompt 2 używa profilu HIGH-IMPACT i dobiera obsługiwane efekty/przejścia tylko wtedy, gdy są uzasadnione. Czyste cięcia pozostają domyślne.';promptStatus.dataset.type='success';}
+      if(promptStatus){promptStatus.textContent='Prompt pomocniczy do analizy referencji załadowany. Aktualny etap montażu działa przez Prompt 1 → music_blueprint → Prompt 2 + PDF w profilu CUTS ONLY: wyłącznie zwykłe cięcia, bez efektów, przejść, overlapów i luk. Raporty z gotowych editów zbieramy osobnym promptem analitycznym.';promptStatus.dataset.type='success';}
       if(catalog?.schema!=='edit-studio-library'||!Array.isArray(catalog.items))throw new Error('Nieprawidłowy katalog.');
       const total=catalog.items.length+(catalog.principles||[]).length+(catalog.references||[]).length;
       if(total!==0)throw new Error('Znaleziono stare wpisy w wyczyszczonej bibliotece.');

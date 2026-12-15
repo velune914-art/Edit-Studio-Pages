@@ -552,7 +552,12 @@ function esPrepareImportedPlan(input, audioMeasurements) {
   legacyTrackingNotes = [];
   if (input.version === 4 || (Array.isArray(input.clips) && input.output && !input.render_plan)) {
     const migrated = esNormalizeLegacyV4(input, audioMeasurements);
-    return { plan: migrated, migrated: true, warnings: ['Wykonano jawny adapter JSON v4 → v5. Stare camera_tracking x/y/zoom wyłączono, ponieważ nie ma wiarygodnych wymiarów BBox.'] };
+    const cleanNormalization = ES_V5.normalizePlan(migrated, { profile: 'create_edit_clean' });
+    return { plan: cleanNormalization.plan, migrated: true, warnings: [
+      'Wykonano jawny adapter JSON v4 → v5.',
+      'Zastosowano profil CUTS ONLY: usunięto efekty, przejścia i tracking; overlap lub gaps wymagają poprawy planu.',
+      ...cleanNormalization.warnings
+    ] };
   }
   if (input.version !== 5 || !input.render_plan) throw new Error('Obsługiwane są plany EDIT STUDIO v5 oraz jawnie migrowane plany v4.');
   let copied = esClone(input);
@@ -563,7 +568,7 @@ function esPrepareImportedPlan(input, audioMeasurements) {
   if (!copied.music_analysis) copied.music_analysis = {};
   if (!copied.director_decisions) copied.director_decisions = { version: 1, narrative: { structure: [], duration_target: Number(copied.render_plan?.output?.duration) || 1 }, shots: [], notes: [] };
   if (copied.validation_report) delete copied.validation_report; // Imported QA is advisory and never trusted as local evidence.
-  const schemaNormalization = ES_V5.normalizePlan(copied, { profile: window.EDIT_STUDIO_TWO_STAGE_MODE === true ? 'create_edit_high_impact' : 'create_edit_clean' });
+  const schemaNormalization = ES_V5.normalizePlan(copied, { profile: 'create_edit_clean' });
   copied = schemaNormalization.plan;
   const advisoryNormalization = esNormalizeV5AdvisoryObservations(copied);
   const dialectNormalization = esNormalizeGeminiDialectV5(copied, audioMeasurements);
@@ -587,19 +592,22 @@ function esValidateCreateEditPolicy(p) {
   const errors = [];
   const rp = p?.render_plan;
   if (!rp || typeof rp !== 'object') return errors;
-  const highImpactProfile = window.EDIT_STUDIO_TWO_STAGE_MODE === true;
+  const cleanCutProfile = true;
 
-  if (!highImpactProfile && Array.isArray(rp.transitions) && rp.transitions.length) {
+  if (cleanCutProfile && Array.isArray(rp.transitions) && rp.transitions.length) {
     errors.push('render_plan.transitions: Profil clean-cut dopuszcza wyłącznie zwykłe cięcia; transitions musi być [].');
   }
-  if (!highImpactProfile && Array.isArray(rp.gaps) && rp.gaps.length) {
+  if (cleanCutProfile && Array.isArray(rp.gaps) && rp.gaps.length) {
     errors.push('render_plan.gaps: Profil clean-cut nie dopuszcza przerw; gaps musi być [].');
   }
 
   const clips = Array.isArray(rp.clips) ? rp.clips : [];
   clips.forEach((clip, i) => {
-    if (!highImpactProfile && Array.isArray(clip?.effects) && clip.effects.length) {
+    if (cleanCutProfile && Array.isArray(clip?.effects) && clip.effects.length) {
       errors.push('render_plan.clips[' + i + '].effects: Efekty są wyłączone w profilu clean-cut.');
+    }
+    if (cleanCutProfile && clip?.layer !== 0) {
+      errors.push('render_plan.clips[' + i + '].layer: Profil CUTS ONLY wymaga layer:0.');
     }
     if (clip?.camera_tracking?.enabled) {
       errors.push('render_plan.clips[' + i + '].camera_tracking: Tracking pozostaje wyłączony w tym profilu.');
@@ -611,7 +619,7 @@ function esValidateCreateEditPolicy(p) {
     if (![a?.timeline_start, a?.timeline_end, b?.timeline_start, b?.timeline_end].every(Number.isFinite)) continue;
     const overlap = Math.min(a.timeline_end, b.timeline_end) - Math.max(a.timeline_start, b.timeline_start);
     if (overlap <= 1e-6) continue;
-    if (!highImpactProfile) {
+    if (cleanCutProfile) {
       errors.push('render_plan.clips: Klipy ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nakładają się o ' + overlap.toFixed(3) + ' s; profil clean-cut wymaga styku bez overlapu.');
       continue;
     }
