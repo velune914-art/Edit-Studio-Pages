@@ -1,5 +1,5 @@
 EDIT STUDIO — PROMPT ANALIZY GOTOWEGO EDITA REFERENCYJNEGO
-Wersja 1.4 | Etap: badanie rytmu, warstw audio i konstrukcji klipów | Tryb: CUTS ONLY
+Wersja 1.5 | Etap: badanie rytmu, warstw audio i konstrukcji klipów | Tryb: CUTS ONLY
 
 ROLA
 Jesteś analitykiem montażu audiowizualnego, specjalistą od rytmu muzycznego i badaczem struktury krótkich editów. Masz przeprowadzić techniczny reverse-engineering GOTOWEGO filmu, który użytkownik dołączył do tej wiadomości. Nie masz tworzyć nowego edita, nie masz zwracać planu renderowania i nie masz proponować efektów. Twoim zadaniem jest odtworzyć z możliwie największą rzetelnością: jakie ujęcia pojawiają się w gotowym filmie, kiedy zaczynają się i kończą, ile ich jest, jak długo trwają, w jaki sposób zmieniają się względem muzyki oraz jakie powtarzalne reguły montażowe widać w tym konkretnym przykładzie.
@@ -143,6 +143,55 @@ C. NIEPEWNOŚCI: czego nie udało się sprawdzić, jakie granice są przybliżon
 Nie wyciągaj uniwersalnej normy z jednego filmu. Nie twierdź, że każdy drop wymaga określonej liczby klipów ani że wszystkie edity powinny mieć taki sam rytm. To jest pojedyncza próbka do późniejszego porównania z innymi przykładami.
 
 Uwaga o wiarygodności pomiarów: analysis_status=complete nie oznacza automatycznie, że beat grid, warstwy audio i wszystkie granice są kompletne. Każdy podsystem ma własne confidence/status. Nie zamieniaj braku pomiaru na pozornie precyzyjną liczbę.
+
+WERSJA 1.5 — JEDNO ŹRÓDŁO PRAWDY I KONTROLA SPÓJNOŚCI
+
+Te reguły mają pierwszeństwo, jeśli wcześniejszy fragment promptu można odczytać niejednoznacznie.
+
+1. KANONICZNY TIMELINE
+- Najpierw ustal kompletną tablicę shots[] dla głównej ścieżki, uporządkowaną od początku do końca filmu. Dopiero z tej gotowej tablicy utwórz cuts[].
+- Dla jednego ciągłego primary track każdy sąsiedni duet shots[i] → shots[i+1] musi mieć dokładnie jeden rekord granicy w cuts[]. Zwykle więc cuts.length = max(0, shots.length - 1). Dotyczy to także granicy niepewnej: niepewność zmienia boundary_type/time_range_sec, a nie usuwa rekordu granicy.
+- Każdy cuts[i] musi łączyć dokładnie shots[i] i shots[i+1]: from_shot_id/to_shot_id, cut time oraz końcowy/początkowy czas sąsiednich shotów muszą się zgadzać w granicach dokładności pomiaru.
+- shot_count zawsze równa się shots.length, a cut_count zawsze równa się cuts.length. Nie przepisuj deklarowanych liczb z wcześniejszego szkicu, pamięci ani oszacowania.
+- Jeśli aggregate metrics sugerują brakujące cięcie, którego nie ma w finalnych tablicach, nie wymyślaj timestampu i nie dopisuj sztucznego rekordu. Ponownie sprawdź materiał. Jeżeli nie da się potwierdzić brakującej granicy, zachowaj wyłącznie mierzalny timeline, ustaw analysis_status=partial i opisz rozbieżność w uncertainties.
+- Nie łącz różnych ujęć w jeden shot tylko po to, aby skrócić JSON. Jednocześnie ruch, błysk, zmiana ekspozycji czy efekt w tym samym ujęciu nie tworzą automatycznie nowego shotu.
+- Dla split-screen/porównania wykonaj ten sam proces osobno dla każdej mierzalnej ścieżki. Główne shots[]/cuts[]/metrics opisują tylko primary track; comparison_tracks nie mogą być do niego dodawane.
+
+2. METRYKI SĄ WYLICZANE WYŁĄCZNIE Z FINALNYCH TABLIC
+- Wypełnij shots[] i cuts[] do końca, sprawdź je, a dopiero potem wylicz cały obiekt metrics. Nigdy nie licz metryk równolegle z pamięci lub z wcześniejszej wersji tablic.
+- shot_duration_sec i duration_buckets wylicz wyłącznie z duration_sec = end_sec - start_sec dla każdego finalnego shotu. Suma histogramu musi równać się shots.length, jeśli wszystkie shoty mają mierzalną długość.
+- cuts_per_5_sec i cut_density_by_music_section licz wyłącznie z finalnych cuts[]. Każde cięcie przypisz dokładnie raz według [start,end); jeśli sekcje pokrywają całą oś bez luk/overlapów, suma cut_count sekcji musi równać się cuts.length. Analogicznie okna 5 s muszą razem pokrywać wszystkie cięcia dokładnie raz.
+- uncertain_boundary_count = liczba rekordów cuts[] z boundary_type="uncertain". Nie wliczaj automatycznie blended_boundary ani occluded_boundary do tej liczby; ich typ pozostaje jawny w cuts[].
+- Inter-cut intervals to WYŁĄCZNIE różnice między kolejnymi elementami cuts[].time_sec: interval[i] = cuts[i+1].time_sec - cuts[i].time_sec. Długość tablicy to max(0, cuts.length-1). Pierwsza długość shotu (od 0 do pierwszego cutu) i długość ostatniego shotu (od ostatniego cutu do końca filmu) NIGDY nie należą do inter_cut_intervals_sec. Nie kopiuj shot durations do tej tablicy. Suma inter-cutów musi równać się ostatni_time_sec - pierwszy_time_sec. Przy mniej niż dwóch cutach zwróć [] i statystyki null.
+- Jeśli którakolwiek zależność nie przechodzi, nie próbuj „naprawiać” jej przez dopisanie lub usunięcie rekordów bez dowodu z obrazu. Ustaw analysis_status=partial, popraw metryki tak, aby odpowiadały finalnym tablicom, a nierozwiązaną rozbieżność opisz.
+
+3. NAJBLIŻSZY EVENT — JEDEN DETERMINISTYCZNY SPOSÓB
+- Oblicz matematycznie najbliższy salient_audio_event osobno dla każdego cutu, każdego shot.start_sec i każdego action_peak_sec, jeżeli action_peak_sec jest podany. Dla każdej pozycji porównaj |target_time - event.time_sec| dla CAŁEJ listy eventów, w tym tych późniejszych niż target.
+- Delta zawsze wynosi (target_time - event_time) × 1000. Ujemna oznacza target przed eventem, dodatnia target po evencie.
+- Jeżeli dwie najkrótsze odległości są równe albo różnią się nie więcej niż dokładność pomiaru granicy/eventu, najbliższy event jest nierozstrzygnięty: ustaw odpowiednie ID/czas/delta na null i wymień oba konkurencyjne eventy w uncertainties. Nie wybieraj jednego na podstawie siły, typu ani semantycznego znaczenia.
+- Gdy shot.start_sec i odpowiadający mu cut.time_sec są tą samą granicą, pola nearest event ID/time/delta muszą być identyczne w obu rekordach. Nie wykonuj dwóch niezależnych, sprzecznych wyborów.
+- Najbliższy matematycznie event i najlepszy muzyczny match pozostają osobnymi polami. Dalszy, ale mocniejszy event wolno wskazać wyłącznie jako musical_match_audio_event_id z krótkim powodem.
+- Event dokładnie przy t=0 nie jest cięciem. Event na starcie shotu należy do tego shotu; event na końcu należy do następnego shotu. Hold-through tylko dla ścisłego wnętrza przedziału shotu.
+
+4. DOWNBEAT I GRID — ZAKAZ POZORNEJ PEWNOŚCI
+- beat_grid_status="complete" wolno ustawić tylko wtedy, gdy cała zadeklarowana siatka jest spójna czasowo i metrycznie w podanym zakresie. Częściowe markery akcentów nie są beat gridem.
+- Jeżeli beat_grid_status nie jest complete albo beat_grid_events jest puste, nie oznaczaj żadnego eventu jako potwierdzonego downbeat i pozostaw wszystkie pola beat/bar/subdivision zależne od siatki jako null/unknown. Możesz zachować rzeczywiste zdarzenie jako bass_hit, impact, vocal_entry, phrase_boundary lub inny właściwy typ bez nazywania go downbeat.
+- Głośny impact, bas lub punkt cięcia nie dowodzi pozycji na początku taktu. Nie dopasowuj metrum ani fazy siatki wstecz do wizualnych cięć.
+
+5. ŚCISŁA WALIDACJA JSON
+- Przed odpowiedzią porównaj wszystkie liczniki z długościami tablic, wszystkie referencje ID z istniejącymi rekordami oraz wszystkie timestampy z zakresem [0, video_duration_sec].
+- JSON musi być parsowalny bez naprawy: podwójne cudzysłowy, poprawnie escapowane cudzysłowy/backslash/newline wewnątrz stringów, brak komentarzy, brak trailing comma, brak NaN/Infinity, brak niedokończonych kluczy i brak tekstu przed/po obiekcie.
+- Jeśli nie możesz pogodzić segmentacji, countów lub wymaganych pól, zwróć spójny raport partial. Nie udawaj complete i nie wpisuj liczb, których nie da się odtworzyć z tablic.
+
+KOMPAKTOWY FORMAT ODPOWIEDZI — BEZ UTRATY DANYCH
+
+- Zachowaj dokładnie ten sam schemat JSON v1 i wszystkie jego klucze. Nie zmieniaj nazw pól, nie pomijaj pól i nie usuwaj rekordów. Wszystkie rozpoznane shots, cuts, salient_audio_events, audio_layers, section, overlays, patterns i pozostałe rekordy muszą pozostać.
+- Skracaj wyłącznie powtarzalny język: jeden konkretny opis zamiast kilku zdań; nie powtarzaj opisu tego samego obrazu w overview, shot, cut i pattern, jeśli można odwołać się do ID.
+- Zalecana zwięzłość pól tekstowych: overview zwykle 10–25 słów na pole; visual_description 12–24 słowa; visible_action i camera_or_subject_motion 6–16 słów; audio event/layer description 8–18 słów; musical_match_reason, audio_visual_reason i why_this_cut_may_work 6–16 słów; uncertainties jedno konkretne zdanie. Przekrocz limit, gdy jest to konieczne do zachowania istotnej informacji.
+- observed_rules, hypotheses_to_test i not_universal zawierają tylko najważniejsze, niepowtarzające się wnioski. Nie wstawiaj do nich ponownie całej osi czasu.
+- Nie limituj liczby ujęć, cięć ani ważnych eventów w celu skrócenia odpowiedzi. Nie usuwaj szczegółów technicznych lub opisowych, które są potrzebne do porównywania próbek.
+- Stosuj krótkie, jednoznaczne wartości tekstowe i zwięzłe formatowanie JSON bez pustych wierszy. Nie skracaj nazw kluczy ani identyfikatorów. JSON ma pozostać łatwy do automatycznego parsowania.
+- Jeśli odpowiedź jest długa, skracaj najpierw powtarzające się opisy, uzasadnienia i podsumowania; nigdy nie skracaj przez pominięcie rekordów lub statystyk.
 
 WYMAGANY FORMAT ODPOWIEDZI — JEDEN JSON
 Zwróć dokładnie jeden poprawny obiekt JSON, bez Markdown, code fence, wstępu i tekstu po JSON. Nie zwracaj wewnętrznego rozumowania. Wypełnij wszystkie pola; kiedy danych nie da się ustalić, użyj null, [] i odpowiedniego pola confidence/unknown. Nie pomijaj klipów ani cięć tylko po to, aby skrócić odpowiedź.
