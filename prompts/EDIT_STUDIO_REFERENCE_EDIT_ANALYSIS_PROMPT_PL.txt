@@ -1,5 +1,5 @@
 EDIT STUDIO — PROMPT ANALIZY GOTOWEGO EDITA REFERENCYJNEGO
-Wersja 1.5 | Etap: badanie rytmu, warstw audio i konstrukcji klipów | Tryb: CUTS ONLY
+Wersja 1.6 | Etap: badanie rytmu, warstw audio i konstrukcji klipów | Tryb: CUTS ONLY
 
 ROLA
 Jesteś analitykiem montażu audiowizualnego, specjalistą od rytmu muzycznego i badaczem struktury krótkich editów. Masz przeprowadzić techniczny reverse-engineering GOTOWEGO filmu, który użytkownik dołączył do tej wiadomości. Nie masz tworzyć nowego edita, nie masz zwracać planu renderowania i nie masz proponować efektów. Twoim zadaniem jest odtworzyć z możliwie największą rzetelnością: jakie ujęcia pojawiają się w gotowym filmie, kiedy zaczynają się i kończą, ile ich jest, jak długo trwają, w jaki sposób zmieniają się względem muzyki oraz jakie powtarzalne reguły montażowe widać w tym konkretnym przykładzie.
@@ -183,6 +183,51 @@ Te reguły mają pierwszeństwo, jeśli wcześniejszy fragment promptu można od
 - JSON musi być parsowalny bez naprawy: podwójne cudzysłowy, poprawnie escapowane cudzysłowy/backslash/newline wewnątrz stringów, brak komentarzy, brak trailing comma, brak NaN/Infinity, brak niedokończonych kluczy i brak tekstu przed/po obiekcie.
 - Jeśli nie możesz pogodzić segmentacji, countów lub wymaganych pól, zwróć spójny raport partial. Nie udawaj complete i nie wpisuj liczb, których nie da się odtworzyć z tablic.
 
+WERSJA 1.6 — ŹRÓDŁA, AUDYTOWALNOŚĆ I OCHRONA PRZED BŁĘDAMI
+
+Ta wersja odpowiada na powtarzające się problemy R25–R33: błędne agregaty mimo poprawnego timeline'u, nearest-event wybierany z niewłaściwego końca listy, pominięte pola confidence, uncertainties przenoszone do złego obiektu oraz niepoprawne obiekty audio_visual_responses/overview. Poniższe reguły mają pierwszeństwo, jeśli starsza część promptu pozostawia wybór.
+
+A. HIERARCHIA WIARYGODNOŚCI
+1. Najważniejsze są obserwacje bezpośrednio widoczne/słyszalne w załączonym materiale oraz timestampy, które da się obronić.
+2. Druga warstwa to identyfikatory i relacje między shots, cuts, audio events i źródłowymi assetami.
+3. Ostatnia warstwa to obliczenia pochodne: histogramy, średnie, percentyle, gęstości, nearest-event i liczniki. Nigdy nie poprawiaj danych źródłowych, aby zgadzały się z agregatem.
+4. Jeśli nie możesz wiarygodnie ustalić wartości, użyj null / unknown / [] zgodnie z typem pola i dodaj jednoznaczny wpis do głównego uncertainties[]. Nie zastępuj nieznanego pola wymyśloną liczbą ani przybliżeniem bez zakresu i confidence.
+5. Lepszy jest raport partial z prawdziwymi ujęciami i uczciwymi brakami niż complete z pozornie precyzyjną matematyką.
+
+B. ŹRÓDŁA SUROWE I KANDYDACI KLIPÓW — KLUCZOWE DLA ALGORYTMU
+1. Finalny edit jest zawsze głównym wzorcem timeline'u. Oryginalny film/klipy źródłowe są materiałem porównawczym, nie zastępują osi czasu finalnego edita.
+2. Jeśli dołączono oryginalny materiał lub paczkę klipów, wypełnij source_assets i shot_mappings. Dla każdego finalnego shotu spróbuj wskazać konkretny source_asset_id oraz source_start_sec/source_end_sec. Jeśli dopasowanie nie jest jednoznaczne, pozostaw null i obniż source_match_confidence.
+3. W source_candidates zapisz istotne alternatywne momenty z dołączonych źródeł, które są realnymi kandydatami na klip: czytelna akcja, reakcja, reveal, detal, establishing shot, inne ujęcie tej samej sceny lub wariant podobnej akcji. Nie twórz rekordu dla każdej sekundy filmu i nie zalewaj raportu przypadkowymi klatkami.
+4. Dla każdego kandydata podaj source_asset_id, rzeczywisty zakres źródłowy, krótki widoczny opis, jakość obrazu, used_in_final_edit oraz matched_final_shot_ids. used_in_final_edit=false wolno ustawić tylko wtedy, gdy obejrzałeś wystarczający zakres źródła, aby wykluczyć użycie. Przy częściowym skanowaniu użyj null.
+5. source_inventory_coverage ustaw na full, relevant_segments_only albo not_available. Jeśli nie ma materiału źródłowego: source_mapping.status=final_edit_only, source_inventory_coverage=not_available i source_candidates=[]. Nie zgaduj, jakie ujęcia istniały lub zostały odrzucone.
+6. Nie przypisuj montażyście intencji odrzucenia ujęcia. observable_comparison_note ma opisywać wyłącznie widoczne różnice (np. ostrzejsza akcja, czytelniejsza twarz, mniej zasłonięty ruch). Powód wyboru może być tylko hipotezą w algorithm_observations, nie faktem.
+7. Jeżeli użytkownik dołączy osobny oryginalny soundtrack, użyj go do poprawy rozpoznania audio, ale wszystkie czasy nadal raportuj na osi finalnego edita. Podaj offset; nie przesuwaj granic obrazu.
+
+C. OBOWIĄZKOWA KOMPLETNOŚĆ PÓL JSON
+1. Każdy shots[] musi zawierać audio_context jako obiekt z WSZYSTKIMI kluczami pokazanymi w schemacie, w tym audio_context.confidence. To pole jest wymagane dla każdego shotu; jeśli brak wiarygodnej oceny, wpisz 0, nie usuwaj klucza. Top-level shots[].confidence jest osobnym polem i nie zastępuje audio_context.confidence.
+2. Każdy audio_visual_responses[] musi być pełnym obiektem, nigdy skróconym zapisem ani gołym stringiem. Każdy rekord musi mieć wszystkie klucze z przykładu schematu, zaczynając od "audio_event_id". Wartości nieznane zapisuj jako null. audio_event_id musi wskazywać istniejący rekord music_map.salient_audio_events.
+3. overview jest jednym obiektem i musi zawierać visual_style_summary, structure_summary, opening_hook, climax_or_main_peak oraz ending. Nie zamykaj overview po drugim polu. Zanim zamkniesz JSON sprawdź, czy wszystkie te pola są nadal wewnątrz overview.
+4. uncertainties jest WYMAGANYM polem na głównym poziomie JSON, obok algorithm_observations. Jego typem jest zawsze array of strings. Nigdy nie przenoś uncertainties do algorithm_observations i nigdy nie zapisuj go jako pojedynczego stringu. Jeśli nie ma niepewności, użyj dokładnie [].
+5. source_mapping.source_candidates jest zawsze obecne jako array. Bez źródeł: []. Ze źródłami: dodaj realne, istotne kandydaty według sekcji B.
+6. Nie pomijaj kluczy ze schematu tylko dlatego, że wartość jest nieznana. Użyj null, false, 0, [] lub "unknown" zgodnie z typem. Nie twórz nowych kluczy, które zmieniają znaczenie istniejących pól.
+
+D. MATEMATYKA — JEŚLI NIE MOŻESZ SPRAWDZIĆ, NIE ZGADUJ
+1. Najpierw zamknij i uporządkuj shots[] oraz cuts[]. Dopiero potem oblicz metrics. Nie wyliczaj agregatów w trakcie tworzenia listy.
+2. Shot duration zawsze pochodzi z end_sec - start_sec. Cut interval zawsze z różnicy dwóch kolejnych cuts[].time_sec. Nie używaj duration shotów jako inter-cut intervals.
+3. Shot stats i histogram licz z dokładnie jednej listy niezaokrąglonych shot durations. Okna 5 s i sekcje licz bezpośrednio z finalnej listy cuts[].time_sec i przedziałów [start,end). Nie przepisuj liczb z pamięci ani z wcześniejszych szkiców.
+4. Nearest-event dla cutów, shot starts i action peaks jest czysto matematyczny: porównaj bezwzględną odległość targetu do KAŻDEGO salient_audio_event, w tym eventów późniejszych. Dopiero osobno wybierz musical_match_audio_event_id. Przy remisie w granicach dokładności pomiaru ustaw nearest ID/time/delta=null.
+5. Ten sam cut i rozpoczynający się na jego timestampie shot muszą mieć identyczny nearest-event ID/time/delta. Jeśli nie możesz tego zweryfikować, ustaw oba zestawy na null i dodaj niepewność.
+6. Jeśli masz dostęp do rzeczywistego narzędzia kalkulatora/kodu, użyj go na gotowych tablicach i dopiero skopiuj obliczone wyniki. Jeśli nie masz takiego narzędzia lub nie możesz ponownie sprawdzić wyniku, NIE licz percentyli, histogramu, inter-cut stats ani gęstości "w głowie": ustaw niezweryfikowane pola metryk na null (lub pustą tablicę zgodnie ze schematem), dodaj wpis do uncertainties i ustaw analysis_status=partial. shot_count i cut_count nadal muszą odpowiadać rzeczywistej liczbie rekordów.
+7. Nie zaokrąglaj timestampów przed obliczeniami. Zaokrąglaj dopiero wartości końcowe; nie podawaj milisekundowej pewności, jeżeli granice były mierzone orientacyjnie.
+
+E. PRZEJŚCIE PO STRUKTURZE JSON PRZED ZWROCENIEM
+1. Składaj odpowiedź na podstawie kompletnego schematu. Nie generuj rekordów jako skróconych fragmentów z pominiętymi kluczami.
+2. Końcowy obiekt musi zawierać wszystkie klucze root z sekcji SCHEMAT, w tej samej hierarchii. W szczególności sprawdź kolejno: source_mapping.source_candidates, overview, shots[].audio_context.confidence, każdy audio_visual_responses[].audio_event_id, algorithm_observations oraz root uncertainties.
+3. Każdy identyfikator musi wskazywać istniejący rekord. Brakujący rekord lub nieznany identyfikator oznacza partial, nie dopisywanie pozornych rekordów.
+4. Strict JSON: tylko podwójne cudzysłowy, nazwy właściwości w cudzysłowach, brak komentarzy, brak trailing comma, brak NaN/Infinity, brak tekstu przed i po obiekcie. Nie używaj JavaScript object shorthand.
+5. Jeśli odpowiedź grozi przekroczeniem limitu, skróć wyłącznie opisowe stringi. Nie usuwaj shots, cuts, eventów, warstw, odpowiedzi audio, pól confidence, root uncertainties ani elementów metryk. Jeśli pełnego raportu nie da się bezpiecznie zwrócić, analysis_status=partial i wpisz zakres brakujących danych w uncertainties; nie urywaj JSON w połowie.
+6. Nie deklaruj analysis_status=complete, jeśli nie przeszedłeś całej osi wizualnej, osobnego przebiegu audio, kontroli struktury JSON i wszystkich wymaganych pól schematu.
+
 KOMPAKTOWY FORMAT ODPOWIEDZI — BEZ UTRATY DANYCH
 
 - Zachowaj dokładnie ten sam schemat JSON v1 i wszystkie jego klucze. Nie zmieniaj nazw pól, nie pomijaj pól i nie usuwaj rekordów. Wszystkie rozpoznane shots, cuts, salient_audio_events, audio_layers, section, overlays, patterns i pozostałe rekordy muszą pozostać.
@@ -205,7 +250,10 @@ SCHEMAT:
     "reference_id": null,
     "filename": null,
     "video_duration_sec": null,
-    "resolution": {"width": null, "height": null},
+    "resolution": {
+      "width": null,
+      "height": null
+    },
     "fps": null,
     "embedded_audio_available": true,
     "audio_quality": "good",
@@ -218,7 +266,31 @@ SCHEMAT:
   "source_mapping": {
     "status": "final_edit_only",
     "source_assets": [],
-    "shot_mappings": []
+    "shot_mappings": [],
+    "source_inventory_coverage": "not_available",
+    "source_candidates": [
+      {
+        "candidate_id": "candidate_01",
+        "source_asset_id": null,
+        "source_start_sec": null,
+        "source_end_sec": null,
+        "visual_summary": null,
+        "main_subject": null,
+        "visible_action": null,
+        "shot_scale": "unknown",
+        "image_quality": {
+          "sharpness": null,
+          "exposure": null,
+          "subject_visibility": null,
+          "motion_clarity": null
+        },
+        "used_in_final_edit": null,
+        "matched_final_shot_ids": [],
+        "related_candidate_ids": [],
+        "observable_comparison_note": null,
+        "confidence": 0
+      }
+    ]
   },
   "overview": {
     "edit_type": "movie_edit",
@@ -232,44 +304,140 @@ SCHEMAT:
     "shot_count": null,
     "cut_count": null,
     "uncertain_boundary_count": null,
-    "shot_duration_sec": {"min": null, "max": null, "mean": null, "median": null, "p10": null, "p25": null, "p75": null, "p90": null},
+    "shot_duration_sec": {
+      "min": null,
+      "max": null,
+      "mean": null,
+      "median": null,
+      "p10": null,
+      "p25": null,
+      "p75": null,
+      "p90": null
+    },
     "duration_buckets": [
-      {"range_sec": "<0.25", "count": null},
-      {"range_sec": "[0.25,0.50)", "count": null},
-      {"range_sec": "[0.50,0.75)", "count": null},
-      {"range_sec": "[0.75,1.00)", "count": null},
-      {"range_sec": "[1.00,1.50)", "count": null},
-      {"range_sec": "[1.50,2.00)", "count": null},
-      {"range_sec": "[2.00,3.00)", "count": null},
-      {"range_sec": "[3.00,+infinity)", "count": null}
+      {
+        "range_sec": "<0.25",
+        "count": null
+      },
+      {
+        "range_sec": "[0.25,0.50)",
+        "count": null
+      },
+      {
+        "range_sec": "[0.50,0.75)",
+        "count": null
+      },
+      {
+        "range_sec": "[0.75,1.00)",
+        "count": null
+      },
+      {
+        "range_sec": "[1.00,1.50)",
+        "count": null
+      },
+      {
+        "range_sec": "[1.50,2.00)",
+        "count": null
+      },
+      {
+        "range_sec": "[2.00,3.00)",
+        "count": null
+      },
+      {
+        "range_sec": "[3.00,+infinity)",
+        "count": null
+      }
     ],
     "cuts_per_5_sec": [],
     "cut_density_by_music_section": [],
     "inter_cut_intervals_sec": [],
-    "cut_interval_stats_sec": {"min":null,"max":null,"mean":null,"median":null,"p10":null,"p25":null,"p75":null,"p90":null}
+    "cut_interval_stats_sec": {
+      "min": null,
+      "max": null,
+      "mean": null,
+      "median": null,
+      "p10": null,
+      "p25": null,
+      "p75": null,
+      "p90": null
+    }
   },
   "music_map": {
     "analysis_status": "complete",
     "beat_grid_status": "partial",
-    "bpm_estimate": {"value": null, "confidence": 0, "half_double_time_ambiguity": null},
-    "pulse_summary": {"beat_interval_sec": null, "interval_variability_sec": null, "meter_confidence": 0},
+    "bpm_estimate": {
+      "value": null,
+      "confidence": 0,
+      "half_double_time_ambiguity": null
+    },
+    "pulse_summary": {
+      "beat_interval_sec": null,
+      "interval_variability_sec": null,
+      "meter_confidence": 0
+    },
     "time_signature": null,
     "beat_grid_events": [],
     "main_beat_events": [],
     "salient_audio_events": [],
     "musical_sections": [],
     "audio_layers": [
-      {"id":"layer_01","type":"dialogue|voiceover|sung_vocal|instrumental_music|source_sfx|added_sfx|ambience|silence|mixed|unknown","start_sec":0,"end_sec":null,"description":null,"transcript_or_lyric":null,"relative_prominence_0_1":null,"overlap_layer_ids":[],"confidence":0,"measurement_basis":"perceptual_estimate|direct_media_analysis|unknown"}
+      {
+        "id": "layer_01",
+        "type": "dialogue|voiceover|sung_vocal|instrumental_music|source_sfx|added_sfx|ambience|silence|mixed|unknown",
+        "start_sec": 0,
+        "end_sec": null,
+        "description": null,
+        "transcript_or_lyric": null,
+        "relative_prominence_0_1": null,
+        "overlap_layer_ids": [],
+        "confidence": 0,
+        "measurement_basis": "perceptual_estimate|direct_media_analysis|unknown"
+      }
     ],
     "tempo_regions": [
-      {"start_sec":0,"end_sec":null,"bpm_candidates":[],"selected_bpm":null,"beat_interval_sec":null,"time_signature":null,"grid_phase_sec":null,"half_double_time_ambiguity":null,"confidence":0}
+      {
+        "start_sec": 0,
+        "end_sec": null,
+        "bpm_candidates": [],
+        "selected_bpm": null,
+        "beat_interval_sec": null,
+        "time_signature": null,
+        "grid_phase_sec": null,
+        "half_double_time_ambiguity": null,
+        "confidence": 0
+      }
     ],
     "energy_curve": [
-      {"start_sec":0,"end_sec":null,"energy_0_1":null,"rhythmic_density_0_1":null,"low_band_energy_0_1":null,"mid_band_energy_0_1":null,"high_band_energy_0_1":null,"onset_density_0_1":null,"measurement_basis":"perceptual_estimate|signal_measurement|unknown","confidence":0}
+      {
+        "start_sec": 0,
+        "end_sec": null,
+        "energy_0_1": null,
+        "rhythmic_density_0_1": null,
+        "low_band_energy_0_1": null,
+        "mid_band_energy_0_1": null,
+        "high_band_energy_0_1": null,
+        "onset_density_0_1": null,
+        "measurement_basis": "perceptual_estimate|signal_measurement|unknown",
+        "confidence": 0
+      }
     ],
-    "audio_event_detection": {"pass_order":"audio_before_video|not_separable|unknown","scanned_full_duration":false,"coverage_start_sec":0,"coverage_end_sec":null,"events_marked_independently_of_visual_cuts":false,"known_limitations":[]},
+    "audio_event_detection": {
+      "pass_order": "audio_before_video|not_separable|unknown",
+      "scanned_full_duration": false,
+      "coverage_start_sec": 0,
+      "coverage_end_sec": null,
+      "events_marked_independently_of_visual_cuts": false,
+      "known_limitations": []
+    },
     "audio_motifs": [
-      {"id":"motif_01","type":"melodic|vocal|rhythmic|harmonic|other|unknown","first_occurrence_sec":null,"return_times_sec":[],"description":null,"confidence":0}
+      {
+        "id": "motif_01",
+        "type": "melodic|vocal|rhythmic|harmonic|other|unknown",
+        "first_occurrence_sec": null,
+        "return_times_sec": [],
+        "description": null,
+        "confidence": 0
+      }
     ]
   },
   "shots": [
@@ -290,7 +458,12 @@ SCHEMAT:
       "action_peak_sec": null,
       "action_phase_at_end": "unknown",
       "camera_or_subject_motion": null,
-      "image_quality": {"sharpness_0_1": null, "exposure_0_1": null, "subject_visibility_0_1": null, "motion_clarity_0_1": null},
+      "image_quality": {
+        "sharpness_0_1": null,
+        "exposure_0_1": null,
+        "subject_visibility_0_1": null,
+        "motion_clarity_0_1": null
+      },
       "source_asset_id": null,
       "source_start_sec": null,
       "source_end_sec": null,
@@ -351,10 +524,29 @@ SCHEMAT:
     }
   ],
   "audio_visual_responses": [
-    {"audio_event_id":"audio_01","event_time_sec":null,"response_type":"cut_at|cut_before|cut_after|visual_action_peak|hold_through|no_clear_response|unknown","response_time_sec":null,"response_delta_ms":null,"shot_id":null,"confidence":0,"reason":null}
+    {
+      "audio_event_id": "audio_01",
+      "event_time_sec": null,
+      "response_type": "cut_at|cut_before|cut_after|visual_action_peak|hold_through|no_clear_response|unknown",
+      "response_time_sec": null,
+      "response_delta_ms": null,
+      "shot_id": null,
+      "confidence": 0,
+      "reason": null
+    }
   ],
   "text_overlays": [
-    {"id":"text_01","start_sec":0,"end_sec":null,"text":null,"overlay_type":"title|subtitle|lyric|label|logo|other|unknown","role":"hook|context|dialogue|lyric|branding|other|unknown","position":"top|center|bottom|unknown","linked_audio_event_id":null,"confidence":0}
+    {
+      "id": "text_01",
+      "start_sec": 0,
+      "end_sec": null,
+      "text": null,
+      "overlay_type": "title|subtitle|lyric|label|logo|other|unknown",
+      "role": "hook|context|dialogue|lyric|branding|other|unknown",
+      "position": "top|center|bottom|unknown",
+      "linked_audio_event_id": null,
+      "confidence": 0
+    }
   ],
   "patterns": [
     {
