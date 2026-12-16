@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-15.9",
+  "buildId": "2026-12-16.10",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "reference analysis prompt v1.3: independent audio pass, audio layers, energy curve, hold-through events, action sync and text overlays",
-  "releasedAt": "2026-12-15"
+  "release": "reference analysis prompt v1.3.1: split-screen track separation, strict event ownership and hold-through, no beat-grid claims without complete grid, deterministic metric checks",
+  "releasedAt": "2026-12-16"
 }
