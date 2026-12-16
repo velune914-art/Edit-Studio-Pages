@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-16.10",
+  "buildId": "2026-12-16.11",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "reference analysis prompt v1.3.1: split-screen track separation, strict event ownership and hold-through, no beat-grid claims without complete grid, deterministic metric checks",
+  "release": "reference analysis prompt v1.3.1: split-screen track separation, strict event ownership and hold-through, no beat-grid claims without complete grid, deterministic metric checks; PDF generator syntax hotfix",
   "releasedAt": "2026-12-16"
 }
