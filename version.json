@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-16.13",
+  "buildId": "2026-12-16.14",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "temporary isolated Projects test: local 4K/120 FPS video conversion with WebCodecs/Mediabunny, device preflight, 15s safety cap and MP4 download; V5 edit pipeline unchanged",
+  "release": "EDIT STUDIO v5.3 baseline restored after removing temporary 4K/120 FPS experiment; reference analysis prompt v1.4 and V5 edit pipeline unchanged",
   "releasedAt": "2026-12-16"
 }
