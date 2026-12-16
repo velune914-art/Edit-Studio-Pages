@@ -503,10 +503,10 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.11', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.12', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
-      if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.3.1') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks')) {
+      if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.4') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks') || !source.includes('AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON')) {
         throw new Error('Plik promptu ma nieprawidłową zawartość.');
       }
       const pdfMake = await ensurePdfMake();
@@ -522,14 +522,15 @@
         'WYMAGANY FORMAT ODPOWIEDZI — JEDEN JSON','SCHEMAT:','FORMATY WIELOŚCIEŻKOWE, SPLIT-SCREEN I PORÓWNANIA WERSJI','ZASADY ROZSTRZYGAJĄCE — GRANICE, EVENT OWNERSHIP, GRID I MATEMATYKA',
         'Uwaga o wiarygodności pomiarów: analysis_status=complete nie oznacza automatycznie, że beat grid, warstwy audio i wszystkie granice są kompletne. Każdy podsystem ma własne confidence/status. Nie zamieniaj braku pomiaru na pozornie precyzyjną liczbę.',
         'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA',
+        'AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON',
         'KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ','ŹRÓDŁA I GRANICE WNIOSKOWANIA'
       ]);
       const body = [
         { text: 'EDIT STUDIO', style: 'brand' },
         { text: 'Analiza gotowego edita', style: 'title' },
-        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.3.1 · AUDIO-AWARE', style: 'subtitle' },
+        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.4 · AUDIO-AWARE + QA', style: 'subtitle' },
         { text: 'Jak użyć dokumentu', style: 'section' },
-        { text: 'Wersja 1.3.1 zachowuje audio-first i dodaje ścisłe reguły granic/hold-through, blokadę niepotwierdzonych beat-grid fields, ponowne liczenie statystyk oraz osobne osie czasu dla paneli split-screen i porównywanych wersji. Zachowuje schemat JSON v1 z addytywnym polem comparison_tracks.', margin: [0, 0, 0, 7] },
+        { text: 'Wersja 1.4 zachowuje schemat JSON v1 i zasady audio-first/split-screen, a dodatkowo usuwa niejednoznaczność przedziałów histogramu, wymusza ponowne sprawdzenie średniej i sum inter-cut, sprawdzanie nearest-event dla każdego cutu i startu shotu oraz dokładną własność eventów na granicach. Gemini ma wykonać matematyczną bramkę QA przed zwróceniem JSON i oznaczyć partial zamiast udawać pewność.', margin: [0, 0, 0, 7] },
         { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
         { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Jeśli masz oryginalny, nieedytowany film źródłowy użyty do stworzenia edita, dołącz go również. Pozwoli to dopasować wybrane ujęcia do materiału źródłowego.', margin: [0, 0, 0, 3] },
         { text: '3. Gemini ma przeanalizować cały film i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
@@ -581,7 +582,7 @@
           fontSize: 7, color: '#8994a7', margin: [43, 0, 43, 18]
         })
       };
-      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.3.1.pdf');
+      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.4.pdf');
       setReferenceStatus('PDF został wygenerowany i pobrany. Dołącz go razem z gotowym editem do Gemini.', 'good');
     } catch (error) {
       setReferenceStatus('Nie udało się wygenerować PDF: ' + (error?.message || String(error)), 'bad');
