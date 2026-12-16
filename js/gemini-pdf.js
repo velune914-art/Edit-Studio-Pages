@@ -503,10 +503,10 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-15.9', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.10', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
-      if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.3') || !source.includes('audio_layers') || !source.includes('audio_visual_responses')) {
+      if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.3.1') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks')) {
         throw new Error('Plik promptu ma nieprawidłową zawartość.');
       }
       const pdfMake = await ensurePdfMake();
@@ -519,7 +519,7 @@
         'REAKCJA OBRAZU NA MUZYKĘ — TAKŻE WTEDY, GDY NIE MA CIĘCIA',
         'DLA KAŻDEGO CIĘCIA OBLICZ RELACJĘ DO DŹWIĘKU','CO DOKŁADNIE ZMIERZYĆ',
         'OPIS KAŻDEGO KLIPU','WNIOSKI DLA ALGORYTMU',
-        'WYMAGANY FORMAT ODPOWIEDZI — JEDEN JSON','SCHEMAT:',
+        'WYMAGANY FORMAT ODPOWIEDZI — JEDEN JSON','SCHEMAT:','FORMATY WIELOŚCIEŻKOWE, SPLIT-SCREEN I PORÓWNANIA WERSJI','ZASADY ROZSTRZYGAJĄCE — GRANICE, EVENT OWNERSHIP, GRID I MATEMATYKA',
         'Uwaga o wiarygodności pomiarów: analysis_status=complete nie oznacza automatycznie, że beat grid, warstwy audio i wszystkie granice są kompletne. Każdy podsystem ma własne confidence/status. Nie zamieniaj braku pomiaru na pozornie precyzyjną liczbę.',
         'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA',
         'KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ','ŹRÓDŁA I GRANICE WNIOSKOWANIA'
@@ -527,9 +527,9 @@
       const body = [
         { text: 'EDIT STUDIO', style: 'brand' },
         { text: 'Analiza gotowego edita', style: 'title' },
-        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.3 · AUDIO-AWARE', style: 'subtitle' },
+        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.3.1 · AUDIO-AWARE', style: 'subtitle' },
         { text: 'Jak użyć dokumentu', style: 'section' },
-        { text: 'Wersja 1.3 najpierw mapuje audio niezależnie od obrazu. Dodaje warstwy dialogu/wokalu/muzyki, dynamikę, tempo-regiony, akcenty wewnątrz ujęć, świadome holdy bez cięcia i tekst ekranowy. Zachowuje ten sam schemat JSON v1 z dodatkowymi polami, aby kolejne raporty można było nadal porównywać.', margin: [0, 0, 0, 7] },
+        { text: 'Wersja 1.3.1 zachowuje audio-first i dodaje ścisłe reguły granic/hold-through, blokadę niepotwierdzonych beat-grid fields, ponowne liczenie statystyk oraz osobne timeline'y dla split-screen i porównywanych wersji. Zachowuje schemat JSON v1 z addytywnym polem comparison_tracks.', margin: [0, 0, 0, 7] },
         { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
         { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Jeśli masz oryginalny, nieedytowany film źródłowy użyty do stworzenia edita, dołącz go również. Pozwoli to dopasować wybrane ujęcia do materiału źródłowego.', margin: [0, 0, 0, 3] },
         { text: '3. Gemini ma przeanalizować cały film i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
@@ -544,7 +544,7 @@
         if (line === 'SCHEMAT:') inSchema = true;
         if (sectionNames.has(line)) {
           body.push({ text: line, style: 'section', margin: [0, 8, 0, 4] });
-          if (line === 'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA') inSchema = false;
+          if (line === 'DOPUSZCZALNE WARTOŚCI I ZASADY WYPEŁNIANIA' || line === 'ZASADY ROZSTRZYGAJĄCE — GRANICE, EVENT OWNERSHIP, GRID I MATEMATYKA') inSchema = false;
           continue;
         }
         if (inSchema) {
@@ -581,7 +581,7 @@
           fontSize: 7, color: '#8994a7', margin: [43, 0, 43, 18]
         })
       };
-      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.3.pdf');
+      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.3.1.pdf');
       setReferenceStatus('PDF został wygenerowany i pobrany. Dołącz go razem z gotowym editem do Gemini.', 'good');
     } catch (error) {
       setReferenceStatus('Nie udało się wygenerować PDF: ' + (error?.message || String(error)), 'bad');
