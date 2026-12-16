@@ -14,6 +14,7 @@
   let inspection = null;
   let activeConversion = null;
   let busy = false;
+  let renderInProgress = false;
   let cancelRequested = false;
   let outputUrl = null;
 
@@ -85,7 +86,7 @@
     if ($('vcFileInput')) $('vcFileInput').disabled = value;
     if ($('vcCheckBtn')) $('vcCheckBtn').disabled = value || !selectedFile;
     if ($('vcRenderBtn')) $('vcRenderBtn').disabled = value || !inspection;
-    if ($('vcCancelBtn')) $('vcCancelBtn').disabled = !value;
+    if ($('vcCancelBtn')) $('vcCancelBtn').disabled = !value || !renderInProgress;
     if ($('vcResolution')) $('vcResolution').disabled = value;
     if ($('vcFps')) $('vcFps').disabled = value;
     if ($('vcDuration')) $('vcDuration').disabled = value;
@@ -238,6 +239,7 @@
     }
 
     clearOutput();
+    renderInProgress = true;
     setBusy(true);
     cancelRequested = false;
     setProgress(0, 'Przygotowuję MP4…');
@@ -325,13 +327,14 @@
       }
     } finally {
       activeConversion = null;
+      renderInProgress = false;
       busy = false;
       setBusy(false);
     }
   }
 
   async function cancelRender() {
-    if (!busy) return;
+    if (!busy || !renderInProgress) return;
     cancelRequested = true;
     $('vcCancelBtn').disabled = true;
     setStatus('Wysyłam polecenie przerwania renderu…', 'warn');
