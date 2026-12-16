@@ -5,17 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="application-version" content="EDIT STUDIO v5.3; Gemini two-stage workflow; CUTS ONLY; reference audio analysis v1.4">
-<meta name="application-build" content="2026-12-16.13">
+<meta name="application-build" content="2026-12-16.14">
 <link rel="canonical" href="https://velune914-art.github.io/Edit-Studio-Pages/">
 <title>EDIT STUDIO v5.3 · Gemini two-stage · V5</title>
-<link rel="stylesheet" href="css/app.css?v=2026-12-16.13">
-<link rel="stylesheet" href="css/native-preview.css?v=2026-12-16.13">
-<link rel="stylesheet" href="css/library.css?v=2026-12-16.13">
-<link rel="stylesheet" href="css/video-converter.css?v=2026-12-16.13">
+<link rel="stylesheet" href="css/app.css?v=2026-12-16.14">
+<link rel="stylesheet" href="css/native-preview.css?v=2026-12-16.14">
+<link rel="stylesheet" href="css/library.css?v=2026-12-16.14">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI TWO-STAGE · V5 RENDER · BUILD 2026-12-16.13</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI TWO-STAGE · V5 RENDER · BUILD 2026-12-16.14</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
 <div class="message warn" id="releaseUpdateNotice" role="status" aria-live="polite" hidden></div>
 <nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
@@ -89,7 +88,7 @@
 <textarea id="libraryMasterPrompt" class="library-master-text" rows="8" readonly placeholder="Ładowanie Master Prompt…"></textarea>
 <div class="library-detail-actions">
 <button class="library-action primary" id="copyMasterPromptBtn" type="button" disabled>Kopiuj prompt pomocniczy</button>
-<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-16.13" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
+<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-16.14" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
 </div>
 <div class="library-status" id="libraryPromptStatus" aria-live="polite"></div>
 </section>
@@ -98,7 +97,7 @@
 <p class="library-detail-copy">Pobierz PDF v1.4 i dołącz go razem z gotowym editem do Gemini. Gemini wykona niezależny przebieg audio, dokładniej rozdzieli granice ujęć, przeliczy statystyki według jednoznacznych przedziałów, sprawdzi najbliższe eventy i przypisze akcenty do właściwych ujęć. Przed zwróceniem JSON przejdzie checklistę matematyczną i oznaczy niepewne pomiary zamiast zgadywać. Zwróci jeden raport JSON, nie gotowy montaż. Prześlij JSON do ChatGPT.</p>
 <div class="library-detail-actions">
 <button class="library-action primary" type="button" id="downloadReferencePromptPdf">Pobierz PDF · analiza v1.4</button>
-<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.13" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.4.txt">Pobierz Prompt TXT</a>
+<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.14" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.4.txt">Pobierz Prompt TXT</a>
 </div>
 <div class="library-status" id="referencePromptPdfStatus" aria-live="polite"></div>
 </section>
@@ -107,53 +106,21 @@
 </section>
 </section>
 
-<section class="tab" id="tab-projects">
-<section class="card vc-card" id="videoConverterCard">
-<div class="cardhead"><div><div class="eyebrow">TEST LAB / KONWERSJA WIDEO</div><h2>Test 4K · 120 FPS</h2></div><span class="vc-badge">TYMCZASOWO</span></div>
-<p class="tiny">To osobny test jakości i parametrów eksportu. Wybierz zwykły film z telefonu, sprawdź obsługę profilu, wyrenderuj krótki fragment i pobierz MP4. Nie powstaje tu żaden edit: bez Gemini, muzyki dodanej osobno, planu V5 i efektów.</p>
-<div class="vc-upload">
-<div class="vc-file-name" id="vcFileName">Nie wybrano filmu</div>
-<button class="btn" id="vcPickBtn" type="button">Wybierz film z urządzenia</button>
-<input id="vcFileInput" class="hidden-input" type="file" accept="video/*">
-</div>
-<div class="vc-controls">
-<div class="field"><label for="vcResolution">Rozdzielczość wyjściowa</label><select id="vcResolution"><option value="4k" selected>4K · dłuższy bok 3840 px</option><option value="1080">1080p · dłuższy bok 1920 px</option></select></div>
-<div class="field"><label for="vcFps">Klatki na sekundę</label><select id="vcFps"><option value="120" selected>120 FPS</option><option value="60">60 FPS</option></select></div>
-<div class="field"><label for="vcDuration">Długość testu</label><select id="vcDuration"><option value="5">Pierwsze 5 sekund</option><option value="10" selected>Pierwsze 10 sekund</option><option value="15">Pierwsze 15 sekund</option></select></div>
-</div>
-<div class="vc-info-grid">
-<div class="vc-info"><small>FILM ŹRÓDŁOWY</small><strong id="vcSourceInfo">Sprawdź plik, aby odczytać jego parametry.</strong></div>
-<div class="vc-info"><small>USTAWIENIA WYJŚCIOWE</small><strong id="vcOutputInfo">Docelowo: 4K · 120 FPS · MP4 H.264</strong></div>
-</div>
-<div class="actions" style="margin-top:11px">
-<button class="btn" id="vcCheckBtn" type="button" disabled>Sprawdź obsługę 4K / 120 FPS</button>
-<button class="btn primary" id="vcRenderBtn" type="button" disabled>Renderuj i przygotuj MP4</button>
-<button class="btn ghost" id="vcCancelBtn" type="button" disabled>Anuluj</button>
-</div>
-<div class="message vc-status" id="vcStatus" role="status" aria-live="polite">Wybierz film, aby rozpocząć test. Plik pozostaje lokalnie w przeglądarce.</div>
-<div class="vc-progress"><i id="vcProgressFill"></i></div>
-<div class="vc-progress-label" id="vcProgressLabel">Oczekiwanie na plik.</div>
-<div class="vc-download" id="vcDownloadBox" hidden><a id="vcDownloadLink" href="#" download="video-4K-120FPS.mp4">↓ Pobierz gotowy MP4</a><small id="vcDownloadInfo"></small></div>
-<div class="message warn vc-warning">Ważne: to bardzo wymagający profil, więc pierwszy test jest ograniczony do maksymalnie 15 sekund. Jeśli źródło ma mniej niż 4K, obraz zostanie powiększony, ale skalowanie nie odtworzy detali, których nie było w oryginale. Materiał 4K lub wyższy zostanie dopasowany do docelowych 3840 px dłuższego boku. 120 FPS nie oznacza interpolacji AI: gdy źródło ma 30 FPS, brakujące klatki są powielane, a nie odtwarzane jako nowy ruch. Preflight może też wykazać, że telefon nie obsługuje takiego enkodowania. Wtedy render zostanie zatrzymany przed ciężką konwersją.</div>
-<div class="notice">Wideo nie jest przesyłane na serwer. Do pobrania potrzebne jest wolne miejsce w telefonie. Nie zamykaj karty podczas renderowania.</div>
-</section>
-<section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section>
-</section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-16.13 · Gemini two-stage · V5 render pipeline</div>
+<section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-16.14 · Gemini two-stage · V5 render pipeline</div>
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/app.js?v=2026-12-16.13"></script>
-<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-16.13"></script>
-<script src="js/gemini-prompt-snapshot.js?v=2026-12-16.13"></script>
-<script src="js/source-cut-map.js?v=2026-12-16.13"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-16.13"></script>
-<script src="js/gemini-pdf.js?v=2026-12-16.13"></script>
-<script src="js/native-preview.js?v=2026-12-16.13"></script>
-<script src="js/library.js?v=2026-12-16.13"></script>
-<script src="js/two-stage-ai.js?v=2026-12-16.13"></script>
-<script src="js/project-autosave.js?v=2026-12-16.13"></script>
-<script src="js/release-check.js?v=2026-12-16.13"></script>
-<script src="js/video-converter.js?v=2026-12-16.13"></script>
+<script src="js/app.js?v=2026-12-16.14"></script>
+<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-16.14"></script>
+<script src="js/gemini-prompt-snapshot.js?v=2026-12-16.14"></script>
+<script src="js/source-cut-map.js?v=2026-12-16.14"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-16.14"></script>
+<script src="js/gemini-pdf.js?v=2026-12-16.14"></script>
+<script src="js/native-preview.js?v=2026-12-16.14"></script>
+<script src="js/library.js?v=2026-12-16.14"></script>
+<script src="js/two-stage-ai.js?v=2026-12-16.14"></script>
+<script src="js/project-autosave.js?v=2026-12-16.14"></script>
+<script src="js/release-check.js?v=2026-12-16.14"></script>
 </body>
 </html>
