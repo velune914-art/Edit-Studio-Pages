@@ -503,7 +503,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.10', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-16.11', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
       if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.3.1') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks')) {
@@ -529,7 +529,7 @@
         { text: 'Analiza gotowego edita', style: 'title' },
         { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.3.1 · AUDIO-AWARE', style: 'subtitle' },
         { text: 'Jak użyć dokumentu', style: 'section' },
-        { text: 'Wersja 1.3.1 zachowuje audio-first i dodaje ścisłe reguły granic/hold-through, blokadę niepotwierdzonych beat-grid fields, ponowne liczenie statystyk oraz osobne timeline'y dla split-screen i porównywanych wersji. Zachowuje schemat JSON v1 z addytywnym polem comparison_tracks.', margin: [0, 0, 0, 7] },
+        { text: 'Wersja 1.3.1 zachowuje audio-first i dodaje ścisłe reguły granic/hold-through, blokadę niepotwierdzonych beat-grid fields, ponowne liczenie statystyk oraz osobne osie czasu dla paneli split-screen i porównywanych wersji. Zachowuje schemat JSON v1 z addytywnym polem comparison_tracks.', margin: [0, 0, 0, 7] },
         { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
         { text: '2. Osobny oryginalny plik muzyczny jest opcjonalny. Jeśli masz oryginalny, nieedytowany film źródłowy użyty do stworzenia edita, dołącz go również. Pozwoli to dopasować wybrane ujęcia do materiału źródłowego.', margin: [0, 0, 0, 3] },
         { text: '3. Gemini ma przeanalizować cały film i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
