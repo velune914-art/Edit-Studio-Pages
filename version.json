@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-16.16",
+  "buildId": "2026-12-17.17",
   "displayVersion": "EDIT STUDIO v5.3",
-  "release": "EDIT STUDIO v5.3 baseline; reference analysis prompt v1.6 improves source-candidate mapping, field completeness, JSON integrity and honest metric uncertainty; V5 edit pipeline unchanged",
-  "releasedAt": "2026-12-16"
+  "release": "Reference analysis prompt v1.7 adds inspection evidence, source-native cut mapping, pairwise cut analysis, sequence blocks and delegated arithmetic; V5 edit pipeline unchanged",
+  "releasedAt": "2026-12-17"
 }
