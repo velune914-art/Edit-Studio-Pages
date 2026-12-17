@@ -282,12 +282,12 @@ E. WZORCE, REGUŁY I KONTRPRZYKŁADY
 4. Transferability=sample_specific, jeśli reguła opisuje tylko ten edit. candidate_general_rule jest dopuszczalne wyłącznie jako hipoteza do testowania na innych próbkach.
 5. counterexamples są równie ważne jak pozytywne przykłady. Nie ukrywaj sytuacji, w których podobny beat dostał inną reakcję, ujęcie zostało utrzymane albo reguła przestała działać.
 
-F. DELEGACJA OBLICZEŃ — NIE GENERUJ POZORNIE POPRAWNEJ MATEMATYKI
+WERSJA 1.7 — DELEGACJA OBLICZEŃ — NIE GENERUJ POZORNIE POPRAWNEJ MATEMATYKI
 1. Gemini dostarcza surowe timestampy shots[].start_sec/end_sec, cuts[].time_sec, salient_audio_events[].time_sec, tempo/beat observations oraz action_peak_sec. Te dane są podstawą dalszego audytu.
 2. W schema v2 wszystkie wartości pochodne są własnością receiving_analysis_pipeline. Wypełnij metrics.calculation_owner="receiving_analysis_pipeline" i calculation_status="deferred". Pozostałe wartości metryk pozostaw null albo [] dokładnie tak, jak pokazuje schemat.
 3. shots[].duration_sec pozostaw null: zostanie policzone jako end_sec-start_sec po ingestii.
-4. Nie wyliczaj nearest event ani nearest beat. Pola nearest_audio_event_id/event_time_sec/delta_ms, nearest_beat fields, visual_action_peak_nearest_event_id/delta_ms oraz music_relation/beat_position pozostaw null/unknown. Otrzymują je dopiero po matematycznym porównaniu całej listy eventów z każdym target timestamp.
-5. important_event_ids_inside, held_through_accent, held_through_accent_event_ids, response_time_sec, response_delta_ms i response.shot_id są również wyznaczane po ingestii z przedziałów [start,end). Nie wypełniaj ich na podstawie pamięci.
+4. Nie wyliczaj nearest event ani nearest beat. Pola nearest_audio_event_id/event_time_sec/delta_ms, nearest_beat fields, visual_action_peak_nearest_event_id/delta_ms, action_sync_assessment, music_relation i beat_position pozostaw null/unknown. Otrzymują je dopiero po matematycznym porównaniu całej listy eventów z każdym target timestamp.
+5. important_event_ids_inside, held_through_accent, held_through_accent_event_ids, response_type, response_time_sec, response_delta_ms i response.shot_id są również wyznaczane po ingestii z przedziałów [start,end). Nie wypełniaj ich na podstawie pamięci.
 6. Nie wpisuj statystyk shot durations, histogramów, pięciosekundowych okien, cut density ani inter-cut intervals. Nie próbuj obliczać ich „na oko” ani w wewnętrznym szkicu. Zostaw wymagane pola zgodnie ze schematem. Otrzymują je po ingestii.
 7. Nadal wykrywaj audio events, warstwy, sekcje, motywy, możliwe tempo_regions i pełny beat_grid tam, gdzie jest wiarygodny. Delegowane są wyłącznie arytmetyczne relacje tych danych z timestampami obrazu.
 8. musical_match_audio_event_id i musical_match_reason są interpretacją muzyczną, a nie matematycznym nearest-event. Możesz je wypełnić, ale uzasadnij krótką obserwacją. Nie kopiuj tego ID do pól nearest.
@@ -565,7 +565,7 @@ SCHEMAT:
         "held_through_accent_event_ids": [],
         "visual_action_peak_nearest_event_id": null,
         "visual_action_peak_delta_ms": null,
-        "action_sync_assessment": "on_event|before_event|after_event|no_clear_relation|unknown",
+        "action_sync_assessment": "unknown",
         "confidence": 0
       },
       "confidence": 0,
@@ -614,7 +614,7 @@ SCHEMAT:
     {
       "audio_event_id": "audio_01",
       "event_time_sec": null,
-      "response_type": "cut_at|cut_before|cut_after|visual_action_peak|hold_through|no_clear_response|unknown",
+      "response_type": "unknown",
       "response_time_sec": null,
       "response_delta_ms": null,
       "shot_id": null,
@@ -863,7 +863,7 @@ KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ
 
 WERSJA 1.7 — REGUŁY NADRZĘDNE I OSTATECZNE
 
-Jeśli jakikolwiek wcześniejszy fragment tego promptu nakazuje Gemini samodzielnie liczyć metryki, nearest-event, event ownership albo relacje beat-to-cut, pierwszeństwo ma sekcja „WERSJA 1.7 — DELEGACJA OBLICZEŃ”. Nie wypełniaj delegowanych pól nawet wtedy, gdy wcześniejszy szablon pokazuje przykładowe liczby.
+Jeśli jakikolwiek wcześniejszy fragment tego promptu nakazuje Gemini samodzielnie liczyć metryki, nearest-event, event ownership albo relacje beat-to-cut, pierwszeństwo ma sekcja „WERSJA 1.7 — DELEGACJA OBLICZEŃ — NIE GENERUJ POZORNIE POPRAWNEJ MATEMATYKI”. Nie wypełniaj delegowanych pól nawet wtedy, gdy wcześniejszy szablon pokazuje przykładowe liczby.
 
 Kontrola przed odpowiedzią:
 - Czy version=2?
