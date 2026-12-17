@@ -265,6 +265,12 @@ C. ŹRÓDŁA I WYBÓR KLIPÓW — BEZ RĘCZNEGO OZNACZANIA PRZEZ UŻYTKOWNIKA
 6. source_candidates zawiera tylko rzeczywiste, istotne alternatywy znalezione w dołączonych źródłach: inne kąty, reakcje, pełniejszą akcję, reveal, establishing lub czytelniejszy wariant. Nie kataloguj każdej sekundy filmu i nie wymyślaj klipów.
 7. Gemini samo ustala candidate time ranges i sprawdza, czy fragment pojawia się w finalnym edicie. used_in_final_edit=false wymaga pełnej kontroli właściwego źródła. Przy częściowej kontroli wpisz null.
 8. observable_advantage i observable_limitation opisują widoczne właściwości, nie domniemane powody decyzji montażysty.
+9. Gdy źródła są dostępne, stosuj dokładne struktury:
+   - source_assets: source_asset_id, filename, duration_sec, asset_role, asset_status, notes;
+   - source_cut_map: source_asset_id, asset_edit_state, coverage, native_shots[{source_shot_id,start_sec,end_sec,confidence}], native_cut_times_sec, confidence, notes;
+   - shot_mappings: shot_id, source_asset_id, source_start_sec, source_end_sec, confidence, match_method, crosses_native_cut, evidence_note;
+   - source_candidates: candidate_id, source_asset_id, source_start_sec, source_end_sec, visual_summary, main_subject, visible_action, shot_scale, image_quality, used_in_final_edit, matched_final_shot_ids, compatible_final_shot_ids, observable_advantage, observable_limitation, confidence.
+   Przy braku źródeł wszystkie cztery tablice pozostają dokładnie []. Nie wstawiaj przykładowego source_01, srcshot_01 ani candidate_01.
 
 D. RELACJA MIĘDZY UJĘCIAMI — ANALIZUJ PARĘ, NIE TYLKO POJEDYNCZY KADR
 Dla każdego cuts[] wypełnij pairwise_analysis na podstawie relacji shots[from_shot_id] → shots[to_shot_id]:
@@ -344,71 +350,11 @@ SCHEMAT:
   },
   "source_mapping": {
     "status": "final_edit_only",
-    "source_assets": [
-      {
-        "source_asset_id": "source_01",
-        "filename": null,
-        "duration_sec": null,
-        "asset_role": "final_edit|raw_footage|already_edited_source|music_only|comparison_version|unknown",
-        "asset_status": "inspected_full|inspected_partial|not_inspected|unknown",
-        "notes": null
-      }
-    ],
-    "shot_mappings": [
-      {
-        "shot_id": "shot_01",
-        "source_asset_id": "source_01",
-        "source_start_sec": null,
-        "source_end_sec": null,
-        "confidence": 0,
-        "match_method": "visual_match|temporal_match|manual_visual_correspondence|unknown",
-        "crosses_native_cut": null,
-        "evidence_note": null
-      }
-    ],
+    "source_assets": [],
+    "shot_mappings": [],
     "source_inventory_coverage": "not_available",
-    "source_candidates": [
-      {
-        "candidate_id": "candidate_01",
-        "source_asset_id": "source_01",
-        "source_start_sec": null,
-        "source_end_sec": null,
-        "visual_summary": null,
-        "main_subject": null,
-        "visible_action": null,
-        "shot_scale": "unknown",
-        "image_quality": {
-          "sharpness": null,
-          "exposure": null,
-          "subject_visibility": null,
-          "motion_clarity": null
-        },
-        "used_in_final_edit": null,
-        "matched_final_shot_ids": [],
-        "compatible_final_shot_ids": [],
-        "observable_advantage": null,
-        "observable_limitation": null,
-        "confidence": 0
-      }
-    ],
-    "source_cut_map": [
-      {
-        "source_asset_id": "source_01",
-        "asset_edit_state": "raw_continuous|already_edited|mixed|unknown",
-        "coverage": "full|partial|not_available",
-        "native_shots": [
-          {
-            "source_shot_id": "srcshot_01",
-            "start_sec": 0,
-            "end_sec": 1,
-            "confidence": 0
-          }
-        ],
-        "native_cut_times_sec": [],
-        "confidence": 0,
-        "notes": null
-      }
-    ]
+    "source_candidates": [],
+    "source_cut_map": []
   },
   "overview": {
     "edit_type": "movie_edit",
