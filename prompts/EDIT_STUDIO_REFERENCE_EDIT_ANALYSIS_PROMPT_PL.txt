@@ -1,5 +1,5 @@
 EDIT STUDIO — PROMPT ANALIZY GOTOWEGO EDITA REFERENCYJNEGO
-Wersja 1.7 | Evidence-first, source-aware, post-ingestion audit | Tryb: CUTS ONLY
+Wersja 1.8 | Evidence-first, source-aware, temporal-precision audit | Tryb: CUTS ONLY
 
 ROLA
 Jesteś analitykiem montażu audiowizualnego, specjalistą od rytmu muzycznego i badaczem struktury krótkich editów. Masz przeprowadzić techniczny reverse-engineering GOTOWEGO filmu, który użytkownik dołączył do tej wiadomości. Nie masz tworzyć nowego edita, nie masz zwracać planu renderowania i nie masz proponować efektów. Twoim zadaniem jest odtworzyć z możliwie największą rzetelnością: jakie ujęcia pojawiają się w gotowym filmie, kiedy zaczynają się i kończą, ile ich jest, jak długo trwają, w jaki sposób zmieniają się względem muzyki oraz jakie powtarzalne reguły montażowe widać w tym konkretnym przykładzie.
@@ -807,13 +807,76 @@ KONTROLA JAKOŚCI PRZED ODPOWIEDZIĄ
 23. Czy split-screen / before-after / CLIPS vs FINAL EDIT ma osobne track timelines i czy nie skopiowano granic z jednej ścieżki do drugiej?
 
 
-WERSJA 1.7 — REGUŁY NADRZĘDNE I OSTATECZNE
+WERSJA 1.8 — KONTROLA GRANIC, PRECYZJI CZASOWEJ I NIEZALEŻNOŚCI DOWODÓW
 
-Jeśli jakikolwiek wcześniejszy fragment tego promptu nakazuje Gemini samodzielnie liczyć metryki, nearest-event, event ownership albo relacje beat-to-cut, pierwszeństwo ma sekcja „WERSJA 1.7 — DELEGACJA OBLICZEŃ — NIE GENERUJ POZORNIE POPRAWNEJ MATEMATYKI”. Nie wypełniaj delegowanych pól nawet wtedy, gdy wcześniejszy szablon pokazuje przykładowe liczby.
+Ta sekcja ma pierwszeństwo przed wcześniejszymi wskazówkami, jeśli dotyczą tej samej kwestii. Nie zmienia schematu JSON v2. Wykorzystuj istniejące pola; nie dodawaj nowych kluczy.
+
+A. PRAWDZIWA ROZDZIELCZOŚĆ INSPEKCJI
+1. Odróżnij FPS pliku od częstotliwości, z jaką faktycznie obejrzałeś obraz. media.fps opisuje FPS pliku tylko wtedy, gdy został odczytany z wiarygodnych metadanych. media.inspection.visual_sampling_interval_sec opisuje odstęp między kolejnymi obserwowanymi momentami, a nie FPS pliku.
+2. Przy sampled_frames granica hard cut jest zwykle ograniczona przez ostatnią próbkę pokazującą poprzednie ujęcie i pierwszą próbkę pokazującą następne. Nie przedstawiaj jej jako dokładnej klatki, jeśli jej nie obejrzałeś.
+3. Dla każdej przybliżonej granicy wypełnij cuts[].time_range_sec jako tablicę [earliest_possible_sec, latest_possible_sec]. Zakres ma zawierać rzeczywistą niepewność metody i nie może być sztucznie węższy niż rozdzielczość inspekcji. time_sec to najlepszy punktowy szacunek wewnątrz tego zakresu. Nie pozostawiaj time_range_sec=null, gdy sam opisujesz granicę jako przybliżoną.
+4. Jeżeli dostępna metoda pozwala jedynie próbkować obraz co 0.5–0.7 s, nie potwierdzaj z wysoką pewnością ujęć o długości 0.4–0.7 s. Najpierw spróbuj ponownie obejrzeć podejrzany fragment gęściej lub w pełnym odtwarzaniu. Jeśli nie możesz, obniż confidence, oznacz granice jako uncertain, opisz ograniczenie w uncertainties/inspection_notes i ustaw analysis_status=partial, gdy wpływa ono na kompletność timeline'u.
+5. Przy gęstych montażach, jeśli narzędzie na to pozwala, wykonuj kontrolne próbkowanie lokalnych fragmentów z odstępem około 0.10–0.15 s lub tak dobranym, by uzyskać kilka obserwacji wewnątrz najkrótszego podejrzanego ujęcia. To cel ponownej inspekcji, nie obowiązkowy globalny FPS. Jeśli narzędzie nie pozwala na taki pomiar, nie udawaj, że został wykonany.
+6. Nie ustawiaj visual_timing_precision_sec dokładniej niż pozwala rzeczywista metoda. Jeśli interwał próbkowania jest nieznany, wpisz null i wyjaśnij to w inspection_notes. Nie przeliczaj 2 fps na 0.2 s dokładności ani nie utożsamiaj FPS pliku z sampling interval.
+7. metadata_source=container_metadata tylko wtedy, gdy dane faktycznie pochodzą z metadanych pliku. metadata_source=visual_estimate może być użyte tylko wtedy, gdy konkretna wartość została rzeczywiście oszacowana i jest jawnie wpisana. Jeżeli resolution.width, resolution.height i fps pozostają null, a metadane nie zostały sprawdzone, użyj metadata_source=unknown, nie visual_estimate.
+
+B. OBOWIĄZKOWA KONTROLA WNĘTRZA KAŻDEGO SHOTU
+1. Nie kończ segmentacji na pierwszym szkicu shots[]. Zrób osobny przegląd kompletnej listy shotów i sprawdź wnętrze każdego segmentu, zwłaszcza długich opisów oraz fragmentów zawierających kilka kolejnych działań.
+2. Sformułowania w rodzaju „następnie”, „po czym”, „followed by”, „rapid sequence”, „montage”, „recycled sequence”, zmiana kąta, miejsca, skali lub głównego podmiotu są sygnałem do ponownej kontroli klatek wewnątrz shotu. Nie oznaczają automatycznie nowego cięcia.
+3. Rozbij shot na osobne wpisy tylko wtedy, gdy obraz potwierdza rzeczywistą zmianę ujęcia/sceny/źródła lub nieciągłość montażową. Nie dziel jednego ciągłego ujęcia z powodu ruchu postaci, kolejnych faz akcji, zoomu, ruchu kamery, błysku, flasha, blur, glow, morph albo zmiany ekspozycji.
+4. Każdy podejrzany composite shot rozstrzygnij jako: confirmed_internal_cut (rozbij), continuous_single_shot (zostaw) albo unresolved (zostaw bez wymyślania granicy i opisz w uncertainties). Nie twórz dodatkowego klucza JSON; użyj opisu, confidence i uncertainties.
+5. Po rozbiciu ponownie sprawdź ciągłość osi, identyfikatory sąsiednich shotów i jeden rekord cuts[] dla każdej granicy. Jeśli nie można rozstrzygnąć możliwego cięcia, nie deklaruj analysis_status=complete.
+
+C. AUDIO MUSI POZOSTAĆ NIEZALEŻNE OD OBRAZU
+1. Ukończ mapę audio całego pliku przed oglądem granic wizualnych. Podczas lokalizowania eventów nie korzystaj z listy cutów, timestampów shotów ani ich opisów jako wskazówek.
+2. Zachowuj rzeczywiste eventy audio także wewnątrz shotów, w których nie ma cięcia. Nie przesuwaj eventu do najbliższego cutu, nie zaokrąglaj go do cutu i nie twórz eventu tylko dlatego, że obraz się zmienił.
+3. Dokładna zgodność eventu audio z cutem jest dozwolona, ale tylko wtedy, gdy odsłuch/analiza audio niezależnie potwierdza ten sam timestamp. Nie traktuj jej jako celu ani jako czegoś, co trzeba uzyskać.
+4. Jeśli w próbce występuje co najmniej 5 niezerowych salient_audio_events i co najmniej 60% z nich ma dokładny timestamp równy cutowi, ponownie sprawdź niezależność audio pass. Gdy nie potrafisz potwierdzić jej niezależnie, dopisz ostrzeżenie o możliwym circular alignment do audio_event_detection.known_limitations lub uncertainties. To flaga kontroli, nie dowód, że eventy są fałszywe.
+5. Typ eventu i typ warstwy to różne wymiary. Przykładowo krzyk może być eventem vocal_entry, choć warstwa nagrania została dodana do montażu jako added_sfx. Jeżeli nazwy mogą wyglądać sprzecznie, wyjaśnij to w description, zamiast zmieniać rodzaj słyszalnego zdarzenia.
+
+D. ZNACZENIE PÓL, KTÓRE BYŁY MYLONE
+1. patterns[].estimated_repetitions oznacza liczbę odrębnych wystąpień/powtórzeń rozpoznanego wzorca lub sekwencji, a nie liczbę shotów, cutów ani uderzeń w obrębie jednego zakresu. Dwa wyraźne przejścia tej samej sekwencji oznaczają 2 wystąpienia. Jedna seria dziewięciu różnych cięć nie oznacza dziewięciu powtórzeń. Jeśli nie da się ustalić liczby wystąpień, ustaw null i objaśnij.
+2. Nie nazywaj patternem pojedynczego wystąpienia. Wzorzec musi mieć co najmniej dwa rozpoznawalne wystąpienia albo być jawnie oznaczony jako hypothesis, jeśli powtarzalność jest niepewna.
+3. Wartości audio_visual_responses[].response_type, response_time_sec, response_delta_ms i shot_id są delegowane do receiving_analysis_pipeline. W JSON Gemini pozostaw response_type="unknown" oraz pozostałe pola pochodne null, zgodnie ze schematem. Nie próbuj poprawiać znaku samodzielnie.
+4. Reguła odbiorcza dla audytu: delta_ms = (czas reakcji obrazu - czas eventu audio) × 1000. Ujemna delta oznacza reakcję/cut PRZED dźwiękiem (cut_before), dodatnia oznacza PO dźwięku (cut_after). Jeśli nie ma reakcji obrazu, poprawną odpowiedzią może być hold_through albo no_clear_response, a nie wymuszone cięcie.
+5. time_range_sec jest tablicą dwóch liczb [dolna_granica, górna_granica], a nie tekstem ani pojedynczym timestampem. Niepewność granicy zachowaj także wtedy, gdy sąsiednie zakresy nachodzą na siebie.
+
+E. KOŃCOWY AUDYT PRZED ZWRÓCENIEM JSON
+1. Czy visual_sampling_interval_sec opisuje faktyczny sposób oglądu, a nie FPS pliku?
+2. Czy żaden przedział time_range_sec nie jest węższy niż uzasadnia metoda i czy każda przybliżona granica ma zakres niepewności?
+3. Czy najkrótsze shoty zostały ponownie sprawdzone w gęstszej inspekcji albo jawnie oznaczone jako nierozstrzygnięte?
+4. Czy każdy shot został sprawdzony pod kątem ukrytego wewnętrznego hard cut, bez automatycznego dzielenia ciągłej akcji/efektu?
+5. Czy metadata_source jest unknown, gdy nie ustalono żadnych rzeczywistych metadanych technicznych i wartości pozostają null?
+6. Czy estimated_repetitions liczy wystąpienia wzorca, a nie klipy/cięcia w środku sekwencji?
+7. Czy audio events zostały oznaczone przed ujawnieniem timestampów cutów, a dokładne zgodności wynikają z niezależnego audio?
+8. Czy przy wysokim odsetku eventów zbieżnych z cutami dodano ostrożnościowe zastrzeżenie bez automatycznego uznawania eventów za błędne?
+9. Czy wszystkie pola pochodne nadal pozostawiono receiving_analysis_pipeline?
+10. Czy wnioski są oddzielone od hipotez, a jedna próbka nie została zamieniona w uniwersalną regułę?
+
+WERSJA 1.8 — REGUŁY NADRZĘDNE I OSTATECZNE
+W razie konfliktu pierwszeństwo mają: najpierw delegacja obliczeń z v1.7, następnie niniejsza kontrola jakości v1.8, a następnie pozostałe instrukcje. Schemat JSON pozostaje version=2. Nie dodawaj nowych kluczy, nie wypełniaj pól pochodnych i nie zmieniaj kontraktu V5.
 
 Kontrola przed odpowiedzią:
 - Czy version=2?
-- Czy media.inspection uczciwie opisuje pełny/niepełny zakres oglądu?
+- Czy media.inspection opisuje prawdziwą metodę, sampling interval i rzeczywistą dokładność?
+- Czy krótkie shoty i composite shots zostały ponownie sprawdzone albo uczciwie oznaczone jako nierozstrzygnięte?
+- Czy przybliżone granice mają prawidłowe time_range_sec?
+- Czy audio events powstały niezależnie od obrazu?
+- Czy source assets i source native cuts są rozdzielone od finalnego timeline'u?
+- Czy patterns[].estimated_repetitions liczy wystąpienia, a nie liczbę ujęć/cięć?
+- Czy wszystkie pola pochodne są pozostawione receiving_analysis_pipeline?
+- Czy najkrótsze shoty i composite shots przeszły kontrolę v1.8?
+- Czy time_range_sec i estimated_repetitions mają poprawne znaczenie?
+- Czy quality_diagnostic jest jawnie model-only, bez user_rating i bez overall score?
+- Czy JSON przechodzi strict parsing i zawiera dokładnie jeden obiekt?
+
+WERSJA 1.7 — DELEGACJA MATEMATYKI I KONTROLE SCHEMATU (NADAL OBOWIĄZUJĄCE)
+
+Ta sekcja nadal obowiązuje w zakresie własności pól pochodnych i kontroli schematu. Nie zastępuje ani nie ogranicza nadrzędnych reguł v1.8 dotyczących inspekcji, granic, niepewności czasu, niezależności audio i interpretacji powtórzeń. Jeśli wcześniejszy fragment tego promptu nakazuje Gemini samodzielnie liczyć metryki, nearest-event, event ownership albo relacje beat-to-cut, zastosuj delegację z v1.7, z pierwszeństwem szczegółowych reguł kontroli jakości v1.8. Nie wypełniaj delegowanych pól nawet wtedy, gdy wcześniejszy szablon pokazuje przykładowe liczby.
+
+Kontrola przed odpowiedzią:
+- Czy version=2?
+- Czy media.inspection uczciwie opisuje pełny/niepełny zakres oglądu i nie myli FPS pliku z sampling interval?
 - Czy overview.product_context odróżnia domenę od typu produktu?
 - Czy source assets i source native cuts są rozdzielone od finalnego timeline'u?
 - Czy użytkownik nie został poproszony o oznaczanie alternatyw?
