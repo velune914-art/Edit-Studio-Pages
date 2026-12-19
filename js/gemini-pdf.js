@@ -503,14 +503,21 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-17.17', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-19.18', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
-      if (!source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.7') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks') || !source.includes('source_candidates') || !source.includes('audio_context.confidence') || !source.includes('root uncertainties') || !source.includes('AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON') || !source.includes('WERSJA 1.6 — BAZA ZASAD ŹRÓDŁOWYCH I AUDYTOWYCH (HISTORYCZNA)') || !source.includes('WERSJA 1.7 — EVIDENCE-FIRST, SOURCE-AWARE I POST-INGESTION AUDIT') || !source.includes('"version": 2') || !source.includes('media.inspection') || !source.includes('pairwise_analysis') || !source.includes('post_ingestion_audit') || !source.includes('KOMPAKTOWY FORMAT ODPOWIEDZI')) {
+      if (!source.includes('Wersja 1.8') || !source.includes('WERSJA 1.8 — KONTROLA GRANIC, PRECYZJI CZASOWEJ I NIEZALEŻNOŚCI DOWODÓW') || !source.includes('estimated_repetitions') || !source.includes('visual_sampling_interval_sec') || !source.includes('time_range_sec') || !source.includes('metadata_source') || !source.includes('cut_before') || !source.includes('60%') || !source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.8') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks') || !source.includes('source_candidates') || !source.includes('audio_context.confidence') || !source.includes('root uncertainties') || !source.includes('AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON') || !source.includes('WERSJA 1.6 — BAZA ZASAD ŹRÓDŁOWYCH I AUDYTOWYCH (HISTORYCZNA)') || !source.includes('WERSJA 1.7 — EVIDENCE-FIRST, SOURCE-AWARE I POST-INGESTION AUDIT') || !source.includes('"version": 2') || !source.includes('media.inspection') || !source.includes('pairwise_analysis') || !source.includes('post_ingestion_audit') || !source.includes('KOMPAKTOWY FORMAT ODPOWIEDZI')) {
         throw new Error('Plik promptu ma nieprawidłową zawartość.');
       }
       const pdfMake = await ensurePdfMake();
       const sectionNames = new Set([
+        'WERSJA 1.8 — KONTROLA GRANIC, PRECYZJI CZASOWEJ I NIEZALEŻNOŚCI DOWODÓW',
+        'WERSJA 1.8 — REGUŁY NADRZĘDNE I OSTATECZNE',
+        'A. PRAWDZIWA ROZDZIELCZOŚĆ INSPEKCJI',
+        'B. OBOWIĄZKOWA KONTROLA WNĘTRZA KAŻDEGO SHOTU',
+        'C. AUDIO MUSI POZOSTAĆ NIEZALEŻNE OD OBRAZU',
+        'D. ZNACZENIE PÓL, KTÓRE BYŁY MYLONE',
+        'E. KOŃCOWY AUDYT PRZED ZWRÓCENIEM JSON',
         'ROLA','CEL BADANIA','PLIKI I ZAKRES','METODA — WYKONAJ TRZY PRZEBIEGI W TEJ KOLEJNOŚCI',
         'PRZEBIEG 0 — AUDIO PRZED OGLĄDEM OBRAZU',
         'PRZEBIEG A — MAPA CAŁEGO EDITA','PRZEBIEG B — KAŻDY KLIP I KAŻDE CIĘCIE',
@@ -528,12 +535,12 @@
       const body = [
         { text: 'EDIT STUDIO', style: 'brand' },
         { text: 'Analiza gotowego edita', style: 'title' },
-        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.7 · EVIDENCE-FIRST + SOURCE-AWARE', style: 'subtitle' },
+        { text: 'PROMPT DLA GEMINI · CUTS ONLY · WERSJA 1.8 · TEMPORAL PRECISION + EVIDENCE-FIRST', style: 'subtitle' },
         { text: 'Jak użyć dokumentu', style: 'section' },
-        { text: 'Wersja 1.7 zapisuje metodę i zakres inspekcji, rozpoznaje typ produktu, mapuje natywne cięcia w źródłowych trailerach, opisuje relację każdej pary sąsiednich ujęć oraz większe sekwencje. Gemini przekazuje surowe timestampy i obserwacje; statystyki, nearest-event, event ownership oraz relacje beat/cut są obliczane po ingestii, aby ograniczyć fałszywą precyzję.', margin: [0, 0, 0, 7] },
+        { text: 'Wersja 1.8 wymaga ponownego sprawdzenia wnętrza każdego ujęcia, gęstszej kontroli krótkich fragmentów, przedziałów niepewności granic oraz rozróżnienia FPS pliku od faktycznego próbkowania klatek. Gemini ma najpierw oznaczyć audio niezależnie od obrazu. Statystyki, nearest-event, event ownership i relacje beat/cut nadal wylicza niezależny audyt.', margin: [0, 0, 0, 7] },
         { text: '1. Dołącz gotowy edit i ten PDF do nowego czatu Gemini.', margin: [0, 0, 0, 3] },
         { text: '2. Jeśli masz pod ręką oryginalny materiał/klipy, dołącz je razem z finalnym editem. Gemini samo wyszuka realne alternatywy i dopasuje źródłowe zakresy. Nie musisz niczego oznaczać, opisywać ani wskazywać, które klipy mogły być lepsze. Jeśli nie masz źródeł, wystarczy finalny edit.', margin: [0, 0, 0, 3] },
-        { text: '3. Gemini ma przeanalizować cały film i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
+        { text: '3. Gemini ma przeanalizować cały film, ponownie sprawdzić wnętrze ujęć złożonych oraz krótko trwające fragmenty, i zwrócić dokładnie jeden JSON. Nie ma tworzyć nowego edita ani planu renderowania.', margin: [0, 0, 0, 3] },
         { text: '4. Skopiuj cały JSON v2 i prześlij go z powrotem do ChatGPT. Po ingestii zostaną niezależnie przeliczone wszystkie pola matematyczne. Jeśli dołączyłeś tylko finalny edit, Gemini nie może zgadywać źródłowych czasów ani alternatyw.', margin: [0, 0, 0, 12] },
         { text: 'PROMPT DLA GEMINI', style: 'section', pageBreak: 'before' }
       ];
@@ -582,7 +589,7 @@
           fontSize: 7, color: '#8994a7', margin: [43, 0, 43, 18]
         })
       };
-      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.7.pdf');
+      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.8.pdf');
       setReferenceStatus('PDF został wygenerowany i pobrany. Dołącz go z finalnym editem; oryginalne klipy/alternatywne ujęcia oraz czysty soundtrack dołącz dodatkowo, jeśli są dostępne.', 'good');
     } catch (error) {
       setReferenceStatus('Nie udało się wygenerować PDF: ' + (error?.message || String(error)), 'bad');
