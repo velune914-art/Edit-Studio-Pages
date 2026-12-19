@@ -856,19 +856,7 @@ E. KOŃCOWY AUDYT PRZED ZWRÓCENIEM JSON
 WERSJA 1.8 — REGUŁY NADRZĘDNE I OSTATECZNE
 W razie konfliktu pierwszeństwo mają: najpierw delegacja obliczeń z v1.7, następnie niniejsza kontrola jakości v1.8, a następnie pozostałe instrukcje. Schemat JSON pozostaje version=2. Nie dodawaj nowych kluczy, nie wypełniaj pól pochodnych i nie zmieniaj kontraktu V5.
 
-Kontrola przed odpowiedzią:
-- Czy version=2?
-- Czy media.inspection opisuje prawdziwą metodę, sampling interval i rzeczywistą dokładność?
-- Czy krótkie shoty i composite shots zostały ponownie sprawdzone albo uczciwie oznaczone jako nierozstrzygnięte?
-- Czy przybliżone granice mają prawidłowe time_range_sec?
-- Czy audio events powstały niezależnie od obrazu?
-- Czy source assets i source native cuts są rozdzielone od finalnego timeline'u?
-- Czy patterns[].estimated_repetitions liczy wystąpienia, a nie liczbę ujęć/cięć?
-- Czy wszystkie pola pochodne są pozostawione receiving_analysis_pipeline?
-- Czy najkrótsze shoty i composite shots przeszły kontrolę v1.8?
-- Czy time_range_sec i estimated_repetitions mają poprawne znaczenie?
-- Czy quality_diagnostic jest jawnie model-only, bez user_rating i bez overall score?
-- Czy JSON przechodzi strict parsing i zawiera dokładnie jeden obiekt?
+Przed odpowiedzią wykonaj pełną checklistę z sekcji E tej wersji oraz kontrolę schematu i delegacji matematyki z v1.7. Nie pomijaj żadnego punktu i nie twórz drugiej, konkurencyjnej listy kontroli.
 
 WERSJA 1.7 — DELEGACJA MATEMATYKI I KONTROLE SCHEMATU (NADAL OBOWIĄZUJĄCE)
 
