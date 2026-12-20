@@ -5,6 +5,8 @@
   const MAX_PROMPT_CHARS = 240000;
   const MAX_BLUEPRINT_CHARS = 240000;
   const MAX_EVENTS = 6000;
+  // Allow 1 ms timestamp rounding without floating-point boundary false positives.
+  const TIME_BOUNDARY_TOLERANCE_SEC = 0.001 + 1e-9;
   const SECTION_TYPES = new Set(['intro', 'verse', 'pre_chorus', 'build', 'pre_drop', 'drop', 'chorus', 'breakdown', 'bridge', 'instrumental', 'outro', 'other']);
   const EVENT_TYPES = new Set(['beat', 'downbeat', 'backbeat', 'offbeat', 'kick', 'snare', 'clap', 'hihat', 'closed_hihat', 'open_hihat', 'tom', 'cymbal_crash', 'bass', 'bass_hit', 'bass_drop', 'synth_stab', 'impact', 'fill', 'riser', 'sweep', 'reverse', 'chord_change', 'harmony_shift', 'key_change', 'resolution', 'melodic_peak', 'motif_return', 'vocal', 'vocal_entry', 'vocal_phrase', 'vocal_chop', 'drop', 'break', 'silence', 'other']);
 
@@ -75,7 +77,7 @@
         return;
       }
       const time = Number(item[options.timeKey || 'time_sec']);
-      if (!Number.isFinite(time) || time < 0 || time > duration + 0.001) {
+      if (!Number.isFinite(time) || time < 0 || time > duration + TIME_BOUNDARY_TOLERANCE_SEC) {
         errors.push(path + '.time_sec musi mieścić się w przedziale 0–' + duration.toFixed(3) + ' s.');
         return;
       }
@@ -188,7 +190,7 @@
         const path = 'sections[' + index + ']';
         if (!isObject(section)) { errors.push(path + ' musi być obiektem.'); return; }
         const start = Number(section.start_sec), end = Number(section.end_sec);
-        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > effectiveDuration + 0.001) errors.push(path + ' wymaga poprawnych start_sec/end_sec w granicach track.duration_sec.');
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > effectiveDuration + TIME_BOUNDARY_TOLERANCE_SEC) errors.push(path + ' wymaga poprawnych start_sec/end_sec w granicach track.duration_sec.');
         if (Number.isFinite(start) && start < lastStart) errors.push('sections musi być uporządkowane według start_sec.');
         if (Number.isFinite(start)) lastStart = start;
         if (typeof section.type !== 'string' || !SECTION_TYPES.has(section.type)) errors.push(path + '.type ma nieobsługiwaną wartość.');
@@ -223,7 +225,7 @@
             const path = field + '[' + index + ']';
             const start = Number(item?.start_sec), end = Number(item?.end_sec);
             if (!isObject(item) || !Number.isFinite(start) || !Number.isFinite(end) ||
-                start < 0 || end <= start || end > effectiveDuration + 0.001) {
+                start < 0 || end <= start || end > effectiveDuration + TIME_BOUNDARY_TOLERANCE_SEC) {
               errors.push(path + ' wymaga poprawnych start_sec/end_sec w granicach track.duration_sec.');
             }
             if (Number.isFinite(start) && start < previousStart) errors.push(field + ' musi być uporządkowane według start_sec.');
@@ -242,7 +244,7 @@
       if (!Array.isArray(value.instrument_layers) || value.instrument_layers.length > 200) errors.push('instrument_layers musi być tablicą maksymalnie 200 warstw.');
       else value.instrument_layers.forEach((layer, index) => {
         const start = Number(layer?.start_sec), end = Number(layer?.end_sec);
-        if (!isObject(layer) || typeof layer.instrument !== 'string' || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > effectiveDuration + 0.001) {
+        if (!isObject(layer) || typeof layer.instrument !== 'string' || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > effectiveDuration + TIME_BOUNDARY_TOLERANCE_SEC) {
           errors.push('instrument_layers[' + index + '] wymaga instrument, start_sec i end_sec w granicach utworu.');
         } else if (layer.confidence !== undefined && (!finite(layer.confidence) || layer.confidence < 0 || layer.confidence > 1)) {
           errors.push('instrument_layers[' + index + '].confidence musi być liczbą 0..1.');
@@ -320,7 +322,8 @@
       '- Confidence 0..1 ma oznaczać Twoją pewność rozpoznania danego zdarzenia, nie marketingową ocenę jakości.',
       '- Nie wymyślaj BPM, metrum, taktów, podziałów, instrumentów, wokalu, granic sekcji ani timestampów. Niepewność jest lepsza od fałszywej precyzji.',
       '- Jeśli nie możesz odsłuchać całego pliku lub dostęp do audio jest ograniczony, zwróć analysis_status:"partial", opisz ograniczenia i nie uzupełniaj brakujących danych domysłami.',
-      '- track.duration_sec powinno odpowiadać długości pliku. Jeśli nie możesz potwierdzić dokładnej długości, wskaż to w analysis_notes.',
+      '- track.duration_sec ma oznaczać rzeczywistą długość analizowanej ścieżki AUDIO, nie dłuższy obraz/kontener MP4. Jeśli długość kontenera i ścieżki audio się różnią, opisz rozbieżność w analysis_notes; nie wydłużaj audio do długości obrazu.',
+      '- GRANICA CZASU: żaden start_sec, time_sec ani end_sec nie może wykraczać poza track.duration_sec. Końcowe end_sec ustawiaj na dokładną wartość track.duration_sec. Nie zaokrąglaj długości w górę: dla track.duration_sec=12.979 końcowy end_sec ma wynosić 12.979, nigdy 12.98. Jeśli zaokrąglenie timestampu przekracza koniec, przytnij wyłącznie końcowy zakres do track.duration_sec; nie przesuwaj zdarzeń muzycznych.',
       '',
       'SCHEMATY ELEMENTÓW (wypełniaj wyłącznie danymi rzeczywiście ustalonymi):',
       '- beat_grid[]: time_sec, bar (liczba lub null), beat (liczba lub null), is_downbeat (boolean), beat_role (np. downbeat/backbeat/offbeat/beat), strength_0_1 i confidence.',
