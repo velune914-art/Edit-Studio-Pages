@@ -90,7 +90,9 @@
       'PREFERENCJA GĘSTOŚCI MONTAŻU',
       'LOKALNA MAPA KANDYDATÓW ZMIAN UJĘCIA',
       'LOKALNE POMIARY AUDIO (READ-ONLY)',
-      'ALGORYTM REŻYSERSKI V5',
+      'ALGORYTM REŻYSERSKI V6',
+      'EDIT STUDIO — ALGORITHM MODULE V6',
+      'PEŁNY ALGORYTM REŻYSERSKI V6 I KONTRAKT WYKONAWCZY V5 — ZACHOWAJ OBA:',
       'KONTRAKT TECHNICZNY CREATE_EDIT V5',
       'WYMAGANY KORZEŃ:'
     ];
@@ -199,7 +201,7 @@
               { text: twoStage ? 'POLECENIE WYKONAWCZE · VIDEO DIRECTOR · ETAP 2/2' : 'POLECENIE WYKONAWCZE DLA GEMINI · TRYB CREATE_EDIT', bold: true, fontSize: 10, color: '#38336f' },
               { text: twoStage ? 'Wykonaj wyłącznie Etap 2: obejrzyj główny film, użyj muzycznego blueprintu z Etapu 1 i zwróć jeden kompletny, importowalny JSON EDIT STUDIO V5. Nie przeprowadzaj ponownie analizy audio i nie zmieniaj timestampów blueprintu. Nie pytaj użytkownika ani nie streszczaj załączników.' : 'Wykonaj montaż na podstawie dołączonych materiałów. Ten PDF jest poleceniem, nie tylko opisem projektu. Nie pytaj użytkownika, co ma zostać zrobione. Nie streszczaj plików, nie proponuj opcji i nie kończ pytaniem. Przeanalizuj materiały i zwróć od razu jeden kompletny, importowalny JSON EDIT STUDIO V5, bez markdownu i bez komentarzy.', fontSize: 8.5, color: '#293652', margin: [0, 5, 0, 0] },
               { text: 'Jeżeli dokument zawiera tylko nazwę projektu, użyj jej jako nazwy i kontynuuj pracę. Jeżeli dołączono kilka filmów, użyj głównego pliku wskazanego w manifeście materiałów. Obecny renderer V5 obsługuje jeden główny film oraz jedno wejście audio. Wejściem audio może być MP3/M4A/WAV albo MP4/MOV z muzyką, użyty wyłącznie jako kontener dźwięku. Dodatkowe filmy nie mogą tworzyć kolejnych źródeł obrazu na timeline.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
-              ,{ text: twoStage ? 'Dalsze strony zawierają pełny Prompt 2 w profilu CUTS ONLY, muzyczny blueprint, algorytm reżyserski i kontrakt JSON V5. Używaj wyłącznie zwykłych cięć: effects:[], transitions:[], gaps:[], layer:0 i zero overlapów.' : 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V5, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
+              ,{ text: twoStage ? 'Dalsze strony zawierają pełny Prompt 2 w profilu CUTS ONLY, muzyczny blueprint, algorytm reżyserski V6 i kontrakt JSON V5. Używaj wyłącznie zwykłych cięć: effects:[], transitions:[], gaps:[], layer:0 i zero overlapów.' : 'Pełny dynamiczny prompt na dalszych stronach zawiera algorytm reżyserski V6, lokalne kandydaty zmian ujęć, rzeczywiste pomiary audio w trybie read-only, wybraną gęstość montażu i kompletny kontrakt JSON V5. Jeżeli mapa zmian ujęć jest niedostępna, prompt jawnie to zaznacza. Nie dołączaj starego Master Promptu, który mógłby wprowadzić sprzeczne reguły.', fontSize: 8, color: '#49566f', margin: [0, 5, 0, 0] }
             ]
           }]]
         },
@@ -267,12 +269,12 @@
       {
         ul: [
           'Struktura narracyjna ma wynikać z celu i materiału, a nie ze stałego szablonu.',
-          twoStage ? 'Etap 2 może używać przejść i efektów obsługiwanych przez V5, ale tylko wtedy, gdy podnoszą jakość rytmu i obrazu. Zwykłe cięcie pozostaje pełnoprawnym wyborem.' : 'Podstawowy profil używa czystych cięć: bez efektów, stylizowanych przejść, overlapów, gaps i camera trackingu.',
+          twoStage ? 'Etap 2 działa wyłącznie w profilu CUTS ONLY: zwykłe cięcia, effects:[], transitions:[], gaps:[], layer:0 i zero overlapów. Nie twórz efektów ani stylizowanych przejść.' : 'Podstawowy profil używa czystych cięć: bez efektów, stylizowanych przejść, overlapów, gaps i camera trackingu.',
           'Pierwszy klip zaczyna się w 0 s, klipy stykają się bez luk, a output.duration kończy się razem z ostatnim klipem.',
           'Czasy źródłowe muszą mieścić się w prawdziwych plikach. EDIT STUDIO wykonuje lokalną analizę audio i kontrolę planu.',
           'Mapa cięć filmu jest orientacyjną listą kandydatów, nie pewną prawdą. Gemini ma sprawdzić granice w obrazie, zwłaszcza w trailerze lub gotowym edicie.',
           'Pomiary audio w promptcie są lokalne i read-only. Nie wolno ich wymyślać ani zastępować własnymi estymacjami.',
-          'Pełny dynamiczny prompt dalej w PDF zawiera algorytm reżyserski V5 i kompletny kontrakt JSON V5.',
+          'Pełny dynamiczny prompt dalej w PDF zawiera algorytm reżyserski V6 i kompletny kontrakt JSON V5.',
           'Deterministyczny Plan Doctor może normalizować wyłącznie znane, jednoznaczne warianty. Każdy plan nadal przechodzi walidację i kompilację V5.'
         ],
         fontSize: 8.5,
@@ -503,7 +505,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-19.19', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-20.1', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
       if (!source.includes('Wersja 1.8') || !source.includes('WERSJA 1.8 — KONTROLA GRANIC, PRECYZJI CZASOWEJ I NIEZALEŻNOŚCI DOWODÓW') || !source.includes('estimated_repetitions') || !source.includes('visual_sampling_interval_sec') || !source.includes('time_range_sec') || !source.includes('metadata_source') || !source.includes('cut_before') || !source.includes('60%') || !source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.8') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks') || !source.includes('source_candidates') || !source.includes('audio_context.confidence') || !source.includes('root uncertainties') || !source.includes('AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON') || !source.includes('WERSJA 1.6 — BAZA ZASAD ŹRÓDŁOWYCH I AUDYTOWYCH (HISTORYCZNA)') || !source.includes('WERSJA 1.7 — EVIDENCE-FIRST, SOURCE-AWARE I POST-INGESTION AUDIT') || !source.includes('"version": 2') || !source.includes('media.inspection') || !source.includes('pairwise_analysis') || !source.includes('post_ingestion_audit') || !source.includes('KOMPAKTOWY FORMAT ODPOWIEDZI')) {
