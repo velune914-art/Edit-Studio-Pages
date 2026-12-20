@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-19.19",
-  "displayVersion": "EDIT STUDIO v5.3",
-  "release": "Correct reference-analysis v1.8 UI metadata and Library description; refresh cache keys; JSON schema v2 and V5 edit pipeline unchanged.",
-  "releasedAt": "2026-12-19"
+  "buildId": "2026-12-20.1",
+  "displayVersion": "EDIT STUDIO v5.3 · Director V6 · V5 renderer",
+  "release": "Director Algorithm V6 is integrated into the two-stage Gemini workflow. Prompt 2 preserves the full V6 editorial module and the existing V5 JSON/render contract; CUTS ONLY remains unchanged. Reference analysis prompt v1.8 and music_blueprint v1 remain unchanged.",
+  "releasedAt": "2026-12-20"
 }
