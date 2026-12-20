@@ -1047,30 +1047,30 @@ async function esLoadDirectorAlgorithm() {
   let timer = null;
   try {
     const response = await Promise.race([
-      fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V5_CANDIDATE_PL.txt', {
+      fetch('./prompts/EDIT_DIRECTOR_ALGORITHM_V6_PL.txt', {
         cache: 'no-store',
         ...(controller ? { signal: controller.signal } : {})
       }),
       new Promise((_, reject) => {
         timer = setTimeout(() => {
           controller?.abort();
-          reject(new Error('Ładowanie algorytmu V5 trwa zbyt długo. Sprawdź połączenie z internetem i odśwież stronę.'));
+          reject(new Error('Ładowanie algorytmu reżyserskiego V6 trwa zbyt długo. Sprawdź połączenie z internetem i odśwież stronę.'));
         }, 15000);
       })
     ]);
-    if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V5 (HTTP ' + response.status + ').');
+    if (!response.ok) throw new Error('Nie udało się załadować algorytmu reżyserskiego V6 (HTTP ' + response.status + ').');
     const algorithm = (await response.text()).trim();
   const required = [
-    '1. ODCZYTAJ JUŻ ISTNIEJĄCY MONTAŻ ŹRÓDŁA',
-    '3. ODSŁUCHAJ MUZYKĘ JAK MONTAŻYSTA',
-    '4. ZBUDUJ MAPĘ OCZEKIWANIA I WZORCÓW',
-    '5. DECYDUJ, KIEDY CIĄĆ WZGLĘDEM DŹWIĘKU',
-    '6. GŁOS, ŚPIEW I DIALOG',
-    '7. PREFERENCJA GĘSTOŚCI UŻYTKOWNIKA',
-    '10. KOMPILACJA DO ISTNIEJĄCEGO JSON V5'
+    'EDIT STUDIO — ALGORITHM MODULE V6',
+    '2. ZINDEKSUJ ŹRÓDŁO PRZED SELEKCJĄ',
+    '5. MAPUJ MUZYKĘ DO OBRAZU — TRZY NIEZALEŻNE OSIE',
+    '6. ZARZĄDZAJ OCZEKIWANIEM, POWTÓRZENIAMI I PAYOFFEM',
+    '7. SEKWENCJA — SPRAWDŹ KAŻDĄ PARĘ A→B',
+    '10. KOMPILACJA DO KANONICZNEGO JSON V5 — CUTS ONLY',
+    '12. GRANICE DOWODÓW — CZEGO NIE WOLNO WYCIĄGAĆ Z KORPUSU'
   ];
   const missing = required.filter(token => !algorithm.includes(token));
-    if (missing.length) throw new Error('Algorytm reżyserski V5 jest niekompletny: ' + missing.join(', '));
+    if (missing.length) throw new Error('Algorytm reżyserski V6 jest niekompletny: ' + missing.join(', '));
     return algorithm;
   } catch (error) {
     if (error?.name === 'AbortError') {
@@ -1183,7 +1183,7 @@ LOKALNE POMIARY AUDIO (READ-ONLY):
 ${JSON.stringify(measurements, null, 2)}
 Nie zmieniaj, nie poprawiaj i nie dopisuj żadnych wartości audio_measurements. Aplikacja wstawi rzeczywiste lokalne pomiary po imporcie. Używaj ich timestampów wyłącznie do propozycji anchorów w music_analysis/director_decisions.
 
-ALGORYTM REŻYSERSKI V5 — WYKONAJ CAŁY PROCES:
+ALGORYTM REŻYSERSKI V6 — WYKONAJ CAŁY PROCES:
 ${directorAlgorithm}
 
 KONTRAKT TECHNICZNY CREATE_EDIT V5 (NADRZĘDNY DLA WYKONYWANIA):
@@ -1229,7 +1229,7 @@ Nie zwracaj przykładowego planu ani fikcyjnych danych. Wstaw faktycznie wybrane
     promptSnapshotManager.capture(getPromptInputSignature(), prompt, buildPdfContext(prompt));
     updatePreparedPromptButtons();
     window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PROMPT_READY'));
-    setStatus('planMessage', 'Prompt Gemini V5 przygotowany: algorytm reżyserski V5, mapa źródłowych cięć, preferencja gęstości i lokalne pomiary audio.', 'good');
+    setStatus('planMessage', 'Prompt Gemini przygotowany: algorytm reżyserski V6, mapa źródłowych cięć, preferencja gęstości, music_blueprint z Etapu 1 i kontrakt wykonawczy JSON V5.', 'good');
   } catch (e) {
     if (generationToken !== promptCreationToken) return;
     invalidatePreparedPrompt('', { clearPrompt: true, silent: true });
@@ -2071,8 +2071,8 @@ function renderSavedProjects() {
 function esInstallOverrides() {
   const buildId = document.querySelector('meta[name="application-build"]')?.content || 'unknown';
   const versionLabel = document.querySelector('.brand small');
-  if (versionLabel) versionLabel.textContent = 'GEMINI TWO-STAGE · V5 RENDER · BUILD ' + buildId;
-  document.title = 'EDIT STUDIO v5.3 · Gemini two-stage · V5';
+  if (versionLabel) versionLabel.textContent = 'GEMINI TWO-STAGE · V6 DIRECTOR · V5 RENDER · BUILD ' + buildId;
+  document.title = 'EDIT STUDIO v5.3 · Gemini two-stage · V6 Director · V5 Render';
 
   const exportCard = $('exportBtn')?.closest('.card');
   if (exportCard && !$('v5Status')) {
