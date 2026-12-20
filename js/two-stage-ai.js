@@ -389,87 +389,67 @@
 
   function buildVideoDirectorPrompt(basePrompt, blueprint) {
     const json = JSON.stringify(blueprint, null, 2);
-    let revised = String(basePrompt || '');
-    const algorithmStart = revised.indexOf('ALGORYTM REŻYSERSKI V5 — WYKONAJ CAŁY PROCES:');
+    const revised = String(basePrompt || '');
+    const algorithmHeader = 'ALGORYTM REŻYSERSKI V6 — WYKONAJ CAŁY PROCES:';
+    const algorithmStart = revised.indexOf(algorithmHeader);
     const contractStart = revised.indexOf('KONTRAKT TECHNICZNY CREATE_EDIT V5', algorithmStart);
-    const cutsOnlyAlgorithm = [
-      'ALGORYTM REŻYSERSKI V5 — CUTS ONLY EDITORIAL PASS',
-      'A. ZIDENTYFIKUJ MATERIAŁ I JEGO NATURALNE GRANICE',
-      '- Rozpoznaj rodzaj źródła: surowe nagranie, trailer zmontowany wcześniej, gotowy fan edit, performance, highlight reel lub materiał mieszany.',
-      '- Jeżeli źródło ma już własne cięcia, rozpoznaj je i traktuj jako prawdziwą strukturę obrazu. Nie analizuj całego trailera jak jednego ujęcia i nie tnij losowo przez istniejące sceny.',
-      '- Lokalna mapa granic jest tylko orientacyjna. Zweryfikuj wzrokowo każdą ważną granicę w samym filmie. Odróżnij zmianę ujęcia od ruchu kamery, błysku, zmiany ostrości, ekspozycji lub zasłonięcia obrazu.',
-      '- Zbuduj indeks wszystkich użytecznych ujęć: source in/out, co widać, akcja, skala planu, ruch, emocja, czytelność, kompozycja 9:16 oraz pewność granic.',
-      '',
-      'B. WYBIERZ UJĘCIA, NIE WYPEŁNIAJ OSI NA SIŁĘ',
-      '- Wybieraj najlepsze i najbardziej czytelne momenty. Każdy klip ma wnieść nową informację, reakcję, akcję, punkt widzenia, skalę, emocję lub celowy powrót motywu.',
-      '- Odrzucaj słabe, nieczytelne, przypadkowe i redundantne ujęcia. Nie musisz używać wszystkich scen źródłowych.',
-      '- Nie powtarzaj tego samego fragmentu bez konkretnego powodu montażowego. Jeżeli powrót motywu działa, odnotuj go i uzasadnij.',
-      '- Zbuduj naturalny przebieg: mocne otwarcie, rozwinięcie, kontrast, narastanie, kulminacja i payoff tylko wtedy, gdy materiał i utwór rzeczywiście na to pozwalają.',
-      '- Nie wymuszaj określonej liczby klipów. Liczba wynika z długości filmu, struktury muzyki, czytelności obrazu oraz preferencji gęstości Auto/Mało/Średnio/Dużo.',
-      '',
-      'C. USTAL DOKŁADNIE, CO POWODUJE ZMIANĘ KLIPU',
-      '- Music blueprint jest nadrzędnym źródłem czasu muzyki. Nie zmieniaj, nie zaokrąglaj i nie wymyślaj jego pomiarowych timestampów.',
-      '- Rozróżniaj główny beat, downbeat, backbeat, offbeat, subdivizję, mocny transient, bas, fill, pauzę, wejście wokalu, granicę frazy i zmianę sekcji. Nie traktuj każdego słyszalnego dźwięku jako równorzędnego akcentu.',
-      '- Dla każdej istotnej zmiany obrazu ustal najbliższe znaczące zdarzenie muzyczne i zdecyduj, czy cięcie wypada przed nim, dokładnie na nim, po nim, pomiędzy beatami czy na granicy frazy.',
-      '- Wykorzystuj różnicę czasu przed/po zdarzeniu: cięcie może przygotować akcent, pokryć jego uderzenie albo pokazać reakcję po nim. Nie przesuwaj timestampu zdarzenia w blueprintie.',
-      '- Nie tnij mechanicznie na każdym beacie. Część beatów powinna pozostać bez zmiany obrazu, jeśli hold buduje napięcie, rytmiczne oczekiwanie albo kontrast.',
-      '- Przy podobnych lub powtarzających się akcentach porównaj wcześniejsze reakcje montażowe. Utrzymuj wzorzec, jeżeli daje rytmiczną spójność; złam go świadomie tylko wtedy, gdy kolejny obraz lub dźwięk uzasadnia kontrast/payoff.',
-      '',
-      'D. ZMIENIAJ DŁUGOŚĆ UJĘĆ ZGODNIE Z MUZYKĄ I OBRAZEM',
-      '- Wyznacz długość każdego klipu indywidualnie. Nie stosuj jednej stałej długości ani prostego wzoru „jeden beat = jeden klip”.',
-      '- Podczas budowania energii możesz stopniowo skracać ujęcia lub tworzyć krótkie serie cięć, ale każde ujęcie musi pozostać czytelne.',
-      '- W spokojnych, wokalnych, emocjonalnych lub narracyjnych fragmentach stosuj dłuższe holdy, jeśli ekspresja i muzyka na tym zyskują.',
-      '- Zestawiaj gęstość cięć z energią, gęstością rytmiczną, frazami, kontrastami i ruchem obrazu. Nie zakładaj, że głośniejszy fragment zawsze wymaga większej liczby klipów.',
-      '- Rozpoznawaj, ile zmian obrazu przypada na pojedynczy akcent, serię podobnych akcentów, takt, frazę i sekcję muzyczną.',
-      '',
-      'E. REGUŁY CUTS ONLY',
-      '- Używaj wyłącznie zwykłych, bezpośrednich cięć. Nie twórz stylizowanych przejść, przenikań, efektów, speed ramp, dodatkowego trackingu ani nakładania klipów.',
-      '- Każdy render_plan.clips[] ma layer:0 i effects:[] (lub puste pole effects). Każdy kolejny klip zaczyna się dokładnie tam, gdzie poprzedni się kończy.',
-      '- render_plan.transitions:[] i render_plan.gaps:[] muszą pozostać puste. Nie twórz przejść typu cut jako osobnych obiektów; granice są zwykłymi stykami klipów.',
-      '- Jeśli granica źródłowego ujęcia jest niepewna, wybierz wyłącznie zakres, który możesz uzasadnić. Nie ukrywaj niepewności przez dodawanie przejścia lub overlapu.',
-      '',
-      'F. KONTROLA CAŁEJ SEKWENCJI',
-      '- Timeline zaczyna się w 0. Klipy są chronologiczne, stykowe i bez overlapów. output.duration równa się końcowi ostatniego klipu. Nie dodawaj sztucznego czarnego ogona ani ending.',
-      '- Wszystkie source_start/source_end mieszczą się w długości głównego filmu. Nie używaj czasów z audio ani innych załączników jako czasu źródłowego obrazu.',
-      '- Sprawdź każdy klip i każdą granicę względem muzyki, powtarzalność reakcji na podobne akcenty, rozkład długości i gęstość w kolejnych sekcjach.',
-      '- Sprawdź, czy początek przyciąga uwagę, środek nie staje się monotonną serią przypadkowych scen, a koniec ma sensowny payoff lub naturalne rozwiązanie.',
-      '',
-      'G. WYJŚCIE',
-      '- Zwróć dokładnie jeden JSON zgodny z pełnym kontraktem EDIT STUDIO V5 znajdującym się poniżej. Bez Markdown, komentarzy i dodatkowego tekstu.',
-      '- audio_measurements pozostaw {}: importer wstawi rzeczywiste lokalne pomiary read-only. Nie kopiuj ani nie zmieniaj timestampów blueprintu.',
-      '- Każde director_decisions.shots[].render_clip_ids musi wskazywać ID klipów istniejących w końcowym render_plan.clips[]. Po każdej zmianie klipów sprawdź wszystkie referencje.',
-      '- Przed zwróceniem JSON sprawdź wszystkie source ranges, ID, duration, chronologię, styki, warstwy, puste effects/transitions/gaps oraz zgodność czasu obrazu i audio.'
-    ].join('\n');
-
+    const requiredAlgorithmRules = [
+      'EDIT STUDIO — ALGORITHM MODULE V6',
+      '2. ZINDEKSUJ ŹRÓDŁO PRZED SELEKCJĄ',
+      '5. MAPUJ MUZYKĘ DO OBRAZU — TRZY NIEZALEŻNE OSIE',
+      '6. ZARZĄDZAJ OCZEKIWANIEM, POWTÓRZENIAMI I PAYOFFEM',
+      '7. SEKWENCJA — SPRAWDŹ KAŻDĄ PARĘ A→B',
+      '10. KOMPILACJA DO KANONICZNEGO JSON V5 — CUTS ONLY',
+      '12. GRANICE DOWODÓW — CZEGO NIE WOLNO WYCIĄGAĆ Z KORPUSU'
+    ];
     if (algorithmStart < 0 || contractStart <= algorithmStart) {
-      throw new Error('Nie znaleziono granic algorytmu i kontraktu V5. Baza promptu nie została bezpiecznie zmieniona.');
+      throw new Error('Baza Promptu 2 nie zawiera kompletnego modułu reżyserskiego V6 i kontraktu wykonawczego V5.');
     }
-    revised = revised.slice(0, algorithmStart) + cutsOnlyAlgorithm + '\n\n' + revised.slice(contractStart);
-    const requiredRules = ['render_plan.transitions:[]','render_plan.gaps:[]','bez overlapów','effects:[]'];
-    const missingRules = requiredRules.filter(rule => !revised.includes(rule));
-    if (missingRules.length) throw new Error('Baza Promptu 2 nie zawiera wymaganych reguł CUTS ONLY: ' + missingRules.join(', '));
+    const algorithmModule = revised.slice(algorithmStart + algorithmHeader.length, contractStart);
+    const missingAlgorithmRules = requiredAlgorithmRules.filter(rule => !algorithmModule.includes(rule));
+    if (missingAlgorithmRules.length) {
+      throw new Error('Moduł reżyserski V6 jest niekompletny: ' + missingAlgorithmRules.join(', '));
+    }
+    const contract = revised.slice(contractStart);
+    const requiredRules = [
+      'render_plan.transitions:[]',
+      'render_plan.gaps:[]',
+      'bez overlapów',
+      'effects:[]',
+      'audio_measurements'
+    ];
+    const missingContractRules = requiredRules.filter(rule => !contract.includes(rule));
+    if (missingContractRules.length) {
+      throw new Error('Kontrakt wykonawczy V5 nie zawiera wymaganych reguł CUTS ONLY: ' + missingContractRules.join(', '));
+    }
+    if (!blueprint || blueprint.schema !== 'edit-studio-music-blueprint' || blueprint.version !== 1) {
+      throw new Error('Prompt 2 wymaga zweryfikowanego music_blueprint v1 z Etapu 1.');
+    }
 
+    // V6 deliberately remains intact. Do not replace it with a smaller,
+    // second-stage-specific algorithm: that previously discarded important
+    // director rules while leaving only the V5 technical contract.
     const preface = [
-      'EDIT STUDIO — ETAP 2/2: VIDEO DIRECTOR · CUTS ONLY',
-      'ZADANIE: przeanalizuj dołączony główny film i przygotuj wykonywalny plan V5 dla montażu złożonego wyłącznie ze zwykłych cięć. Nie twórz efektów ani stylizowanych przejść.',
-      'Music blueprint z Etapu 1 jest nadrzędnym źródłem struktury, beatów, akcentów, fraz i sekcji utworu. Nie przesuwaj, nie zaokrąglaj, nie dopisuj ani nie usuwaj jego pomiarowych timestampów.',
-      'Film źródłowy analizuj od początku do końca. Rozpoznaj prawdziwe istniejące cięcia, szczególnie gdy wejściem jest trailer lub gotowy edit. Nie przecinaj losowo przez ujęcia źródłowe.',
-      'Profil CUTS ONLY jest obowiązkowy: effects:[]; render_plan.transitions:[]; render_plan.gaps:[]; layer:0; brak overlapów, przenikań, efektów, speed ramp i camera_tracking. Zmiana ujęcia może być wyłącznie zwykłym cięciem na dokładnej granicy dwóch sąsiednich klipów.',
-      'Dołącz główny film źródłowy oraz PDF z tym promptem. Nie musisz dołączać osobnego pliku audio, ponieważ music_blueprint znajduje się poniżej i w PDF. Jeśli dodatkowy plik audio został dołączony, może służyć wyłącznie do odsłuchu kontrolnego. Nie zmieniaj timestampów blueprintu.',
+      'EDIT STUDIO — ETAP 2/2: VIDEO DIRECTOR V6 · JSON V5 · CUTS ONLY',
+      'ZADANIE: przeanalizuj cały dołączony główny film i przygotuj jeden importowalny plan EDIT STUDIO JSON V5. Algorytmem decyzyjnym jest pełny moduł V6 poniżej; format i wykonanie pozostają w kontrakcie technicznym V5.',
+      'Music blueprint z Etapu 1 jest zweryfikowanym źródłem struktury, fraz, akcentów i timestampów soundtracku. Nie analizuj ponownie muzyki w celu zastąpienia tego raportu. Nie przesuwaj, nie zaokrąglaj, nie dopisuj ani nie usuwaj timestampów blueprintu. Możesz ocenić, które kotwice są istotne dla obrazu, a które powinny pozostać bez cięcia.',
+      'Analizuj główny film chronologicznie od początku do końca. Wybieraj wyłącznie potwierdzone zakresy źródłowe. Rozpoznaj rzeczywiste istniejące ujęcia i ponownie sprawdź podejrzanie długie lub złożone sekwencje. Nie wymyślaj wewnętrznych cięć, timecode’ów ani działań.',
+      'Profil CUTS ONLY jest obowiązkowy: effects:[]; render_plan.transitions:[]; render_plan.gaps:[]; layer:0; brak overlapów, przejść, efektów, speed ramp i camera_tracking. Renderer i schemat JSON V5 nie są zmieniane przez algorytm V6.',
+      'Dołącz główny film źródłowy oraz ten PDF. Music blueprint znajduje się poniżej i w PDF. Jeżeli osobny plik audio został dołączony, może służyć wyłącznie do kontrolnego odsłuchu; nie zastępuje zweryfikowanego blueprintu ani nie zmienia jego timestampów.',
       '',
       'MUSIC BLUEPRINT — ETAP 1 (ZWERYFIKOWANE WEJŚCIE):',
       json,
       '',
       'MAPOWANIE DO KONTRAKTU V5:',
       '- music_analysis.sections[]: przepisz rozpoznane sekcje jako obiekty wyłącznie {type,start,end}. Obsługiwane type: intro, build, drop, breakdown, outro, verse, chorus, bridge, other. Start/end to sekundy od początku soundtracku.',
-      '- music_analysis.phrases[]: przepisz rhythmic_phrases jako {start,end,energy}. Zachowaj phrase_role, bars, confidence i opis w music_analysis.anchors.phrase_metadata[].',
-      '- music_analysis.anchors musi być obiektem. W anchors.suggested umieść tylko najważniejsze kotwice, nie każdy beat. Każdy wpis: {type,time,edge,priority,confidence,rationale}. type: exact_beat, pre_beat, post_beat, half_beat, transient lub off_grid_intentional. edge: wyłącznie clip_start albo clip_end. Nie używaj transition_in ani transition_out.',
-      '- Zachowaj istotne harmonic_events, melodic_motifs, instrument_layers, vocal_cues, energy_curve oraz BPM/metrical context jako advisory metadata wewnątrz music_analysis.anchors. Nie dodawaj ich bezpośrednio na root music_analysis.',
-      '- Dla każdej wybranej kotwicy zdecyduj: cięcie chwilę PRZED dźwiękiem, NA dźwięku, CHWILĘ PO, pomiędzy beatami, na granicy frazy albo świadomy hold bez cięcia. Uzasadnij wybór; nie przesuwaj timestampu źródłowego.',
-      '- Nie ma obowiązkowej liczby klipów ani liczby cięć. Wybierz rytm wynikający z filmu, muzyki i ustawienia gęstości. Nie tnij każdego beatu.',
-      '- W JSON użyj audio_measurements:{}; EDIT STUDIO wstawi rzeczywiste lokalne pomiary audio read-only podczas importu.',
+      '- music_analysis.phrases[]: przepisz rhythmic_phrases jako {start,end,energy}, jeśli ten advisory alias jest częścią kontraktu promptu. Zachowaj phrase_role, bars, confidence i opis w music_analysis.anchors.phrase_metadata[]; nie dodawaj nowych root keys.',
+      '- music_analysis.anchors musi być obiektem. W anchors.suggested umieść tylko ważne kotwice, nie każdy beat. Każdy wpis: {type,time,edge,priority,confidence,rationale}. type: exact_beat, pre_beat, post_beat, half_beat, transient lub off_grid_intentional. edge: wyłącznie clip_start albo clip_end.',
+      '- Zachowaj ważne harmonic_events, melodic_motifs, instrument_layers, vocal_cues, energy_curve oraz BPM/metrical context tylko w dozwolonych polach advisory. Nie przepisuj całej siatki rytmicznej jako listy obowiązkowych cięć.',
+      '- Dla każdej wybranej kotwicy zdecyduj: cięcie PRZED, NA, PO, poza siatką albo hold bez cięcia. Uzasadnij wybór; nie przesuwaj źródłowego timestampu.',
+      '- Nie ma obowiązkowej liczby klipów ani liczby cięć. Wybierz rytm wynikający z filmu, blueprintu, obietnicy i preferencji gęstości. Nie tnij na każdy beat.',
+      '- W JSON użyj audio_measurements:{}; EDIT STUDIO wstawi rzeczywiste lokalne pomiary read-only podczas importu.',
       '',
-      'KOMPLETNY PROMPT V5 DLA REŻYSERA:',
+      'PEŁNY ALGORYTM REŻYSERSKI V6 I KONTRAKT WYKONAWCZY V5 — ZACHOWAJ OBA:',
       revised
     ].join('\n');
     return { prompt: preface, json };
@@ -481,8 +461,8 @@
     if ($('prepareVideoPromptBtn')) $('prepareVideoPromptBtn').disabled = !canPrepare;
     if ($('musicBlueprintStatus') && musicBlueprint && !stage2Prepared) {
       $('musicBlueprintStatus').textContent = canPrepare
-        ? 'Music blueprint jest poprawny. Możesz przygotować Prompt 2, gdy lokalna baza V5 będzie gotowa.'
-        : 'Music blueprint jest poprawny. Teraz kliknij „Przygotuj bazę promptu V5”.';
+        ? 'Music blueprint jest poprawny. Możesz przygotować Prompt 2, gdy baza Promptu 2 będzie gotowa.'
+        : 'Music blueprint jest poprawny. Teraz kliknij „Przygotuj bazę Promptu 2”.';
     }
     if (!stage2Prepared) {
       if ($('copyPromptBtn')) $('copyPromptBtn').disabled = true;
@@ -567,7 +547,7 @@
     try {
       if (!musicBlueprint) throw new Error('Najpierw wklej i zweryfikuj music_blueprint z Etapu 1.');
       if (!baseVideoPrompt || basePromptSignature !== mediaSignature()) {
-        throw new Error('Najpierw kliknij „Przygotuj bazę promptu V5” po wybraniu filmu, audio i ustawień.');
+        throw new Error('Najpierw kliknij „Przygotuj bazę Promptu 2” po wybraniu filmu, audio i ustawień.');
       }
       const built = buildVideoDirectorPrompt(baseVideoPrompt, musicBlueprint);
       stage2Prepared = true;
@@ -656,7 +636,7 @@
         baseVideoPrompt = '';
         basePromptSignature = '';
         invalidateStage2(true);
-        setStatus('twoStageStatus', 'Zmieniono ustawienia projektu. Ponownie przygotuj bazę promptu V5, a następnie Prompt 2.', 'warn');
+        setStatus('twoStageStatus', 'Zmieniono ustawienia projektu. Ponownie przygotuj bazę Promptu 2, a następnie pobierz PDF.', 'warn');
       });
     }
   }
