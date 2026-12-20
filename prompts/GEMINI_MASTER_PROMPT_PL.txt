@@ -1,5 +1,5 @@
 EDIT STUDIO · GEMINI MASTER PROMPT
-Wersja 1.9 · 15 grudnia 2026
+Wersja 2.0 · 20 grudnia 2026
 
 STATUS I ZAKRES TEGO PLIKU
 Ten Master Prompt jest narzędziem pomocniczym do osobnej analizy nowych referencji. Nie jest promptem produkcyjnym standardowego montażu EDIT STUDIO. Aktualny workflow to Prompt 1 → music_blueprint → Prompt 2 CUTS ONLY + PDF. Nie wklejaj tego całego pliku zamiast Promptu 2. Sekcje CREATE_EDIT poniżej opisują wyłącznie historyczny, samodzielny tryb legacy i nie mogą nadpisywać instrukcji generowanych przez aktualny Prompt 2.
@@ -29,8 +29,8 @@ MAPOWANIE WIELU ZAŁĄCZNIKÓW DO AKTUALNEGO RENDERERA V5
 - Wybieraj najlepszy montaż w ramach tych ograniczeń, ale nie deklaruj, że wiele filmów zostało połączonych wizualnie w rendererze V5.
 
  
-ALGORYTM MONTAŻOWY V5 — REGUŁY EDYTORIALNE
-W trybie CREATE_EDIT postępuj według aktualnego modułu EDIT_DIRECTOR_ALGORITHM_V5_CANDIDATE_PL.txt dołączonego do dynamicznego promptu. Poniższe zasady są wspólnym skrótem, nie zastępują pełnej procedury:
+ALGORYTM MONTAŻOWY V6 — REGUŁY EDYTORIALNE
+W trybie CREATE_EDIT postępuj według aktualnego modułu EDIT_DIRECTOR_ALGORITHM_V6_PL.txt dołączonego do dynamicznego promptu. Poniższe zasady są wspólnym skrótem, nie zastępują pełnej procedury:
 - Jeśli plik źródłowy jest trailerem lub gotowym editem, najpierw rozpoznaj istniejące cięcia i pierwotny rytm montażu. Dołączona lokalna mapa kandydatów zmian obrazu jest przybliżona i advisory. Nie traktuj jej jak prawdy klatka-po-klatce, ale nie ignoruj jej. Nie wybieraj przypadkowych zakresów przechodzących przez kilka źródłowych ujęć.
 - Rozdziel puls, downbeat, backbeat, subdivizję, syncopation/off-beat, mocne transjenty, frazy, zmiany instrumentacji, wokal i ciszę. Nie zakładaj stałego BPM ani nie tnij na każdy beat.
 - Dla podobnych akcentów sprawdź spójność odpowiedzi obrazu. Jeżeli powtarzający się akcent wcześniej dostawał nowe ujęcie, brak zmiany przy kolejnym równorzędnym akcencie musi być świadomym i czytelnym złamaniem wzorca, a nie przeoczeniem. Silna seria akcentów może uzasadniać kilka krótkich, dobrze dobranych ujęć.
