@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="application-version" content="EDIT STUDIO v5.3; Gemini two-stage workflow; CUTS ONLY; reference analysis v1.8">
-<meta name="application-build" content="2026-12-19.19">
+<meta name="application-version" content="EDIT STUDIO v5.3; Director V6; JSON and renderer V5; Gemini two-stage; CUTS ONLY; reference analysis v1.8">
+<meta name="application-build" content="2026-12-20.1">
 <link rel="canonical" href="https://velune914-art.github.io/Edit-Studio-Pages/">
-<title>EDIT STUDIO v5.3 · Gemini two-stage · V5</title>
-<link rel="stylesheet" href="css/app.css?v=2026-12-19.19">
-<link rel="stylesheet" href="css/native-preview.css?v=2026-12-19.19">
-<link rel="stylesheet" href="css/library.css?v=2026-12-19.19">
+<title>EDIT STUDIO v5.3 · Gemini two-stage · V6 Director · V5 Render</title>
+<link rel="stylesheet" href="css/app.css?v=2026-12-20.1">
+<link rel="stylesheet" href="css/native-preview.css?v=2026-12-20.1">
+<link rel="stylesheet" href="css/library.css?v=2026-12-20.1">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI TWO-STAGE · V5 RENDER · BUILD 2026-12-19.19</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>GEMINI TWO-STAGE · V6 DIRECTOR · V5 RENDER · BUILD 2026-12-20.1</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
 <div class="message warn" id="releaseUpdateNotice" role="status" aria-live="polite" hidden></div>
 <nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
@@ -51,10 +51,10 @@
 <div class="message" id="musicBlueprintStatus" aria-live="polite">Brak zweryfikowanego raportu muzycznego.</div>
 </section>
 <section class="card" id="videoDirectorStageCard">
-<div class="cardhead"><div><div class="eyebrow">04 / AI 2 · REŻYSERIA WIDEO</div><h2>Etap 2 · Video Director</h2></div><span class="tiny">Film + music blueprint → V5 JSON</span></div>
-<div class="message">KROK 2. Po poprawnej weryfikacji music_blueprint upewnij się, że główny film jest wybrany u góry. Kliknij kolejno „Przygotuj bazę promptu V5” i „Przygotuj Prompt 2”, a następnie pobierz PDF. Otwórz NOWY czat Gemini, dołącz główny film źródłowy oraz PDF i wklej Prompt 2 (możesz go skopiować przyciskiem). Gemini ma zwrócić jeden JSON V5. Wklej go w polu poniżej i kliknij „Zweryfikuj i wczytaj JSON V5”. Najpierw obejrzyj podgląd, dopiero potem eksportuj.</div>
-<div class="field"><label for="promptBox">Prompt 2 · reżyseria obrazu i JSON V5</label><textarea id="promptBox" readonly placeholder="Najpierw zweryfikuj raport muzyczny, a potem przygotuj bazę V5 i Prompt 2."></textarea><div class="help">Prompt 2 wymaga analizy oryginalnych cięć, wyboru najlepszych ujęć i dopasowania rytmu wyłącznie zwykłymi cięciami. Efekty, przejścia, overlap i luki są wyłączone.</div></div>
-<div class="actions"><button class="btn primary" id="makePromptBtn" disabled>✦ Przygotuj bazę promptu V5</button><button class="btn green" id="prepareVideoPromptBtn" disabled>✦ Przygotuj Prompt 2</button></div>
+<div class="cardhead"><div><div class="eyebrow">04 / AI 2 · REŻYSERIA WIDEO</div><h2>Etap 2 · Video Director</h2></div><span class="tiny">Film + music blueprint → V6 Director → V5 JSON</span></div>
+<div class="message">KROK 2. Po poprawnej weryfikacji music_blueprint upewnij się, że główny film jest wybrany u góry. Kliknij kolejno „Przygotuj bazę Promptu 2” i „Przygotuj Prompt 2”, a następnie pobierz PDF. Otwórz NOWY czat Gemini, dołącz główny film źródłowy oraz PDF i wklej Prompt 2 (możesz go skopiować przyciskiem). Gemini ma zwrócić jeden JSON V5. Wklej go w polu poniżej i kliknij „Zweryfikuj i wczytaj JSON V5”. Najpierw obejrzyj podgląd, dopiero potem eksportuj.</div>
+<div class="field"><label for="promptBox">Prompt 2 · reżyseria V6 i JSON V5</label><textarea id="promptBox" readonly placeholder="Najpierw zweryfikuj raport muzyczny, a potem przygotuj bazę Promptu 2."></textarea><div class="help">Prompt 2 wymaga analizy oryginalnych cięć, wyboru najlepszych ujęć i dopasowania rytmu wyłącznie zwykłymi cięciami. Efekty, przejścia, overlap i luki są wyłączone.</div></div>
+<div class="actions"><button class="btn primary" id="makePromptBtn" disabled>✦ Przygotuj bazę Promptu 2</button><button class="btn green" id="prepareVideoPromptBtn" disabled>✦ Przygotuj Prompt 2</button></div>
 <div class="actions"><button class="btn" id="copyPromptBtn" disabled>▣ Kopiuj Prompt 2</button><button class="btn ghost" id="openGeminiBtn" disabled>↗ Gemini Video + kopiuj Prompt 2</button><button class="btn ghost" id="downloadGeminiPdfBtn" disabled>↓ Pobierz PDF dla AI Video</button></div>
 <div class="message" id="twoStageStatus" aria-live="polite">Etap 1: Gemini analizuje wyłącznie dźwięk i zwraca music_blueprint JSON. Etap 2: Gemini analizuje główny film z PDF i blueprintem, a następnie zwraca plan V5 JSON. To ten sam model, ale dwa osobne zadania.</div><div class="message" id="geminiPdfStatus" aria-live="polite">PDF będzie gotowy dopiero po zweryfikowaniu music_blueprint i przygotowaniu Promptu 2. Do AI Video dołącz film źródłowy oraz PDF; osobny plik audio nie jest wymagany.</div>
 <div class="divider"></div><div class="field"><label for="planBox">Odpowiedź AI Video Director · JSON planu V5</label><textarea id="planBox" placeholder="Wklej jeden kompletny obiekt JSON V5 z drugiego AI. Możesz wkleić również tekst zawierający blok JSON w potrójnych backtickach."></textarea><div class="help">Plan Doctor sprawdzi źródłowe granice, referencje ID, timecode'y, długość i reguły CUTS ONLY. Odrzuci overlap lub luki zamiast zgadywać, jak je naprawić.</div></div>
@@ -88,7 +88,7 @@
 <textarea id="libraryMasterPrompt" class="library-master-text" rows="8" readonly placeholder="Ładowanie Master Prompt…"></textarea>
 <div class="library-detail-actions">
 <button class="library-action primary" id="copyMasterPromptBtn" type="button" disabled>Kopiuj prompt pomocniczy</button>
-<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-19.19" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
+<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-20.1" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
 </div>
 <div class="library-status" id="libraryPromptStatus" aria-live="polite"></div>
 </section>
@@ -97,7 +97,7 @@
 <p class="library-detail-copy">Pobierz PDF v1.8 i dołącz go razem z gotowym editem do Gemini. Analiza sprawdza granice ujęć, precyzję czasową i niezależność dowodów audio/wideo. Jeśli dołączysz wyłącznie gotowy edit, wybór klipów ze źródła pozostanie nieoceniony. Raport ma format JSON i nie jest planem montażu. Prześlij pełny JSON do ChatGPT.</p>
 <div class="library-detail-actions">
 <button class="library-action primary" type="button" id="downloadReferencePromptPdf">Pobierz PDF · analiza v1.8</button>
-<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-19.19" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.8.txt">Pobierz Prompt TXT</a>
+<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-20.1" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.8.txt">Pobierz Prompt TXT</a>
 </div>
 <div class="library-status" id="referencePromptPdfStatus" aria-live="polite"></div>
 </section>
@@ -107,20 +107,20 @@
 </section>
 
 <section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-19.19 · Gemini two-stage · V5 render pipeline</div>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-20.1 · Gemini two-stage · V6 director · V5 render pipeline</div>
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/app.js?v=2026-12-19.19"></script>
-<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-19.19"></script>
-<script src="js/gemini-prompt-snapshot.js?v=2026-12-19.19"></script>
-<script src="js/source-cut-map.js?v=2026-12-19.19"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-19.19"></script>
-<script src="js/gemini-pdf.js?v=2026-12-19.19"></script>
-<script src="js/native-preview.js?v=2026-12-19.19"></script>
-<script src="js/library.js?v=2026-12-19.19"></script>
-<script src="js/two-stage-ai.js?v=2026-12-19.19"></script>
-<script src="js/project-autosave.js?v=2026-12-19.19"></script>
-<script src="js/release-check.js?v=2026-12-19.19"></script>
+<script src="js/app.js?v=2026-12-20.1"></script>
+<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-20.1"></script>
+<script src="js/gemini-prompt-snapshot.js?v=2026-12-20.1"></script>
+<script src="js/source-cut-map.js?v=2026-12-20.1"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-20.1"></script>
+<script src="js/gemini-pdf.js?v=2026-12-20.1"></script>
+<script src="js/native-preview.js?v=2026-12-20.1"></script>
+<script src="js/library.js?v=2026-12-20.1"></script>
+<script src="js/two-stage-ai.js?v=2026-12-20.1"></script>
+<script src="js/project-autosave.js?v=2026-12-20.1"></script>
+<script src="js/release-check.js?v=2026-12-20.1"></script>
 </body>
 </html>
