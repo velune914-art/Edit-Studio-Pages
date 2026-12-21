@@ -505,7 +505,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-20.2', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-21.1', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
       if (!source.includes('Wersja 1.8') || !source.includes('WERSJA 1.8 — KONTROLA GRANIC, PRECYZJI CZASOWEJ I NIEZALEŻNOŚCI DOWODÓW') || !source.includes('estimated_repetitions') || !source.includes('visual_sampling_interval_sec') || !source.includes('time_range_sec') || !source.includes('metadata_source') || !source.includes('cut_before') || !source.includes('60%') || !source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.8') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks') || !source.includes('source_candidates') || !source.includes('audio_context.confidence') || !source.includes('root uncertainties') || !source.includes('AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON') || !source.includes('WERSJA 1.6 — BAZA ZASAD ŹRÓDŁOWYCH I AUDYTOWYCH (HISTORYCZNA)') || !source.includes('WERSJA 1.7 — EVIDENCE-FIRST, SOURCE-AWARE I POST-INGESTION AUDIT') || !source.includes('"version": 2') || !source.includes('media.inspection') || !source.includes('pairwise_analysis') || !source.includes('post_ingestion_audit') || !source.includes('KOMPAKTOWY FORMAT ODPOWIEDZI')) {
@@ -601,6 +601,110 @@
     }
   }
 
+
+  async function downloadEffectAnalysisPromptPdf() {
+    const button = $('downloadEffectAnalysisPromptPdf');
+    const status = $('effectAnalysisPromptPdfStatus');
+    if (!button || button.disabled) return;
+    const setEffectStatus = (message, type = '') => {
+      if (!status) return;
+      status.textContent = message;
+      status.className = 'library-status' + (type ? ' ' + type : '');
+    };
+    try {
+      button.disabled = true;
+      button.textContent = 'Przygotowuję PDF…';
+      setEffectStatus('Pobieram protokół analizy efektów i przygotowuję dokument PDF…', 'warn');
+      const response = await fetch('./prompts/EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL.txt?v=2026-12-21.1', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Nie udało się pobrać protokołu (HTTP ' + response.status + ').');
+      const source = await response.text();
+      const required = [
+        'Wersja 1.0',
+        'schema": "edit-studio-effect-analysis"',
+        'JSON_TEMPLATE_BEGIN',
+        'JSON_TEMPLATE_END',
+        'ETAP D — SPECYFIKACJA TECHNICZNA DO IMPLEMENTACJI',
+        'RELACJA Z AUDIO — TYLKO OBSERWACJA, NIE ALGORYTM',
+        'Nie twórz algorytmu wyboru klipów',
+        'technical_spec',
+        'occurrences',
+        'soundtrack_alignment'
+      ];
+      const missing = required.filter(token => !source.includes(token));
+      if (missing.length) throw new Error('Protokół jest niekompletny: ' + missing.join(', '));
+      const pdfMake = await ensurePdfMake();
+      const body = [
+        { text: 'EDIT STUDIO', style: 'brand' },
+        { text: 'Reverse-engineering efektów', style: 'title' },
+        { text: 'PROMPT DLA GEMINI · EFFECT ANALYSIS V1.0 · WIELE EDITÓW, JEDEN SOUNDTRACK', style: 'subtitle' },
+        { text: 'Jak użyć dokumentu', style: 'section' },
+        { text: 'Dołącz do jednego nowego czatu Gemini wszystkie przykładowe edity wykorzystujące ten sam dźwięk oraz ten PDF. Jeżeli masz także czysty film źródłowy, możesz go dołączyć, ale nie jest wymagany.', margin: [0, 0, 0, 4] },
+        { text: 'Gemini ma przeanalizować każdy edit osobno, rozpoznać wspólny soundtrack i jego offset, a następnie opisać wszystkie widoczne efekty w formie jednej, technicznej specyfikacji JSON.', margin: [0, 0, 0, 4] },
+        { text: 'Raport prześlij z powrotem do ChatGPT. Efekty będziemy implementować pojedynczo, zapisywać w Bibliotece i testować na innym filmie. Algorytm montażowy powstanie dopiero po zbudowaniu biblioteki.', margin: [0, 0, 0, 10] },
+        { text: 'PROMPT DLA GEMINI', style: 'section', pageBreak: 'before' }
+      ];
+      const headings = new Set([
+        'CEL','NAJWAŻNIEJSZE ROZRÓŻNIENIE','MATERIAŁY I ZAŁOŻENIA',
+        'METODA ANALIZY — WYKONAJ WSZYSTKIE ETAPY',
+        'ETAP A — INWENTARYZACJA KAŻDEGO FILMU',
+        'ETAP B — WYKRYWANIE I KLASYFIKACJA',
+        'ETAP C — TIMELINE KAŻDEGO WYSTĄPIENIA',
+        'ETAP D — SPECYFIKACJA TECHNICZNA DO IMPLEMENTACJI',
+        'JEDNOSTKI I KONWENCJE','ETAP E — POWTARZALNOŚĆ I RÓŻNICE',
+        'RELACJA Z AUDIO — TYLKO OBSERWACJA, NIE ALGORYTM',
+        'WYMAGANY FORMAT ODPOWIEDZI','DOZWOLONE STATUSY I WARTOŚCI',
+        'KONTROLA JAKOŚCI PRZED ZWRÓCENIEM JSON','OGRANICZENIE'
+      ]);
+      let inJson = false;
+      const lines = source.replace(/\r\n?/g, '\n').split('\n');
+      for (const line of lines) {
+        if (line === 'JSON_TEMPLATE_BEGIN') { inJson = true; continue; }
+        if (line === 'JSON_TEMPLATE_END') { inJson = false; continue; }
+        if (!line.trim()) { body.push({ text: ' ', margin: [0, 1, 0, 1] }); continue; }
+        if (inJson) {
+          body.push({ text: line, style: 'code', preserveLeadingSpaces: true });
+        } else if (headings.has(line)) {
+          body.push({ text: line, style: 'section', margin: [0, 8, 0, 4] });
+        } else if (line.startsWith('- ')) {
+          body.push({ text: [{ text: '• ', bold: true, color: '#23677d' }, line.slice(2)], margin: [0, 1, 0, 1] });
+        } else {
+          body.push({ text: line, margin: [0, 1.5, 0, 1.5] });
+        }
+      }
+      const docDefinition = {
+        pageSize: 'A4',
+        pageMargins: [43, 48, 43, 48],
+        defaultStyle: { font: 'Roboto', fontSize: 8.5, color: '#28313d', lineHeight: 1.15 },
+        content: body,
+        styles: {
+          brand: { fontSize: 9, bold: true, color: '#28758c', margin: [0, 0, 0, 7], characterSpacing: 1 },
+          title: { fontSize: 23, bold: true, color: '#17233a', margin: [0, 0, 0, 4] },
+          subtitle: { fontSize: 10, color: '#28758c', margin: [0, 0, 0, 18] },
+          section: { fontSize: 10.5, bold: true, color: '#1d657f', margin: [0, 8, 0, 4] },
+          code: { font: 'Roboto', fontSize: 6.7, color: '#36404d', lineHeight: 1.03 }
+        },
+        header: (currentPage) => currentPage === 1 ? null : ({
+          text: 'EDIT STUDIO  /  EFFECT ANALYSIS PROTOCOL',
+          fontSize: 7, color: '#8994a7', alignment: 'right', margin: [43, 18, 43, 0]
+        }),
+        footer: (currentPage, pageCount) => ({
+          columns: [
+            { text: 'EDIT STUDIO · analiza efektów · wersja 1.0', alignment: 'left' },
+            { text: currentPage + ' / ' + pageCount, alignment: 'right' }
+          ],
+          fontSize: 7, color: '#8994a7', margin: [43, 0, 43, 18]
+        })
+      };
+      await pdfMake.createPdf(docDefinition).download('EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL_v1.0.pdf');
+      setEffectStatus('PDF został wygenerowany. Dołącz go do Gemini razem ze wszystkimi editami, które używają tego samego dźwięku.', 'good');
+    } catch (error) {
+      setEffectStatus('Nie udało się wygenerować PDF: ' + (error?.message || String(error)), 'bad');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Pobierz PDF · analiza efektów v1.0';
+    }
+  }
+
   function init() {
     const button = $('downloadGeminiPdfBtn');
     if (button) {
@@ -608,6 +712,7 @@
       button.disabled = !String($('promptBox')?.value || '').trim();
     }
     $('downloadReferencePromptPdf')?.addEventListener('click', downloadReferencePromptPdf);
+    $('downloadEffectAnalysisPromptPdf')?.addEventListener('click', downloadEffectAnalysisPromptPdf);
   }
 
   if (document.readyState === 'loading') {
@@ -616,4 +721,5 @@
 
   window.EDIT_STUDIO_DOWNLOAD_GEMINI_PDF = downloadPdf;
   window.EDIT_STUDIO_DOWNLOAD_REFERENCE_PROMPT_PDF = downloadReferencePromptPdf;
+  window.EDIT_STUDIO_DOWNLOAD_EFFECT_ANALYSIS_PROMPT_PDF = downloadEffectAnalysisPromptPdf;
 })();
