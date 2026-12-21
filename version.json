@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-20.2",
-  "displayVersion": "EDIT STUDIO v5.3 · Director V6 · V5 renderer",
-  "release": "Director Algorithm V6 remains integrated with the V5 renderer. Music blueprint validation now handles 1 ms decimal-rounding boundaries safely; Prompt 1 explicitly distinguishes audio-track duration from a longer MP4 container and prevents end_sec values from rounding beyond track.duration_sec. CUTS ONLY remains unchanged.",
-  "releasedAt": "2026-12-20"
+  "buildId": "2026-12-21.1",
+  "displayVersion": "EDIT STUDIO v5.3 · Effect Analysis v1.0 · V5 renderer · Director V6 paused",
+  "release": "New Library workflow: Gemini effect reverse-engineering for multiple edits using one shared soundtrack. Analyze and implement visual effects individually, save each verified effect in the Library, and test it on a separate user video. The previous CUTS ONLY reference analysis and Director V6 workflow are preserved as archives/paused; renderer and export contract are unchanged.",
+  "releasedAt": "2026-12-21"
 }
