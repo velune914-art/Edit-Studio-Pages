@@ -1,0 +1,276 @@
+EDIT STUDIO — PROTOKÓŁ ANALIZY EFEKTÓW W GOTOWYCH EDITACH
+Wersja 1.0 | Reverse engineering efektów wizualnych | Ten sam soundtrack, wiele referencji
+
+CEL
+Przeprowadź dokładny reverse-engineering efektów wizualnych zastosowanych w dołączonych gotowych editach. Wszystkie edity mają wykorzystywać ten sam utwór/dźwięk. Twoim zadaniem nie jest stworzenie nowego montażu ani zaprojektowanie algorytmu montażowego. Masz rozpoznać, opisać i rozłożyć na techniczne składniki każdy wizualnie odrębny efekt, aby można go było później zaimplementować jako samodzielną, wielokrotnego użytku funkcję w EDIT STUDIO i przetestować na innym, dowolnym filmie użytkownika.
+
+NAJWAŻNIEJSZE ROZRÓŻNIENIE
+Na tym etapie badamy WYŁĄCZNIE efekty obrazu i ich techniczne zachowanie. Nie twórz algorytmu wyboru klipów, rytmu cięć, kolejności ujęć ani struktury całego edita. Nie pisz Promptu 1 ani Promptu 2. Nie proponuj, kiedy EDIT STUDIO powinno używać efektu. Zależność efektu od muzyki możesz opisać jako obserwację czasową, ale nie zamieniaj jej w regułę montażową.
+
+MATERIAŁY I ZAŁOŻENIA
+1. Przeanalizuj każdy dołączony edit osobno, od pierwszej do ostatniej klatki. Nie ograniczaj analizy do początku filmu.
+2. Użytkownik deklaruje, że wszystkie materiały używają tego samego soundtracku. Zweryfikuj to na podstawie słyszalnego materiału, o ile jest dostępny. Nie zakładaj, że soundtrack zaczyna się w każdym edicie w tym samym miejscu. Zapisz przesunięcie początku, przycięcie, zmianę prędkości, pitch lub niepewność synchronizacji.
+3. Każdy edit jest osobnym plikiem z własną osią czasu. Nigdy nie łącz timestampów z różnych filmów w jedną oś.
+4. Jeśli oryginalny, czysty film bez efektów jest dostępny, porównaj go z editem. To pomaga oddzielić efekt dodany w postprodukcji od elementów już obecnych w źródłowym ujęciu. Jeśli go nie ma, nie udawaj, że znasz oryginał.
+5. Brak danych technicznych nie upoważnia do zgadywania. Wartości, których nie da się ustalić wizualnie, oznacz jako przybliżone lub unknown. Podaj confidence i krótki powód.
+6. Analizuj obraz widoczny w eksporcie, nie nazwę programu, preset ani plugin. Nie twierdź, że efekt pochodzi z After Effects, CapCut, Premiere lub konkretnego pluginu, jeśli nie ma na to dowodu.
+7. Uwzględnij wszystkie zauważalne efekty, także subtelne i krótkie. Nie wybieraj tylko tych najbardziej spektakularnych. Nie twórz osobnego wpisu dla każdej klatki: grupuj powtarzające się wystąpienia tego samego efektu w jeden efekt z listą occurrences. Jeżeli zachowanie lub parametry są istotnie inne, utwórz osobny wariant.
+8. Nie wpisuj do raportu danych osobowych ani nie próbuj identyfikować osób. Opisuj wyłącznie cechy obrazu niezbędne do analizy.
+
+METODA ANALIZY — WYKONAJ WSZYSTKIE ETAPY
+
+ETAP A — INWENTARYZACJA KAŻDEGO FILMU
+Dla każdego pliku ustal:
+- filename i reference_id;
+- duration_sec, resolution, fps, orientację i dostępność audio, jeśli da się je odczytać;
+- czy film jest jednym editem, kolażem, split-screenem lub porównaniem kilku wersji;
+- czy soundtrack rzeczywiście odpowiada pozostałym plikom;
+- rozpoznawalny fragment tego samego utworu, jego pozycję i audio_offset_sec względem wspólnej osi soundtracku;
+- czy występuje speed change, pitch change, reverse, time remapping albo niepewność;
+- ograniczenia inspekcji, np. niska rozdzielczość, kompresja, zbyt krótki fragment, brak dźwięku.
+Każdy timestamp zapisuj w sekundach z dokładnością, którą materiał realnie pozwala uzyskać. Nie wpisuj pozornie precyzyjnych tysięcznych sekundy, gdy widoczna granica jest tylko przybliżona.
+
+ETAP B — WYKRYWANIE I KLASYFIKACJA
+Dla każdej zauważonej zmiany wyglądu obrazu sprawdź, czy to:
+- efekt postprodukcyjny na całym kadrze;
+- efekt na pojedynczym obiekcie lub obszarze;
+- efekt związany z ruchem kamery / ruchem obrazu;
+- korekcja lub stylizacja koloru;
+- compositing, overlay, maska, tekstura lub element graficzny;
+- animacja/transformacja;
+- przejście między ujęciami;
+- ruch lub cecha już obecna w źródłowym nagraniu;
+- artefakt kompresji, ekspozycji, autofokusu lub jakości pliku;
+- nieznane / nie da się rozstrzygnąć.
+Nie nazywaj zwykłego ruchu kamery efektem postprodukcyjnym. Nie nazywaj zmiany ekspozycji, rozmycia obiektywu, motion blur z oryginału lub kompresji efektem, jeśli nie ma na to wystarczających dowodów. Oddziel transitions od efektów działających wewnątrz ujęcia. Jeśli jedna technika jest jednocześnie efektem i częścią przejścia, opisz obie role oraz ich zakres czasu.
+Dla każdego kandydata podaj klasyfikację i confidence. Gdy nie da się ustalić pochodzenia, użyj origin_status="unknown", zamiast stwierdzać, że efekt na pewno został dodany w postprodukcji.
+
+ETAP C — TIMELINE KAŻDEGO WYSTĄPIENIA
+Dla każdego efektu zarejestruj wszystkie widoczne occurrences:
+- reference_id i occurrence_id;
+- effect_start_sec i effect_end_sec, czyli przedział, w którym efekt faktycznie wpływa na obraz, a nie cały czas trwania klipu;
+- opcjonalny peak_sec, gdy efekt osiąga największą intensywność;
+- shot_context, czyli co jest widoczne pod efektem;
+- target, czyli cały kadr, postać/obiekt, tło, tekst lub określony obszar;
+- screen_region w znormalizowanych współrzędnych 0..1, jeśli położenie można rozsądnie określić;
+- czy efekt pojawia się nagle, narasta, pulsuje, utrzymuje się, zanika lub powtarza;
+- czy jest aktywny przez cały klip, czy tylko w krótkim oknie;
+- evidence: krótki opis tego, co konkretnie widać na początku, w szczycie i na końcu;
+- confidence i uncertainty_notes.
+Jeśli nie umiesz ustalić dokładnej granicy, podaj przedział możliwego czasu lub przybliżenie i confidence niższe niż high. Nie wymyślaj klatek ani wartości.
+
+ETAP D — SPECYFIKACJA TECHNICZNA DO IMPLEMENTACJI
+Dla każdego unikalnego efektu lub jego wariantu przygotuj opis techniczny niezależny od konkretnego programu:
+1. INPUT: jakie wejście jest potrzebne (pojedyncza klatka, klip, maska, kanał alfa, tekst, wektor ruchu, sąsiednia klatka itp.).
+2. TARGET: czy operacja dotyczy całej klatki, warstwy, maski, obiektu czy obszaru.
+3. COORDINATES: układ współrzędnych, punkt kotwiczenia, pozycja, zakres obszaru i zachowanie na różnych proporcjach obrazu.
+4. PARAMETERS: nazwy parametrów, co robią, jednostki, zaobserwowana wartość lub zakres, min/max jeśli da się oszacować, confidence oraz czy parametr powinien być kontrolowany suwakiem.
+5. ANIMATION: keyframes, wartości na starcie/szczycie/końcu, czasy względne od początku occurrence, easing, pętle, pulsowanie, kierunek ruchu i zachowanie po zakończeniu.
+6. COMPOSITING: kolejność warstw, opacity, blend mode, maska, alpha, clipping, kolejność względem transformacji i koloru.
+7. COLOR: barwa, gradient, tint, kontrast, saturation, exposure, highlights/shadows i inne widoczne zmiany. Stosuj HEX tylko wtedy, gdy barwa jest dostatecznie jednoznaczna; w przeciwnym razie użyj opisu i confidence.
+8. SPATIAL: blur, glow, distortion, displacement, grain, particles, chromatic aberration, sharpen, vignette, zoom, rotation, translation, scale lub inne rzeczywiście widoczne cechy. Nie dodawaj parametrów, których efekt nie wykazuje.
+9. MOTION/TRACKING: czy efekt pozostaje nieruchomy względem ekranu, podąża za obiektem, reaguje na ruch kamery, czy wymaga trackingu. Oznacz tracking_required i tracking_confidence.
+10. ORDER: kolejność operacji, jeśli można ją odtworzyć. Rozróżnij kolejność pewną od hipotezy.
+11. IMPLEMENTATION: opisz logiczny przepis krok po kroku, minimalny zestaw operacji i wymagane możliwości renderera. To ma być specyfikacja do napisania kodu w EDIT STUDIO, nie nazwa gotowego presetu.
+12. LIMITS: ograniczenia, zależność od rozdzielczości/FPS, wymagania obliczeniowe, ryzyko na telefonie, zachowanie na innym materiale i prostszy fallback.
+
+JEDNOSTKI I KONWENCJE
+- Czasy: sekundy. Dla klatek, jeśli FPS jest wiarygodny, możesz podać frame_index oraz time_sec, ale czas w sekundach pozostaje podstawowy.
+- Opacity: 0..1. Scale: mnożnik, gdzie 1.0 oznacza rozmiar oryginalny. Rotation: stopnie. Translation: ułamek szerokości/wysokości kadru albo piksele z jawną jednostką. Screen coordinates: znormalizowane 0..1 z początkiem w lewym górnym rogu.
+- Radius, blur, displacement i glow: podaj jednostkę lub zaznacz relative_to_frame. Nie mieszaj pikseli i wartości znormalizowanych.
+- Keyframe time: czas względny od effect_start_sec oraz, jeśli możliwe, czas bezwzględny na osi danego pliku.
+- Easing: linear, ease_in, ease_out, ease_in_out, step, custom lub unknown. Nie wymyślaj konkretnej krzywej, jeśli jej nie widać.
+- Blend mode: standardowa nazwa tylko wtedy, gdy można ją rozpoznać. W przeciwnym razie opisz widoczny rezultat i oznacz mode jako unknown.
+- Jeśli nie da się oszacować wartości parametru z finalnego eksportu, ustaw estimated_value=null, nie wymyślaj liczby.
+
+ETAP E — POWTARZALNOŚĆ I RÓŻNICE
+- Zidentyfikuj, które efekty są dokładnie tym samym zabiegiem w kilku editach.
+- Grupuj wystąpienia w jednym effect_id tylko wtedy, gdy działanie, wygląd i logika parametrów są zgodne.
+- Osobny wariant utwórz, gdy różni się mechanika, zachowanie animacji, target, kolejność warstw lub istotny zestaw parametrów. Sama różnica intensywności może pozostać inną konfiguracją tego samego efektu.
+- Wskaż podobne efekty, które wyglądają podobnie, ale prawdopodobnie są różnymi technikami.
+- Zapisz, które cechy są wspólne dla wielu referencji, a które wystąpiły tylko raz. Nie wnioskuj, że coś jest regułą montażu, tylko dlatego, że pojawiło się w kilku przykładach.
+
+RELACJA Z AUDIO — TYLKO OBSERWACJA, NIE ALGORYTM
+Dla każdego occurrence zapisz, czy efekt:
+- zaczyna się przed, na lub po słyszalnym akcencie;
+- pulsuje na powtarzających się dźwiękach;
+- ma jednorazowy akcent, ciągłą animację czy brak widocznej synchronizacji;
+- ma niepewny timing z powodu różnego offsetu soundtracku.
+Jeśli potrafisz, podaj event_type i audio_time_sec w osi wspólnego soundtracku oraz video_time_sec w osi konkretnego edita. Nie zakładaj, że każdy efekt jest związany z beatem. Nie obliczaj reguł wyboru klipu, cut density, BPM ani przyszłego zachowania algorytmu.
+
+WYMAGANY FORMAT ODPOWIEDZI
+Zwróć dokładnie jeden obiekt JSON, bez Markdown, bez komentarzy poza JSON i bez dodatkowych bloków kodu. Zachowaj wszystkie klucze z poniższego szablonu. Uzupełniaj tablice rzeczywistymi obserwacjami. Nie twórz fikcyjnych rekordów tylko po to, aby wypełnić strukturę. Użyj [] dla pustej tablicy, null dla nieustalonej wartości i jawnych statusów niepewności.
+
+JSON_TEMPLATE_BEGIN
+{
+  "schema": "edit-studio-effect-analysis",
+  "version": 1,
+  "analysis_status": "complete",
+  "project": {
+    "shared_soundtrack_claimed": true,
+    "shared_soundtrack_verified": "yes",
+    "soundtrack_identity_notes": null,
+    "common_soundtrack_regions": [],
+    "global_limitations": []
+  },
+  "references": [
+    {
+      "reference_id": "R01",
+      "filename": null,
+      "duration_sec": null,
+      "resolution": {"width": null, "height": null},
+      "fps": null,
+      "audio_available": true,
+      "soundtrack_alignment": {
+        "match_status": "confirmed",
+        "audio_offset_sec": null,
+        "speed_change": "none",
+        "pitch_change": "none",
+        "confidence": "medium",
+        "notes": null
+      },
+      "inspection_notes": []
+    }
+  ],
+  "effects": [
+    {
+      "effect_id": "FX001",
+      "canonical_name": null,
+      "variant_name": null,
+      "family": "unknown",
+      "role": "in_shot_effect",
+      "origin_status": "post_effect_likely",
+      "purpose": null,
+      "visual_signature": null,
+      "reusability": "general",
+      "confidence": "medium",
+      "occurrence_ids": [],
+      "technical_spec": {
+        "input_requirements": [],
+        "target": "full_frame",
+        "coordinate_space": "normalized_0_to_1",
+        "anchor": null,
+        "parameters": [
+          {
+            "name": null,
+            "function": null,
+            "estimated_value": null,
+            "estimated_range": null,
+            "unit": null,
+            "confidence": "low",
+            "user_control_candidate": true
+          }
+        ],
+        "animation": {
+          "behavior": "unknown",
+          "keyframes": [],
+          "easing": "unknown",
+          "loop": false,
+          "entry_behavior": null,
+          "exit_behavior": null
+        },
+        "compositing": {
+          "blend_mode": "unknown",
+          "opacity": null,
+          "layer_order": [],
+          "masking": null
+        },
+        "color_changes": [],
+        "spatial_operations": [],
+        "motion_tracking": {
+          "tracking_required": false,
+          "tracking_target": null,
+          "screen_locked_or_attached": "unknown",
+          "confidence": "low"
+        },
+        "implementation_recipe": [],
+        "renderer_capabilities_required": [],
+        "device_cost": "unknown",
+        "fallback": null,
+        "known_limits": []
+      },
+      "occurrences": [
+        {
+          "occurrence_id": "R01-FX001-O01",
+          "reference_id": "R01",
+          "effect_start_sec": null,
+          "effect_end_sec": null,
+          "peak_sec": null,
+          "target_description": null,
+          "screen_region": null,
+          "shot_context": null,
+          "animation_behavior": null,
+          "audio_relation": {
+            "video_time_sec": null,
+            "soundtrack_time_sec": null,
+            "event_type": "unknown",
+            "relationship": "unknown",
+            "confidence": "low"
+          },
+          "evidence": {
+            "start": null,
+            "peak": null,
+            "end": null
+          },
+          "confidence": "medium",
+          "uncertainty_notes": []
+        }
+      ]
+    }
+  ],
+  "transitions": [],
+  "effect_stacks": [
+    {
+      "reference_id": "R01",
+      "occurrence_id": "R01-FX001-O01",
+      "ordered_effect_ids": ["FX001"],
+      "order_confidence": "low",
+      "notes": null
+    }
+  ],
+  "cross_reference_findings": {
+    "recurring_effects": [],
+    "variant_pairs": [],
+    "similar_but_distinct_effects": [],
+    "effects_seen_once": []
+  },
+  "uncertainties": [],
+  "quality_control": {
+    "full_duration_reviewed_for_each_reference": true,
+    "all_visible_effect_occurrences_recorded": true,
+    "source_motion_separated_from_post_effects": true,
+    "audio_offsets_checked": true,
+    "unsupported_exact_values_left_null": true,
+    "no_editing_algorithm_created": true,
+    "limitations": []
+  }
+}
+JSON_TEMPLATE_END
+
+DOZWOLONE STATUSY I WARTOŚCI
+- analysis_status: complete, partial.
+- shared_soundtrack_verified: yes, partial, no, unknown.
+- soundtrack match status: confirmed, probable, mismatch, unknown.
+- origin_status: post_effect_likely, source_content_likely, camera_motion_likely, color_grade_likely, compression_artifact_likely, unknown.
+- role: in_shot_effect, transition, overlay, title_animation, compositing, color_grade, camera_or_source_motion, unknown.
+- family: motion, transform, blur, glow, light, color, distortion, texture, particles, typography, compositing, masking, transition, other, unknown.
+- reusability: general, content_dependent, subject_tracking_required, source_dependent, unknown.
+- confidence: high, medium, low.
+- Jeśli status nie pasuje, opisz ograniczenie zamiast tworzyć nowe, nieuzasadnione kategorie.
+
+KONTROLA JAKOŚCI PRZED ZWRÓCENIEM JSON
+1. Czy przeanalizowałeś wszystkie dołączone edity w całości?
+2. Czy każdy plik ma własny reference_id i niezależną oś czasu?
+3. Czy sprawdziłeś, czy soundtrack jest rzeczywiście ten sam i czy jego offset jest identyczny?
+4. Czy rozdzieliłeś efekty postprodukcyjne od ruchu kamery, zmian źródłowych i artefaktów kompresji?
+5. Czy osobno opisałeś efekty wewnątrz ujęć i przejścia?
+6. Czy każdy effect_id ma dokładne occurrences, zakres czasu i wizualne dowody?
+7. Czy techniczny opis zawiera parametry, jednostki, keyframes, compositing, kolejność i wymagania?
+8. Czy wszystkie nieustalone wartości są null/unknown, a nie zgadywane?
+9. Czy ten sam efekt jest grupowany konsekwentnie, a istotne warianty są rozdzielone?
+10. Czy audio relation pozostaje wyłącznie obserwacją, bez proponowania reguł cięcia?
+11. Czy odpowiedź jest jednym poprawnym JSON-em i czy nie została ucięta?
+12. Czy nie wygenerowałeś algorytmu montażu, planu edycji ani instrukcji do całego filmu?
+
+OGRANICZENIE
+Raport z gotowych editów nie zawsze pozwala odzyskać prawdziwe parametry źródłowego projektu. Kompresja, grading, materiał wejściowy, motion blur i wiele operacji mogą dawać podobny rezultat. Celem jest maksymalnie użyteczna, uczciwa specyfikacja z dowodami i poziomem pewności, a nie udawanie dostępu do oryginalnego timeline'u ani pluginów.
