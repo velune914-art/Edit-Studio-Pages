@@ -17,6 +17,7 @@ let videoFile=null,audioFile=null,videoUrl=null,audioUrl=null,videoDuration=0,au
 let sourceVideoWidth=0,sourceVideoHeight=0,sourceVideoFps=0,sourceVideoBitrate=0,sourceVideoStatsEstimated=false;
 let plan=null,previewTime=0,previewPlaying=false,previewRaf=0,previewStartClock=0,previewStartTime=0,previewDrawBusy=false,previewToken=0;
 let audioDiagnostics=null,decodedAudioCache=null,audioAnalysisPromise=null,audioAnalysisFile=null,outputBlobUrl=null,rendering=false,renderCancelled=false;
+let motionBurstRenderer = null;
 const frameCache = new Map();
 const sourceFrameBlobs = new Map();
 let sourceFrameBlobBytes = 0;
@@ -45,6 +46,7 @@ const IMPLEMENTED_EFFECTS = {
  contrast:{name:'Contrast',desc:'Animowana regulacja kontrastu.',params:'amount'},
  brightness:{name:'Brightness',desc:'Regulacja jasności; pulse:true tworzy krótki akcent z miękkim wejściem i powrotem do neutralnej ekspozycji.',params:'amount, pulse (true/false)'},
  rotate:{name:'Rotation',desc:'Obrót kadru z interpolacją.',params:'from, to, easing'},
+ motion_burst:{name:'Motion Burst',desc:'Radialne lub kierunkowe rozmycie ruchu połączone z krótkim zoomem, opcjonalnym białym flashem i subtelnym rozdzieleniem RGB.',params:'mode, intensity, zoom, flash, chromatic, direction_deg, anchor_x, anchor_y'},
  speed_ramp:{name:'Speed Ramp',desc:'Nieliniowe mapowanie czasu klipu na czas źródłowy.',params:'points: [{at, speed}]'}
 };
 const REPEAT_TECHNIQUES = [
@@ -446,6 +448,12 @@ function validatePlan(p){
    if(!IMPLEMENTED_EFFECTS[e.type]){warnings.push('Efekt '+(e.type||'?')+' w klipie '+id+' nie jest obsługiwany i zostanie pominięty.');continue}
    const dur=te-ts,es=e.start===undefined?0:Number(e.start),ee=e.end===undefined?dur:Number(e.end);
    if(!Number.isFinite(es)||!Number.isFinite(ee)||es<0||ee<=es||ee>dur+.05)errors.push('Klip '+id+': nieprawidłowy lokalny zakres efektu '+e.type+'.');
+   if(e.type==='motion_burst'){
+    const params=e.params&&typeof e.params==='object'&&!Array.isArray(e.params)?e.params:{};
+    if(params.mode!==undefined&&!['radial','horizontal','vertical'].includes(params.mode))errors.push('Klip '+id+': motion_burst.mode musi być radial, horizontal albo vertical.');
+    const limits={intensity:[0,.08],zoom:[1,1.35],flash:[0,.8],chromatic:[0,.015],direction_deg:[0,359],anchor_x:[0,1],anchor_y:[0,1]};
+    for(const [key,range] of Object.entries(limits))if(params[key]!==undefined&&(!Number.isFinite(Number(params[key]))||Number(params[key])<range[0]||Number(params[key])>range[1]))errors.push('Klip '+id+': motion_burst.'+key+' jest poza obsługiwanym zakresem.');
+   }
    if(e.type==='speed_ramp'){
     const pts=e.params?.points;
     if(!Array.isArray(pts)||pts.length<2||pts.some(x=>!x||!Number.isFinite(Number(x.at))||!Number.isFinite(Number(x.speed))))errors.push('Klip '+id+': speed_ramp wymaga co najmniej dwóch poprawnych punktów {at,speed}.');
@@ -602,7 +610,15 @@ function drawOneFrame(source,clip,t,alpha=1,transitionMod=null,sourceTime=null){
  if(transitionMod){x+=transitionMod.x||0;y+=transitionMod.y||0;scale*=transitionMod.scale||1;rot+=transitionMod.rotation||0;glitch=Math.max(glitch,transitionMod.glitch||0)}
  const sw=source.width||source.videoWidth,sh=source.height||source.videoHeight,tracking=cameraTrackingAt(clip,Number.isFinite(sourceTime)?sourceTime:getSourceTime(clip,t));let rect=getCanvasFitRect(source,w,h,tracking?'cover':(clip.fit||plan?.output?.fit||$('fit').value));
  if(tracking&&sw&&sh){const base=Math.max(w/sw,h/sh),z=tracking.zoom,dw=sw*base*z,dh=sh*base*z;let dx=tracking.anchorX*w-tracking.x*dw,dy=tracking.anchorY*h-tracking.y*dh;dx=Math.max(w-dw,Math.min(0,dx));dy=Math.max(h-dh,Math.min(0,dy));rect={x:dx,y:dy,w:dw,h:dh}}
- ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha*(transitionMod?.alpha??1)));ctx.translate(w/2+x,h/2+y);ctx.rotate(rot);ctx.scale(scale,scale);ctx.translate(-w/2,-h/2);ctx.filter=`blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) grayscale(${gray.toFixed(2)}) contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;ctx.drawImage(source,rect.x,rect.y,rect.w,rect.h);ctx.filter='none';if(glitch>.5){const baseAlpha=ctx.globalAlpha;ctx.globalCompositeOperation='screen';ctx.globalAlpha=baseAlpha*Math.min(.55,glitch/30);ctx.filter='sepia(1) saturate(8) hue-rotate(285deg) contrast(1.25)';ctx.drawImage(source,rect.x+glitch,rect.y,rect.w,rect.h);ctx.filter='sepia(1) saturate(8) hue-rotate(145deg) contrast(1.25)';ctx.drawImage(source,rect.x-glitch,rect.y,rect.w,rect.h);ctx.filter='none';ctx.globalAlpha=baseAlpha;ctx.globalCompositeOperation='source-over'}ctx.restore();
+ const motionBurst=findEffect(clip,'motion_burst',t);let drawSource=source,drawRect=rect;
+ if(motionBurst&&window.EDIT_STUDIO_MOTION_BURST){
+  try{
+   if(!motionBurstRenderer)motionBurstRenderer=window.EDIT_STUDIO_MOTION_BURST.createRenderer();
+   drawSource=motionBurstRenderer.render(source,w,h,rect,motionBurst.effect.params||{},motionBurst.p);
+   drawRect={x:0,y:0,w,h};
+  }catch(error){drawSource=source;drawRect=rect;console.warn('Motion Burst fallback:',error);}
+ }
+ ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha*(transitionMod?.alpha??1)));ctx.translate(w/2+x,h/2+y);ctx.rotate(rot);ctx.scale(scale,scale);ctx.translate(-w/2,-h/2);ctx.filter=`blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) grayscale(${gray.toFixed(2)}) contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;ctx.drawImage(drawSource,drawRect.x,drawRect.y,drawRect.w,drawRect.h);ctx.filter='none';if(glitch>.5){const baseAlpha=ctx.globalAlpha;ctx.globalCompositeOperation='screen';ctx.globalAlpha=baseAlpha*Math.min(.55,glitch/30);ctx.filter='sepia(1) saturate(8) hue-rotate(285deg) contrast(1.25)';ctx.drawImage(source,rect.x+glitch,rect.y,rect.w,rect.h);ctx.filter='sepia(1) saturate(8) hue-rotate(145deg) contrast(1.25)';ctx.drawImage(source,rect.x-glitch,rect.y,rect.w,rect.h);ctx.filter='none';ctx.globalAlpha=baseAlpha;ctx.globalCompositeOperation='source-over'}ctx.restore();
  if(vignette){const grad=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.15,w/2,h/2,Math.max(w,h)*.72);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,'+vignette+')');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)}if(flash){ctx.save();ctx.globalAlpha=flash;ctx.fillStyle=f.effect.params?.color||'#fff';ctx.fillRect(0,0,w,h);ctx.restore()}
 }
 function compileTimeline(fps,duration){const totalFrames=Math.ceil(duration*fps),sorted=[...plan.clips].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||Number(a.timeline_start)-Number(b.timeline_start)),schedule=new Array(totalFrames);for(let i=0;i<totalFrames;i++){const t=Math.min(duration-1e-6,i/fps),active=sorted.filter(c=>Number(c.timeline_start)<=t+1e-6&&Number(c.timeline_end)>t-1e-6).map(clip=>({clip,sourceTime:getSourceTime(clip,t)}));if(active.length>2)throw new Error('Kompilator osi czasu wykrył więcej niż dwie aktywne warstwy w klatce '+i+'.');const tr=active.length===2?(transitionBetween(active[0].clip,active[1].clip,t)||transitionBetween(active[1].clip,active[0].clip,t)):null;schedule[i]={t,active,transition:tr};}return schedule}
