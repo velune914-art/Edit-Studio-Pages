@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-21.1",
-  "displayVersion": "EDIT STUDIO v5.3 · Effect Analysis v1.0 · V5 renderer · Director V6 paused",
-  "release": "New Library workflow: Gemini effect reverse-engineering for multiple edits using one shared soundtrack. Analyze and implement visual effects individually, save each verified effect in the Library, and test it on a separate user video. The previous CUTS ONLY reference analysis and Director V6 workflow are preserved as archives/paused; renderer and export contract are unchanged.",
-  "releasedAt": "2026-12-21"
+  "buildId": "2026-12-23.1",
+  "displayVersion": "EDIT STUDIO v5.3 · Effect Analysis v1.0 · Motion Burst Prototype v1 · V5 renderer · Director V6 paused",
+  "release": "First effect prototype: Motion Burst (radial/directional blur, zoom, optional flash and chromatic edge split). Added local Library effect tester and Motion Burst processing to the V5 frame renderer and validator. V5 JSON contract and export format are unchanged; full export-path verification of this effect remains outstanding. The effect remains a prototype pending user-device review; it is not yet a verified Library item. Effect reverse-engineering workflow remains active. Director V6 remains paused; no editing algorithm changes.",
+  "releasedAt": "2026-12-23"
 }
