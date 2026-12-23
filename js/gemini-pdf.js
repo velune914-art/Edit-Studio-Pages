@@ -505,7 +505,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setReferenceStatus('Pobieram prompt analityczny i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-21.1', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-23.1', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać pliku promptu (HTTP ' + response.status + ').');
       const source = await response.text();
       if (!source.includes('Wersja 1.8') || !source.includes('WERSJA 1.8 — KONTROLA GRANIC, PRECYZJI CZASOWEJ I NIEZALEŻNOŚCI DOWODÓW') || !source.includes('estimated_repetitions') || !source.includes('visual_sampling_interval_sec') || !source.includes('time_range_sec') || !source.includes('metadata_source') || !source.includes('cut_before') || !source.includes('60%') || !source.includes('edit-studio-reference-analysis') || !source.includes('CUTS ONLY') || !source.includes('Wersja 1.8') || !source.includes('audio_layers') || !source.includes('audio_visual_responses') || !source.includes('comparison_tracks') || !source.includes('source_candidates') || !source.includes('audio_context.confidence') || !source.includes('root uncertainties') || !source.includes('AUTOKONTROLA MATEMATYCZNA PRZED WYGENEROWANIEM JSON') || !source.includes('WERSJA 1.6 — BAZA ZASAD ŹRÓDŁOWYCH I AUDYTOWYCH (HISTORYCZNA)') || !source.includes('WERSJA 1.7 — EVIDENCE-FIRST, SOURCE-AWARE I POST-INGESTION AUDIT') || !source.includes('"version": 2') || !source.includes('media.inspection') || !source.includes('pairwise_analysis') || !source.includes('post_ingestion_audit') || !source.includes('KOMPAKTOWY FORMAT ODPOWIEDZI')) {
@@ -615,7 +615,7 @@
       button.disabled = true;
       button.textContent = 'Przygotowuję PDF…';
       setEffectStatus('Pobieram protokół analizy efektów i przygotowuję dokument PDF…', 'warn');
-      const response = await fetch('./prompts/EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL.txt?v=2026-12-21.1', { cache: 'no-store' });
+      const response = await fetch('./prompts/EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL.txt?v=2026-12-23.1', { cache: 'no-store' });
       if (!response.ok) throw new Error('Nie udało się pobrać protokołu (HTTP ' + response.status + ').');
       const source = await response.text();
       const required = [
