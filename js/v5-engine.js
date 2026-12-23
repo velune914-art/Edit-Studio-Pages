@@ -242,15 +242,19 @@ function validateEffect(effect,path,duration,errors){
   if(effect.type==='motion_burst'){
     const p=effect.params||{};
     if(!isObject(p)){add(errors,path+'.params','Motion Burst wymaga obiektu params.');return;}
-    keysStrict(p,['mode','intensity','zoom','flash','chromatic','direction_deg','anchor_x','anchor_y'],path+'.params',errors);
+    keysStrict(p,['mode','intensity','zoom','flash','chromatic','direction_deg','anchor_x','anchor_y','shake','warp','focus_preserve','trail_bias'],path+'.params',errors);
     if('mode' in p&&!['radial','horizontal','vertical'].includes(p.mode))add(errors,path+'.params.mode','Mode musi być radial, horizontal albo vertical.');
     number(p,'intensity',path+'.params',errors,{min:0,max:0.08});
     number(p,'zoom',path+'.params',errors,{min:1,max:1.35});
-    number(p,'flash',path+'.params',errors,{min:0,max:0.8});
-    number(p,'chromatic',path+'.params',errors,{min:0,max:0.015});
+    number(p,'flash',path+'.params',errors,{min:0,max:0.55});
+    number(p,'chromatic',path+'.params',errors,{min:0,max:0.012});
     number(p,'direction_deg',path+'.params',errors,{min:0,max:359});
     number(p,'anchor_x',path+'.params',errors,{min:0,max:1});
     number(p,'anchor_y',path+'.params',errors,{min:0,max:1});
+    number(p,'shake',path+'.params',errors,{min:0,max:0.03});
+    number(p,'warp',path+'.params',errors,{min:0,max:0.035});
+    number(p,'focus_preserve',path+'.params',errors,{min:0,max:1});
+    number(p,'trail_bias',path+'.params',errors,{min:0.5,max:0.9});
   }
   if(effect.type==='speed_ramp'){
     if(!isObject(effect.params)){add(errors,path+'.params','Speed ramp wymaga obiektu params.');return;}

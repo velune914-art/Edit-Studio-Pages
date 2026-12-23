@@ -42,8 +42,12 @@
     let rvfcId = 0;
     let rafId = 0;
     let currentFileName = '';
+    let compareOriginal = false;
+    let anchorX = api.DEFAULTS.anchor_x;
+    let anchorY = api.DEFAULTS.anchor_y;
 
     const controls = {
+      preset: $('motionBurstPreset'),
       mode: $('motionBurstMode'),
       time: $('motionBurstTime'),
       length: $('motionBurstLength'),
@@ -51,7 +55,11 @@
       zoom: $('motionBurstZoom'),
       flash: $('motionBurstFlash'),
       chromatic: $('motionBurstChromatic'),
-      direction: $('motionBurstDirection')
+      direction: $('motionBurstDirection'),
+      shake: $('motionBurstShake'),
+      warp: $('motionBurstWarp'),
+      focus: $('motionBurstFocusPreserve'),
+      trailBias: $('motionBurstTrailBias')
     };
 
     function clock(seconds) {
@@ -67,8 +75,25 @@
         zoom: Number(controls.zoom.value),
         flash: Number(controls.flash.value),
         chromatic: Number(controls.chromatic.value),
-        direction_deg: Number(controls.direction.value)
+        direction_deg: Number(controls.direction.value),
+        shake: Number(controls.shake.value),
+        warp: Number(controls.warp.value),
+        focus_preserve: Number(controls.focus.value),
+        trail_bias: Number(controls.trailBias.value),
+        anchor_x: anchorX,
+        anchor_y: anchorY
       });
+    }
+
+    function updateFocusMarker() {
+      const marker = $('motionBurstFocusMarker');
+      if (marker) {
+        marker.style.left = (anchorX * 100).toFixed(2) + '%';
+        marker.style.top = (anchorY * 100).toFixed(2) + '%';
+        marker.hidden = !videoReady;
+      }
+      $('motionBurstFocusReadout').textContent =
+        'Punkt ostrości: ' + Math.round(anchorX * 100) + '%, ' + Math.round(anchorY * 100) + '% · dotknij obiektu na obrazie';
     }
 
     function updateControlLabels() {
@@ -79,7 +104,12 @@
       $('motionBurstFlashValue').textContent = Number(controls.flash.value).toFixed(2).replace('.', ',');
       $('motionBurstChromaticValue').textContent = Number(controls.chromatic.value).toFixed(4).replace('.', ',');
       $('motionBurstDirectionValue').textContent = Math.round(Number(controls.direction.value) || 0) + '°';
+      $('motionBurstShakeValue').textContent = Number(controls.shake.value).toFixed(3).replace('.', ',');
+      $('motionBurstWarpValue').textContent = Number(controls.warp.value).toFixed(3).replace('.', ',');
+      $('motionBurstFocusPreserveValue').textContent = Number(controls.focus.value).toFixed(2).replace('.', ',');
+      $('motionBurstTrailBiasValue').textContent = Number(controls.trailBias.value).toFixed(2).replace('.', ',');
       controls.direction.disabled = controls.mode.value !== 'horizontal';
+      updateFocusMarker();
     }
 
     function setStatus(message, type) {
@@ -88,21 +118,48 @@
       node.dataset.type = type || '';
     }
 
+    function applyPreset(name) {
+      const preset = api.PRESETS[name] || api.PRESETS.impact;
+      controls.mode.value = preset.mode;
+      controls.intensity.value = String(preset.intensity);
+      controls.zoom.value = String(preset.zoom);
+      controls.flash.value = String(preset.flash);
+      controls.chromatic.value = String(preset.chromatic);
+      controls.shake.value = String(preset.shake);
+      controls.warp.value = String(preset.warp);
+      controls.focus.value = String(preset.focus_preserve);
+      controls.trailBias.value = String(preset.trail_bias);
+      updateControlLabels();
+      drawFrame();
+    }
+
     function effectProgress(time) {
+      // The time slider marks the actual visual peak, not the midpoint of the
+      // full effect window. The v2 envelope peaks at 34% of its duration.
       const duration = Math.max(0.18, Number(controls.length.value) || 0.55);
-      const center = Number(controls.time.value) || 0;
-      const start = center - duration / 2;
-      if (time < start || time > start + duration) return 0;
-      return Math.max(0, Math.min(1, (time - start) / duration));
+      const peakTime = Number(controls.time.value) || 0;
+      const start = peakTime - duration * 0.34;
+      const progress = (time - start) / duration;
+      return Math.max(0, Math.min(1, progress));
     }
 
     function drawFrame() {
       if (!videoReady || video.readyState < 2 || !renderer || !ctx) return;
       const width = canvas.width;
       const height = canvas.height;
-      const frame = renderer.render(video, width, height, { x: 0, y: 0, w: width, h: height }, readParams(), effectProgress(video.currentTime));
       ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(frame, 0, 0, width, height);
+      if (compareOriginal) {
+        ctx.drawImage(video, 0, 0, width, height);
+      } else {
+        const frame = renderer.render(
+          video, width, height,
+          { x: 0, y: 0, w: width, h: height },
+          readParams(),
+          effectProgress(video.currentTime)
+        );
+        ctx.drawImage(frame, 0, 0, width, height);
+      }
+      $('motionBurstCompareBtn').textContent = compareOriginal ? 'Pokaż efekt' : 'Porównaj z oryginałem';
       $('motionBurstCurrent').textContent = clock(video.currentTime);
       $('motionBurstSeek').value = String(video.currentTime);
     }
@@ -138,6 +195,8 @@
     function setVideoSize() {
       const naturalWidth = video.videoWidth || 1;
       const naturalHeight = video.videoHeight || 1;
+      // Keep mobile preview work bounded; the export renderer uses the output
+      // dimensions separately and is not constrained by this preview cap.
       const scale = Math.min(1, 640 / Math.max(naturalWidth, naturalHeight));
       const width = Math.max(2, Math.round(naturalWidth * scale));
       const height = Math.max(2, Math.round(naturalHeight * scale));
@@ -145,9 +204,10 @@
       canvas.height = height;
       canvas.style.aspectRatio = width + ' / ' + height;
       ctx = canvas.getContext('2d', { alpha: false });
+      if (renderer) renderer.dispose();
       renderer = api.createRenderer();
       controls.time.max = String(Math.max(0, video.duration || 0));
-      controls.time.value = String(Math.max(0, (video.duration || 0) / 2));
+      controls.time.value = String(Math.max(0, (video.duration || 0) * 0.5));
       $('motionBurstSeek').max = String(Math.max(0, video.duration || 0));
       $('motionBurstSeek').value = '0';
       $('motionBurstDuration').textContent = clock(video.duration);
@@ -155,11 +215,17 @@
       $('motionBurstTime').disabled = false;
       $('motionBurstPlayBtn').disabled = false;
       $('motionBurstPauseBtn').disabled = false;
+      $('motionBurstCompareBtn').disabled = false;
       $('motionBurstPlaceholder').hidden = true;
       videoReady = true;
       updateControlLabels();
       drawFrame();
-      setStatus('Wczytano: ' + currentFileName + ' · ' + naturalWidth + '×' + naturalHeight + '. Podgląd działa lokalnie przez ' + (renderer.mode === 'webgl' ? 'GPU/WebGL.' : 'Canvas 2D (tryb zgodności).'), 'success');
+      setStatus(
+        'Wczytano: ' + currentFileName + ' · ' + naturalWidth + '×' + naturalHeight +
+        '. Silnik: ' + (renderer.mode === 'webgl' ? 'WebGL/GPU.' : 'Canvas 2D (tryb zgodności).') +
+        ' Dotknij obiektu w podglądzie, aby ustawić ostrość.',
+        'success'
+      );
     }
 
     $('motionBurstChooseBtn').addEventListener('click', () => fileInput.click());
@@ -169,6 +235,8 @@
       stopLoop();
       video.pause();
       videoReady = false;
+      compareOriginal = false;
+      $('motionBurstCompareBtn').textContent = 'Porównaj z oryginałem';
       if (renderer) renderer.dispose();
       renderer = null;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -176,6 +244,7 @@
       objectUrl = URL.createObjectURL(file);
       video.src = objectUrl;
       video.load();
+      fileInput.value = '';
       $('motionBurstPlaceholder').hidden = false;
       $('motionBurstPlaceholder').textContent = 'WCZYTYWANIE FILMU…';
       setStatus('Wczytywanie filmu lokalnego…');
@@ -196,6 +265,7 @@
       setStatus('Nie udało się odczytać tego pliku w przeglądarce. Spróbuj MP4 z kodekiem H.264.', 'error');
       $('motionBurstPlaceholder').hidden = false;
       $('motionBurstPlaceholder').textContent = 'NIE MOŻNA ODTWORZYĆ TEGO PLIKU';
+      updateFocusMarker();
     });
 
     $('motionBurstPlayBtn').addEventListener('click', async () => {
@@ -204,28 +274,51 @@
       catch (_) { setStatus('Przeglądarka zablokowała odtwarzanie. Naciśnij ponownie Odtwórz.', 'error'); }
     });
     $('motionBurstPauseBtn').addEventListener('click', () => video.pause());
+    $('motionBurstCompareBtn').addEventListener('click', () => {
+      compareOriginal = !compareOriginal;
+      drawFrame();
+    });
     $('motionBurstSeek').addEventListener('input', () => {
       if (!videoReady) return;
       video.currentTime = Number($('motionBurstSeek').value) || 0;
       if (video.paused) drawFrame();
     });
 
-    Object.values(controls).forEach(control => {
-      control.addEventListener('input', () => { updateControlLabels(); drawFrame(); });
-      control.addEventListener('change', () => { updateControlLabels(); drawFrame(); });
+    canvas.addEventListener('pointerdown', event => {
+      if (!videoReady) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      anchorX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      anchorY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      updateControlLabels();
+      drawFrame();
+      setStatus('Ustawiono punkt ostrości na ' + Math.round(anchorX * 100) + '%, ' + Math.round(anchorY * 100) + '%.');
+    });
+
+    controls.preset.addEventListener('change', () => applyPreset(controls.preset.value));
+    Object.entries(controls).forEach(([key, control]) => {
+      if (key === 'preset') return;
+      control.addEventListener('input', () => {
+        if (key === 'mode') controls.preset.value = 'custom';
+        updateControlLabels();
+        drawFrame();
+      });
+      control.addEventListener('change', () => {
+        if (key === 'mode') controls.preset.value = 'custom';
+        updateControlLabels();
+        drawFrame();
+      });
     });
 
     $('motionBurstResetBtn').addEventListener('click', () => {
-      controls.mode.value = api.DEFAULTS.mode;
+      anchorX = api.DEFAULTS.anchor_x;
+      anchorY = api.DEFAULTS.anchor_y;
+      compareOriginal = false;
+      controls.preset.value = 'impact';
+      if (videoReady) controls.time.value = String(video.duration * 0.5);
       controls.length.value = '0.55';
-      controls.intensity.value = String(api.DEFAULTS.intensity);
-      controls.zoom.value = String(api.DEFAULTS.zoom);
-      controls.flash.value = String(api.DEFAULTS.flash);
-      controls.chromatic.value = String(api.DEFAULTS.chromatic);
-      controls.direction.value = String(api.DEFAULTS.direction_deg);
-      if (videoReady) controls.time.value = String(video.duration / 2);
-      updateControlLabels();
-      drawFrame();
+      applyPreset('impact');
+      setStatus('Przywrócono profil Impact i centralny punkt ostrości.');
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -237,9 +330,11 @@
       if (renderer) renderer.dispose();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     }, { once: true });
+
+    controls.preset.value = 'impact';
+    applyPreset('impact');
     updateControlLabels();
   }
-
   async function copyPrompt(){
     const field=$('libraryMasterPrompt'),status=$('libraryPromptStatus');
     if(!field?.value)return;

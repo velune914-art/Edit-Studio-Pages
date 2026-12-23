@@ -46,7 +46,7 @@ const IMPLEMENTED_EFFECTS = {
  contrast:{name:'Contrast',desc:'Animowana regulacja kontrastu.',params:'amount'},
  brightness:{name:'Brightness',desc:'Regulacja jasności; pulse:true tworzy krótki akcent z miękkim wejściem i powrotem do neutralnej ekspozycji.',params:'amount, pulse (true/false)'},
  rotate:{name:'Rotation',desc:'Obrót kadru z interpolacją.',params:'from, to, easing'},
- motion_burst:{name:'Motion Burst',desc:'Radialne lub kierunkowe rozmycie ruchu połączone z krótkim zoomem, opcjonalnym białym flashem i subtelnym rozdzieleniem RGB.',params:'mode, intensity, zoom, flash, chromatic, direction_deg, anchor_x, anchor_y'},
+ motion_burst:{name:'Motion Burst v2',desc:'Impuls radialny lub kierunkowy z asymetryczną smugą 13-próbkową, zachowaniem ostrości punktu, zoom punch, camera shake, warp, flash i RGB edge split.',params:'mode, intensity, zoom, flash, chromatic, direction_deg, anchor_x, anchor_y, shake, warp, focus_preserve, trail_bias'},
  speed_ramp:{name:'Speed Ramp',desc:'Nieliniowe mapowanie czasu klipu na czas źródłowy.',params:'points: [{at, speed}]'}
 };
 const REPEAT_TECHNIQUES = [
