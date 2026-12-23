@@ -12,7 +12,7 @@ const STATUS_VALUES = {
   audio_measurements:'executable_readonly', director_decisions:'advisory',
   render_plan:'executable', validation_report:'advisory'
 };
-const EFFECTS = new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp']);
+const EFFECTS = new Set(['zoom','shake','blur','flash','glitch','monochrome','saturation','vignette','contrast','brightness','rotate','speed_ramp','motion_burst']);
 const TRANSITIONS = new Set(['crossfade','flash','whip_left','whip_right','whip_up','whip_down','zoom','spin','glitch']);
 const ROLES = new Set(['hook','establish','build','anticipation','climax','payoff','ending','outro','accent','scale','progression','focus','climax_hold']);
 const MUSIC_SECTION_TYPES = new Set(['intro','build','drop','breakdown','outro','verse','chorus','bridge','other']);
@@ -239,6 +239,19 @@ function validateEffect(effect,path,duration,errors){
   if(finite(effect.start)&&finite(effect.end)&&(effect.end<=effect.start||effect.end>duration+EPS))
     add(errors,path,'Zakres efektu musi spełniać 0 <= start < end <= czas klipu.');
   if('params' in effect && !isObject(effect.params)) add(errors,path+'.params','Params musi być obiektem.');
+  if(effect.type==='motion_burst'){
+    const p=effect.params||{};
+    if(!isObject(p)){add(errors,path+'.params','Motion Burst wymaga obiektu params.');return;}
+    keysStrict(p,['mode','intensity','zoom','flash','chromatic','direction_deg','anchor_x','anchor_y'],path+'.params',errors);
+    if('mode' in p&&!['radial','horizontal','vertical'].includes(p.mode))add(errors,path+'.params.mode','Mode musi być radial, horizontal albo vertical.');
+    number(p,'intensity',path+'.params',errors,{min:0,max:0.08});
+    number(p,'zoom',path+'.params',errors,{min:1,max:1.35});
+    number(p,'flash',path+'.params',errors,{min:0,max:0.8});
+    number(p,'chromatic',path+'.params',errors,{min:0,max:0.015});
+    number(p,'direction_deg',path+'.params',errors,{min:0,max:359});
+    number(p,'anchor_x',path+'.params',errors,{min:0,max:1});
+    number(p,'anchor_y',path+'.params',errors,{min:0,max:1});
+  }
   if(effect.type==='speed_ramp'){
     if(!isObject(effect.params)){add(errors,path+'.params','Speed ramp wymaga obiektu params.');return;}
     const pts=effect.params.points;
