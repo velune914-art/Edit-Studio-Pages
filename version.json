@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-24.1",
-  "displayVersion": "EDIT STUDIO v5.3 · Effect Analysis v1.0 · Motion Burst v2 Prototype · V5 renderer · Director V6 paused",
-  "release": "Motion Burst v2 redesign: asymmetrical fast-attack/long-release envelope, 13-tap trailing smear, aspect-correct radial/directional blur, focal sharpness preservation, controlled warp and camera impulse, restrained edge chromatic separation, subtle exposure kick, three presets and tap-to-focus A/B tester. The WebGL 1.0 renderer has a lighter Canvas 2D fallback. V5 JSON contract and export format are unchanged; full export-path verification remains outstanding because the default importer profile is CUTS ONLY. The effect remains a prototype pending user-device review and is not yet a verified Library item. Effect reverse-engineering workflow remains active. Director V6 remains paused; no editing algorithm changes.",
-  "releasedAt": "2026-12-24"
+  "buildId": "2026-12-26.1",
+  "displayVersion": "EDIT STUDIO · Monster Energy Studio v1 · 9:16 Composer · V5 legacy",
+  "release": "New dedicated Monster Energy Studio page: portrait 1080x1920, 30 FPS frame-based timeline, local video/image/audio import, layered canvas preview, kinetic text controls, silver/cold-blue/red-black/monochrome looks, entry transitions, IndexedDB project persistence and JSON project export. MP4 export is not implemented in this milestone. The old V5 editor remains available as legacy/rollback; Motion Burst v2 is no longer the main development direction.",
+  "releasedAt": "2026-12-26"
 }

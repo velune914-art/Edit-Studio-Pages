@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <meta name="application-build" content="2026-12-26.1">
+  <title>Monster Studio · EDIT STUDIO</title>
+  <link rel="stylesheet" href="css/monster-studio.css?v=2026-12-26.1">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Powrót do EDIT STUDIO">
+        <span class="brand-mark">M</span>
+        <span class="brand-copy"><strong>MONSTER STUDIO</strong><small>EDIT STUDIO · 9:16 CUT LAB</small></span>
+      </a>
+      <div class="top-meta"><span class="status-dot"></span><span>LOKALNY PROJEKT</span><span class="meta-separator">·</span><span>1080 × 1920</span><span class="meta-separator">·</span><span>30 FPS</span></div>
+      <div class="top-actions">
+        <span id="saveStatus" class="save-status">Projekt gotowy</span>
+        <button id="exportProjectBtn" class="button button-quiet">Pobierz projekt JSON</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro-row">
+        <div>
+          <p class="eyebrow">NOWY KIERUNEK · MONSTER ENERGY</p>
+          <h1>Buduj edit warstwa po warstwie.</h1>
+          <p class="intro-copy">Pionowa kompozycja, produktowe ujęcia, typografia i przejścia. Materiały pozostają na Twoim urządzeniu.</p>
+        </div>
+        <div class="project-name-box">
+          <label for="projectName">NAZWA PROJEKTU</label>
+          <input id="projectName" value="Monster Energy Edit" maxlength="80">
+        </div>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel asset-panel">
+          <div class="panel-heading"><div><span class="step">01</span><h2>Materiały</h2></div><span id="assetCount" class="count">0 plików</span></div>
+          <div class="import-actions">
+            <button id="importMediaBtn" class="button button-primary">＋ Dodaj wideo / zdjęcia</button>
+            <button id="importAudioBtn" class="button button-secondary">＋ Dodaj muzykę</button>
+            <input id="mediaInput" type="file" accept="video/*,image/*" multiple hidden>
+            <input id="audioInput" type="file" accept="audio/*,video/*" hidden>
+          </div>
+          <div class="music-card" id="musicCard">
+            <div class="music-icon">♫</div>
+            <div class="music-copy"><strong id="musicName">Brak soundtracku</strong><small id="musicMeta">Dodaj muzykę, aby odsłuchiwać projekt</small></div>
+            <button id="clearMusicBtn" class="icon-button" title="Usuń soundtrack" disabled>×</button>
+          </div>
+          <div class="asset-list" id="assetList"><div class="empty-state">Dodaj materiały źródłowe. Wideo i zdjęcia pojawią się tutaj.</div></div>
+          <div class="panel-footnote">Wskazówka: wykorzystuj różne ujęcia produktu: makro puszki, krople wody, otwieranie, lód, nalewanie i czarne kadry.</div>
+        </aside>
+
+        <section class="panel preview-panel">
+          <div class="panel-heading"><div><span class="step">02</span><h2>Podgląd 9:16</h2></div><span class="preview-badge">PIONOWY KADR</span></div>
+          <div class="preview-stage-wrap">
+            <div class="preview-stage" id="previewStage">
+              <canvas id="previewCanvas" width="540" height="960" aria-label="Podgląd pionowego editu Monster Energy"></canvas>
+              <div id="previewEmpty" class="preview-empty"><span class="empty-mark">M</span><strong>MONSTER EDIT</strong><small>Dodaj ujęcie lub tekst, aby rozpocząć.</small></div>
+              <div class="safe-guides" aria-hidden="true"><i></i><b></b></div>
+            </div>
+          </div>
+          <div class="player-controls">
+            <div class="transport-buttons"><button id="playBtn" class="button button-primary play-button">▶ Odtwórz</button><button id="pauseBtn" class="button button-secondary">Ⅱ Pauza</button><button id="homeBtn" class="button button-quiet">↤ Początek</button></div>
+            <div class="time-readout"><strong id="currentTime">00:00.00</strong><span>/</span><span id="totalTime">00:15.00</span></div>
+          </div>
+          <input id="playhead" class="playhead" type="range" min="0" max="450" step="1" value="0" aria-label="Pozycja na osi czasu">
+          <div class="preview-foot"><span id="playState">GOTOWY DO EDYCJI</span><span id="frameReadout">KLATKA 0000 / 0450</span></div>
+        </section>
+
+        <aside class="panel inspector-panel">
+          <div class="panel-heading"><div><span class="step">03</span><h2>Warstwa</h2></div><button id="addTextBtn" class="button button-quiet add-text">＋ Tekst</button></div>
+          <div id="inspectorEmpty" class="inspector-empty"><div class="inspector-glyph">▧</div><strong>Wybierz warstwę</strong><span>Dodaj materiał do osi czasu albo utwórz tekst, aby zmienić jego ustawienia.</span></div>
+          <div id="layerInspector" class="layer-inspector" hidden>
+            <div class="selected-layer-title"><span id="selectedLayerType" class="type-pill">WIDEO</span><strong id="selectedLayerName">Warstwa</strong><button id="deleteLayerBtn" class="delete-button" title="Usuń warstwę">Usuń</button></div>
+            <div id="textControls" class="control-group" hidden>
+              <label for="layerText">TREŚĆ TEKSTU</label>
+              <textarea id="layerText" rows="2" maxlength="120">MONSTER ENERGY</textarea>
+              <div class="field-grid"><div><label for="textAnimation">ANIMACJA TEKSTU</label><select id="textAnimation"><option value="pop">Pop / skala</option><option value="slide-up">Wjazd od dołu</option><option value="fade">Fade</option><option value="none">Bez animacji</option></select></div><div><label for="textAlign">WYRÓWNANIE</label><select id="textAlign"><option value="center">Środek</option><option value="left">Lewa</option><option value="right">Prawa</option></select></div></div>
+              <div class="field-grid"><div><label for="fontSize">ROZMIAR</label><input id="fontSize" type="number" min="12" max="360" step="2"></div><div><label for="tracking">ODSTĘP LITER</label><input id="tracking" type="number" min="-8" max="36" step="1"></div></div>
+              <div class="field-grid"><div><label for="textColor">KOLOR TEKSTU</label><input id="textColor" type="color"></div><div><label for="strokeWidth">OBRYS</label><input id="strokeWidth" type="number" min="0" max="24" step="1"></div></div>
+            </div>
+            <div class="control-group">
+              <div class="group-title">CZAS NA OSI</div>
+              <div class="field-grid"><div><label for="layerStart">START · KLATKA</label><input id="layerStart" type="number" min="0" step="1"></div><div><label for="layerEnd">KONIEC · KLATKA</label><input id="layerEnd" type="number" min="1" step="1"></div></div>
+              <div class="help-text">30 klatek = 1 sekunda. Przedziały liczone są od pierwszej klatki włącznie do końca wyłącznie.</div>
+            </div>
+            <div class="control-group">
+              <div class="group-title">POZYCJA I SKALA</div>
+              <div class="range-row"><label for="layerX">X</label><input id="layerX" type="range" min="0" max="100" value="50"><output id="layerXValue">50%</output></div>
+              <div class="range-row"><label for="layerY">Y</label><input id="layerY" type="range" min="0" max="100" value="50"><output id="layerYValue">50%</output></div>
+              <div class="range-row"><label for="layerScale">Skala</label><input id="layerScale" type="range" min="10" max="300" value="100"><output id="layerScaleValue">100%</output></div>
+              <div class="range-row"><label for="layerOpacity">Krycie</label><input id="layerOpacity" type="range" min="0" max="100" value="100"><output id="layerOpacityValue">100%</output></div>
+              <div class="range-row"><label for="layerRotation">Obrót</label><input id="layerRotation" type="range" min="-180" max="180" value="0"><output id="layerRotationValue">0°</output></div>
+            </div>
+            <div class="control-group">
+              <div class="group-title">WYGLĄD I PRZEJŚCIE</div>
+              <div class="field-grid"><div><label for="layerLook">KOLORYSTYKA</label><select id="layerLook"><option value="clean">Naturalna</option><option value="silver">Srebro / kontrast</option><option value="cold-blue">Zimny błękit</option><option value="red-black">Czerwień / czerń</option><option value="monochrome">Monochrom</option></select></div><div><label for="layerFit">DOPASOWANIE</label><select id="layerFit"><option value="cover">Wypełnij kadr</option><option value="contain">Cały obraz</option></select></div></div>
+              <div class="field-grid"><div><label for="transitionIn">WEJŚCIE</label><select id="transitionIn"><option value="cut">Hard cut</option><option value="fade">Fade</option><option value="flash-white">Biały flash</option><option value="flash-red">Czerwony flash</option><option value="wipe-left">Maska przesuwana</option><option value="split-panels">Podzielone panele</option><option value="zoom-in">Zoom wejściowy</option><option value="slide-up">Wjazd od dołu</option></select></div><div><label for="transitionFrames">DŁUGOŚĆ · KLATKI</label><input id="transitionFrames" type="number" min="0" max="90" step="1"></div></div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="panel timeline-panel">
+        <div class="panel-heading timeline-heading"><div><span class="step">04</span><h2>Oś montażowa</h2></div><div class="timeline-actions"><span id="layerCount" class="count">0 warstw</span><button id="clearTimelineBtn" class="button button-quiet">Wyczyść oś</button></div></div>
+        <div class="timeline-ruler" id="timelineRuler"></div>
+        <div id="timelineTracks" class="timeline-tracks"><div class="empty-timeline">Dodaj ujęcia z Biblioteki materiałów, aby zbudować warstwy.</div></div>
+        <div class="timeline-legend"><span><i class="legend-video"></i>Wideo / zdjęcia</span><span><i class="legend-text"></i>Tekst</span><span><i class="legend-audio"></i>Muzyka</span></div>
+      </section>
+
+      <section class="bottom-row">
+        <div class="panel look-panel"><div class="panel-heading"><div><span class="step">05</span><h2>Look projektu</h2></div></div><div class="look-options" id="globalLookOptions"><button data-look="silver" class="look-option active"><i class="look-swatch silver"></i><strong>Silver</strong><small>stal / kontrast</small></button><button data-look="cold-blue" class="look-option"><i class="look-swatch blue"></i><strong>Cold blue</strong><small>chłodny błękit</small></button><button data-look="red-black" class="look-option"><i class="look-swatch red"></i><strong>Red / black</strong><small>czerń / czerwień</small></button><button data-look="monochrome" class="look-option"><i class="look-swatch mono"></i><strong>Mono</strong><small>czarno-biały</small></button></div></div>
+        <div class="panel export-panel"><div class="panel-heading"><div><span class="step">06</span><h2>Zapis i następny etap</h2></div></div><p>Projekt zapisuje się lokalnie razem z zaimportowanymi plikami. Możesz również pobrać jego strukturę JSON.</p><div class="export-actions"><button id="saveProjectBtn" class="button button-secondary">Zapisz teraz</button><button id="importProjectBtn" class="button button-secondary">Wczytaj JSON</button><button id="exportVideoBtn" class="button button-disabled" disabled>Eksport MP4 · kolejny etap</button><input id="projectInput" type="file" accept="application/json,.json" hidden></div><small class="export-note">Ten pierwszy build sprawdza nową kompozycję i timeline. Nie udaje jeszcze gotowego eksportera MP4. Synchronizację audio/wideo w finalnym renderze wdrożymy po zatwierdzeniu modelu warstw.</small></div>
+      </section>
+    </main>
+    <footer>MONSTER STUDIO · BUILD 2026-12-26.1 · PODGLĄD LOKALNY · 9:16 / 30 FPS</footer>
+  </div>
+  <audio id="soundtrack" preload="auto" hidden></audio>
+  <script src="js/monster-studio-core.js?v=2026-12-26.1"></script>
+  <script src="js/monster-studio.js?v=2026-12-26.1"></script>
+</body>
+</html>

@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="application-version" content="EDIT STUDIO v5.3; Motion Burst v2 Prototype; Effect Library; V5 renderer; Director V6 paused">
-<meta name="application-build" content="2026-12-24.1">
+<meta name="application-version" content="EDIT STUDIO; Monster Energy Studio v1; 9:16 compositor; V5 legacy">
+<meta name="application-build" content="2026-12-26.1">
 <link rel="canonical" href="https://velune914-art.github.io/Edit-Studio-Pages/">
-<title>EDIT STUDIO v5.3 · Motion Burst Prototype v1 · V5 Render</title>
-<link rel="stylesheet" href="css/app.css?v=2026-12-24.1">
-<link rel="stylesheet" href="css/native-preview.css?v=2026-12-24.1">
-<link rel="stylesheet" href="css/library.css?v=2026-12-24.1">
+<title>EDIT STUDIO · Monster Energy Studio · 9:16</title>
+<link rel="stylesheet" href="css/app.css?v=2026-12-26.1">
+<link rel="stylesheet" href="css/native-preview.css?v=2026-12-26.1">
+<link rel="stylesheet" href="css/library.css?v=2026-12-26.1">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>EFFECT LIBRARY · MOTION BURST V2 · V5 RENDER · BUILD 2026-12-24.1</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>MONSTER ENERGY STUDIO · 9:16 EDITOR · BUILD 2026-12-26.1</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<div class="message warn" style="margin:12px 0 16px;padding:13px 15px;border:1px solid #536a34;background:#182213;color:#e5f1d4;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span><strong>NOWY KIERUNEK: MONSTER ENERGY</strong> · dedykowany edytor 9:16 jest już dostępny.</span><a href="monster-studio.html" style="color:#d7ff93;font-weight:800;text-decoration:underline">Otwórz Monster Studio ↗</a></div>
 <div class="message warn" id="releaseUpdateNotice" role="status" aria-live="polite" hidden></div>
 <nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
@@ -88,7 +89,7 @@
 <textarea id="libraryMasterPrompt" class="library-master-text" rows="8" readonly placeholder="Ładowanie Master Prompt…"></textarea>
 <div class="library-detail-actions">
 <button class="library-action primary" id="copyMasterPromptBtn" type="button" disabled>Kopiuj prompt pomocniczy</button>
-<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-24.1" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
+<a class="library-action" href="./prompts/GEMINI_MASTER_PROMPT_PL.txt?v=2026-12-26.1" download="EDIT_STUDIO_GEMINI_MASTER_PROMPT_PL.txt">Pobierz prompt pomocniczy TXT</a>
 </div>
 <div class="library-status" id="libraryPromptStatus" aria-live="polite"></div>
 </section>
@@ -97,7 +98,7 @@
 <p class="library-detail-copy">Dołącz ten PDF i wszystkie przykładowe edity wykorzystujące ten sam soundtrack do jednego czatu Gemini. Gemini ma osobno przeanalizować każdy plik, rozpoznać wszystkie efekty, ich wystąpienia, czas, warstwy, maski, animacje, parametry i wymagania techniczne. Zwróci jeden raport JSON, który prześlesz do ChatGPT. Efekty będziemy implementować po jednym i testować na innym filmie. Na tym etapie nie budujemy algorytmu montażu.</p>
 <div class="library-detail-actions">
 <button class="library-action primary" type="button" id="downloadEffectAnalysisPromptPdf">Pobierz PDF · analiza efektów v1.0</button>
-<a class="library-action" href="./prompts/EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL.txt?v=2026-12-24.1" download="EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL_v1.0.txt">Pobierz Prompt TXT</a>
+<a class="library-action" href="./prompts/EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL.txt?v=2026-12-26.1" download="EDIT_STUDIO_EFFECT_ANALYSIS_PROMPT_PL_v1.0.txt">Pobierz Prompt TXT</a>
 </div>
 <div class="library-status" id="effectAnalysisPromptPdfStatus" aria-live="polite"></div>
 </section>
@@ -107,7 +108,7 @@
 <p class="library-detail-copy">Ten protokół badał zwykłe cięcia dla poprzedniego algorytmu montażowego. Zachowano go jako archiwum. Nie używaj go w obecnym etapie analizy efektów. Aktywny dokument znajduje się wyżej.</p>
 <div class="library-detail-actions">
 <button class="library-action" type="button" id="downloadReferencePromptPdf">Pobierz archiwalny PDF · analiza v1.8</button>
-<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-24.1" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.8.txt">Pobierz archiwalny Prompt TXT</a>
+<a class="library-action" href="./prompts/EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL.txt?v=2026-12-26.1" download="EDIT_STUDIO_REFERENCE_EDIT_ANALYSIS_PROMPT_PL_v1.8.txt">Pobierz archiwalny Prompt TXT</a>
 </div>
 <div class="library-status" id="referencePromptPdfStatus" aria-live="polite"></div>
 </section>
@@ -186,17 +187,17 @@
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/motion-burst-effect.js?v=2026-12-24.1"></script>
-<script src="js/app.js?v=2026-12-24.1"></script>
-<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-24.1"></script>
-<script src="js/gemini-prompt-snapshot.js?v=2026-12-24.1"></script>
-<script src="js/source-cut-map.js?v=2026-12-24.1"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-24.1"></script>
-<script src="js/gemini-pdf.js?v=2026-12-24.1"></script>
-<script src="js/native-preview.js?v=2026-12-24.1"></script>
-<script src="js/library.js?v=2026-12-24.1"></script>
-<script src="js/two-stage-ai.js?v=2026-12-24.1"></script>
-<script src="js/project-autosave.js?v=2026-12-24.1"></script>
-<script src="js/release-check.js?v=2026-12-24.1"></script>
+<script src="js/motion-burst-effect.js?v=2026-12-26.1"></script>
+<script src="js/app.js?v=2026-12-26.1"></script>
+<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-26.1"></script>
+<script src="js/gemini-prompt-snapshot.js?v=2026-12-26.1"></script>
+<script src="js/source-cut-map.js?v=2026-12-26.1"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-26.1"></script>
+<script src="js/gemini-pdf.js?v=2026-12-26.1"></script>
+<script src="js/native-preview.js?v=2026-12-26.1"></script>
+<script src="js/library.js?v=2026-12-26.1"></script>
+<script src="js/two-stage-ai.js?v=2026-12-26.1"></script>
+<script src="js/project-autosave.js?v=2026-12-26.1"></script>
+<script src="js/release-check.js?v=2026-12-26.1"></script>
 </body>
 </html>
