@@ -552,10 +552,10 @@ function esPrepareImportedPlan(input, audioMeasurements) {
   legacyTrackingNotes = [];
   if (input.version === 4 || (Array.isArray(input.clips) && input.output && !input.render_plan)) {
     const migrated = esNormalizeLegacyV4(input, audioMeasurements);
-    const cleanNormalization = ES_V5.normalizePlan(migrated, { profile: 'create_edit_clean' });
+    const cleanNormalization = ES_V5.normalizePlan(migrated);
     return { plan: cleanNormalization.plan, migrated: true, warnings: [
       'Wykonano jawny adapter JSON v4 → v5.',
-      'Zastosowano profil CUTS ONLY: usunięto efekty, przejścia i tracking; overlap lub gaps wymagają poprawy planu.',
+      'Wersja v5 zachowuje obsługiwane efekty i przejścia. Tracking pozostaje wyłączony w tym przepływie.',
       ...cleanNormalization.warnings
     ] };
   }
@@ -568,7 +568,7 @@ function esPrepareImportedPlan(input, audioMeasurements) {
   if (!copied.music_analysis) copied.music_analysis = {};
   if (!copied.director_decisions) copied.director_decisions = { version: 1, narrative: { structure: [], duration_target: Number(copied.render_plan?.output?.duration) || 1 }, shots: [], notes: [] };
   if (copied.validation_report) delete copied.validation_report; // Imported QA is advisory and never trusted as local evidence.
-  const schemaNormalization = ES_V5.normalizePlan(copied, { profile: 'create_edit_clean' });
+  const schemaNormalization = ES_V5.normalizePlan(copied);
   copied = schemaNormalization.plan;
   const advisoryNormalization = esNormalizeV5AdvisoryObservations(copied);
   const dialectNormalization = esNormalizeGeminiDialectV5(copied, audioMeasurements);
@@ -592,43 +592,36 @@ function esValidateCreateEditPolicy(p) {
   const errors = [];
   const rp = p?.render_plan;
   if (!rp || typeof rp !== 'object') return errors;
-  const cleanCutProfile = true;
-
-  if (cleanCutProfile && Array.isArray(rp.transitions) && rp.transitions.length) {
-    errors.push('render_plan.transitions: Profil clean-cut dopuszcza wyłącznie zwykłe cięcia; transitions musi być [].');
-  }
-  if (cleanCutProfile && Array.isArray(rp.gaps) && rp.gaps.length) {
-    errors.push('render_plan.gaps: Profil clean-cut nie dopuszcza przerw; gaps musi być [].');
-  }
-
   const clips = Array.isArray(rp.clips) ? rp.clips : [];
+  const transitions = Array.isArray(rp.transitions) ? rp.transitions : [];
+
   clips.forEach((clip, i) => {
-    if (cleanCutProfile && Array.isArray(clip?.effects) && clip.effects.length) {
-      errors.push('render_plan.clips[' + i + '].effects: Efekty są wyłączone w profilu clean-cut.');
-    }
-    if (cleanCutProfile && clip?.layer !== 0) {
-      errors.push('render_plan.clips[' + i + '].layer: Profil CUTS ONLY wymaga layer:0.');
-    }
     if (clip?.camera_tracking?.enabled) {
-      errors.push('render_plan.clips[' + i + '].camera_tracking: Tracking pozostaje wyłączony w tym profilu.');
+      errors.push('render_plan.clips[' + i + '].camera_tracking: Automatyczne śledzenie kadru nie jest częścią bieżącego przepływu ChatGPT; nie dodawaj tracking.');
+    }
+    if (![0, 1].includes(Number(clip?.layer))) {
+      errors.push('render_plan.clips[' + i + '].layer: Silnik V5 obsługuje warstwy 0 i 1.');
     }
   });
 
+  // Two simultaneous clips must occupy separate compositor layers and have
+  // exactly one explicit V5 transition. The schema validator checks the
+  // transition type, timing range and clip references.
   for (let i = 0; i < clips.length; i++) for (let j = i + 1; j < clips.length; j++) {
     const a = clips[i], b = clips[j];
     if (![a?.timeline_start, a?.timeline_end, b?.timeline_start, b?.timeline_end].every(Number.isFinite)) continue;
-    const overlap = Math.min(a.timeline_end, b.timeline_end) - Math.max(a.timeline_start, b.timeline_start);
-    if (overlap <= 1e-6) continue;
-    if (cleanCutProfile) {
-      errors.push('render_plan.clips: Klipy ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nakładają się o ' + overlap.toFixed(3) + ' s; profil clean-cut wymaga styku bez overlapu.');
-      continue;
+    const overlapStart = Math.max(a.timeline_start, b.timeline_start);
+    const overlapEnd = Math.min(a.timeline_end, b.timeline_end);
+    if (overlapEnd - overlapStart <= 1e-6) continue;
+    if (Number(a.layer) === Number(b.layer)) {
+      errors.push('render_plan.clips: Nakładające się klipy ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' muszą korzystać z różnych warstw (0 i 1).');
     }
-    const hasTransition = (Array.isArray(rp.transitions) ? rp.transitions : []).some(transition =>
+    const matches = transitions.filter(transition =>
       (String(transition?.from_clip) === String(a.id) && String(transition?.to_clip) === String(b.id)) ||
       (String(transition?.from_clip) === String(b.id) && String(transition?.to_clip) === String(a.id))
     );
-    if (!hasTransition) {
-      errors.push('render_plan.clips: Overlap klipów ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' nie ma jawnego transition V5.');
+    if (matches.length !== 1) {
+      errors.push('render_plan.clips: Overlap klipów ' + (a.id || i + 1) + ' i ' + (b.id || j + 1) + ' wymaga dokładnie jednego jawnego przejścia V5.');
     }
   }
   return errors;
@@ -825,7 +818,7 @@ async function parsePlan() {
     const doctorSummary = doctorChanges.length
       ? ' Plan Doctor poprawił automatycznie ' + doctorChanges.length + ' znanych niezgodności.'
       : ' Plan Doctor nie wykonał dodatkowych zmian.';
-    const msg = (prepared.migrated ? 'Plan v4 zmigrowany do v5. ' : 'Plan v5 zaimportowany. ') +
+    const msg = (prepared.migrated ? 'Starszy JSON v4 przekonwertowany do v5. ' : 'JSON od ChatGPT wczytany. ') +
       plan.clips.length + ' klipów, ' + (plan.transitions || []).length + ' przejść, ' + formatTime(getDuration()) +
       '. compiledPlan: ' + compiledPlan.timeline.totalFrames + ' klatek.' + doctorSummary +
       (result.tracking.tracks.length ? ' Tracking BBox: ' + result.tracking.tracks.length + ' klipów.' : ' Brak aktywnego trackingu BBox.');
@@ -2131,7 +2124,7 @@ function esInstallOverrides() {
   $('downloadProjectBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); downloadFullPlan(); }, true);
   $('exportPlanBtn')?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); downloadFullPlan(); }, true);
   $('clearPlanBtn')?.addEventListener('click', e => {
-    e.preventDefault(); e.stopImmediatePropagation(); canonicalPlan = null; compiledPlan = null; plan = null; window.EDIT_STUDIO_CANONICAL_PLAN_READY = false; trackingFramesByClip.clear(); $('planBox').value = ''; $('downloadBox').style.display = 'none'; renderClipList(); renderTimeline(); updateReadyPlan(); drawPlaceholder('OCZEKIWANIE NA PLAN GEMINI'); showV5Diagnostics({ status: 'NOT_CHECKED', errors: [], warnings: [] }); window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PLAN_INVALID')); setStatus('planMessage', 'Wyczyszczono plan v5.', '');
+    e.preventDefault(); e.stopImmediatePropagation(); canonicalPlan = null; compiledPlan = null; plan = null; window.EDIT_STUDIO_CANONICAL_PLAN_READY = false; trackingFramesByClip.clear(); $('planBox').value = ''; $('downloadBox').style.display = 'none'; renderClipList(); renderTimeline(); updateReadyPlan(); drawPlaceholder('OCZEKIWANIE NA JSON OD CHATGPT'); showV5Diagnostics({ status: 'NOT_CHECKED', errors: [], warnings: [] }); window.dispatchEvent(new CustomEvent('EDIT_STUDIO_PLAN_INVALID')); setStatus('planMessage', 'Wyczyszczono plan v5.', '');
   }, true);
   $('resolution')?.addEventListener('change', e => { if (!canonicalPlan) return; e.preventDefault(); e.stopImmediatePropagation(); plan.output.width = Number($('resolution').value); plan.output.height = plan.output.width === 1080 ? 1920 : 1280; refreshCurrentCompilation(); }, true);
   $('resolution')?.addEventListener('change', () => updateSourceQualitySummary());
@@ -2529,5 +2522,5 @@ $('scrubber')?.addEventListener('input', e => {
 }, true);
 
 esInstallOverrides();
-previewMode = true; setPreviewCanvas(); drawPlaceholder('DODAJ FILM I WCZYTAJ PLAN GEMINI');
+previewMode = true; setPreviewCanvas(); drawPlaceholder('DODAJ FILM I WCZYTAJ JSON OD CHATGPT');
 
