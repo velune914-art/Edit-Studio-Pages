@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-26.1",
-  "displayVersion": "EDIT STUDIO · Monster Energy Studio v1 · 9:16 Composer · V5 legacy",
-  "release": "New dedicated Monster Energy Studio page: portrait 1080x1920, 30 FPS frame-based timeline, local video/image/audio import, layered canvas preview, kinetic text controls, silver/cold-blue/red-black/monochrome looks, entry transitions, IndexedDB project persistence and JSON project export. MP4 export is not implemented in this milestone. The old V5 editor remains available as legacy/rollback; Motion Burst v2 is no longer the main development direction.",
-  "releasedAt": "2026-12-26"
+  "buildId": "2026-12-27.1",
+  "displayVersion": "EDIT STUDIO · Monster Energy Studio v1 + Nike Air Max Studio v1 · 9:16 compositors · V5 legacy",
+  "release": "Adds a separate Nike Air Max Studio workspace with local video/image/audio import, a 9:16 layered canvas preview, independently sourced layers, four-panel product layout, geometric layer masks, directional wipe reveals, smear transitions, timeline, IndexedDB project persistence and JSON project export. Monster Studio remains separate and unchanged. MP4 export is not implemented in either new studio milestone. The old V5 editor remains available as legacy/rollback. Motion Burst v2 is no longer the main development direction.",
+  "releasedAt": "2026-12-27"
 }
