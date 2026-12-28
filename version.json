@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-28.1",
-  "displayVersion": "EDIT STUDIO · ChatGPT JSON workflow · Nike Air Max verified-effects library",
-  "release": "Cleans the main Library tab for the current Nike Air Max workflow. Removes obsolete Gemini prompt/PDF instructions and the experimental Motion Burst v2 tester from the visible app. Keeps an honest empty approved-effects catalogue; no unfinished prototype is presented as production-ready. The main ChatGPT V5 JSON import, preview, timeline, autosave, saved projects and MP4 renderer are unchanged.",
+  "buildId": "2026-12-28.2",
+  "displayVersion": "EDIT STUDIO · Edit Template Library · Frame-based word timing · Local media slots",
+  "release": "Adds the first interactive media-free edit template library. Users can inspect the 30 FPS reference timeline, assign local videos/images to individual slots, edit each lyric-word event, preview the reconstructed composition and persist assignments in IndexedDB. Full V5/MP4 compilation is not claimed until the template-specific compositor supports the reconstructed text and masks.",
   "releasedAt": "2026-12-28"
 }

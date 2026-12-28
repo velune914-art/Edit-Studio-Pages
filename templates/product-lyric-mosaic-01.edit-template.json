@@ -1,0 +1,1279 @@
+{
+  "schema": "edit-studio-template",
+  "version": 2,
+  "template_id": "product-lyric-mosaic-01",
+  "title": "Product Lyric Mosaic 01",
+  "status": "reconstructed_draft_v2",
+  "purpose": "Media-free reusable edit blueprint reconstructed from the user-supplied flattened MP4. Includes measured word-by-word lyric timing and approximate text geometry. Separate from V5 render plan.",
+  "source_reference": {
+    "filename": "1000009009.mp4",
+    "sha256": "df922a7a4e8966bf1d0f8e34a0eceaa9719712bcca79f281e957a8755e389b42",
+    "video": {
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "duration_frames": 568,
+      "duration_seconds": 18.933333,
+      "aspect_ratio": "16:9"
+    },
+    "audio": {
+      "present": true,
+      "codec": "AAC",
+      "sample_rate": 44100,
+      "channels": 2,
+      "duration_seconds": 18.923991
+    },
+    "analysis_basis": "Frame-by-frame visual inspection of flattened MP4; original project file unavailable."
+  },
+  "timebase": {
+    "unit": "integer_video_frames",
+    "fps_numerator": 30,
+    "fps_denominator": 1,
+    "frame_duration_ms": 33.333333,
+    "interval_convention": "start_frame inclusive; end_frame_exclusive exclusive",
+    "milliseconds_formula": "frame_index * 1000 / 30",
+    "arbitrary_subframe_precision_claimed": false
+  },
+  "canvas": {
+    "width_px": 1280,
+    "height_px": 720,
+    "aspect_ratio": "16:9",
+    "coordinate_system": "origin top-left; x right; y down",
+    "geometry_units": [
+      "source_canvas_pixels",
+      "normalized_percentages"
+    ],
+    "physical_millimeters_used": false,
+    "portrait_conversion_note": "9:16 requires composition redesign, not simple scaling."
+  },
+  "media_policy": {
+    "original_video_embedded": false,
+    "original_audio_embedded": false,
+    "all_slots_unassigned": true
+  },
+  "tracks": [
+    {
+      "id": "V1",
+      "kind": "video",
+      "label": "Główne sloty obrazu",
+      "order": 1
+    },
+    {
+      "id": "V2",
+      "kind": "video_overlay",
+      "label": "Panele / dodatkowe obrazy",
+      "order": 2
+    },
+    {
+      "id": "GFX",
+      "kind": "graphics",
+      "label": "Maski / błyski / odłamki / grade",
+      "order": 3
+    },
+    {
+      "id": "TXT",
+      "kind": "text",
+      "label": "Tekst / słowa po kolei",
+      "order": 4
+    },
+    {
+      "id": "A1",
+      "kind": "audio_placeholder",
+      "label": "Zablokowany pusty tor muzyki",
+      "order": 5
+    }
+  ],
+  "audio_placeholder": {
+    "track_id": "A1",
+    "asset_id": null,
+    "embedded": false,
+    "start_frame": 0,
+    "sync_origin_frame": 0,
+    "source_audio_duration_seconds": 18.923991,
+    "locked_to_reference_timeline": true,
+    "beat_analysis_required": false,
+    "note": "Audio nie jest osadzone. Dla tej samej synchronizacji należy dodać ten sam plik od klatki 0. Inny utwór nie zachowa automatycznie synchronizacji słów."
+  },
+  "media_slots": [
+    {
+      "id": "SLOT_01",
+      "kind": "video_placeholder",
+      "label": "Slot 01",
+      "purpose": "Opening hero product footage",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_02",
+      "kind": "video_placeholder",
+      "label": "Slot 02",
+      "purpose": "Can-top macro footage",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_03",
+      "kind": "video_placeholder",
+      "label": "Slot 03",
+      "purpose": "Warm/flash product footage",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_04",
+      "kind": "video_placeholder",
+      "label": "Slot 04",
+      "purpose": "Hero product footage with hand/opening action",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_05",
+      "kind": "video_placeholder",
+      "label": "Slot 05",
+      "purpose": "Dark product/action footage suitable for shard overlay",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_06",
+      "kind": "video_placeholder",
+      "label": "Slot 06",
+      "purpose": "Detailed product macro for central rectangular texture panel",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_07",
+      "kind": "video_placeholder",
+      "label": "Slot 07",
+      "purpose": "Cool blue/soft-focus product footage",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_08",
+      "kind": "video_placeholder",
+      "label": "Slot 08",
+      "purpose": "Close product-mark / condensation detail",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_09",
+      "kind": "video_placeholder",
+      "label": "Slot 09",
+      "purpose": "Blue product details for split-panel crop treatment",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_10",
+      "kind": "video_placeholder",
+      "label": "Slot 10",
+      "purpose": "Dark bridge footage or darkened continuation",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_11",
+      "kind": "video_placeholder",
+      "label": "Slot 11",
+      "purpose": "Label/fine-print product macro",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_12",
+      "kind": "video_placeholder",
+      "label": "Slot 12",
+      "purpose": "Brand/logo detail macro",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_13",
+      "kind": "video_placeholder",
+      "label": "Slot 13",
+      "purpose": "Can rim / upper-label detail macro",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true
+    },
+    {
+      "id": "SLOT_14",
+      "kind": "graphics_only_placeholder",
+      "label": "Slot 14",
+      "purpose": "Graphics-only transition geometry",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": false
+    },
+    {
+      "id": "SLOT_15",
+      "kind": "video_placeholder",
+      "label": "Slot 15",
+      "purpose": "Closing hero product footage; may optionally reuse SLOT_01",
+      "assigned_asset_id": null,
+      "embedded_media": false,
+      "replacement_required": true,
+      "suggested_reuse_from": "SLOT_01",
+      "reuse_optional": true
+    }
+  ],
+  "visual_segments": [
+    {
+      "id": "SEG_01",
+      "media_slot_id": "SLOT_01",
+      "start_frame": 0,
+      "end_frame_exclusive": 108,
+      "duration_frames": 108,
+      "label": "Hero can on dark background",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 0,
+      "end_ms": 3600,
+      "duration_ms": 3600
+    },
+    {
+      "id": "SEG_02",
+      "media_slot_id": "SLOT_02",
+      "start_frame": 108,
+      "end_frame_exclusive": 125,
+      "duration_frames": 17,
+      "label": "Top-rim / pull-tab macro",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 3600,
+      "end_ms": 4166.666667,
+      "duration_ms": 566.666667
+    },
+    {
+      "id": "SEG_03",
+      "media_slot_id": "SLOT_03",
+      "start_frame": 125,
+      "end_frame_exclusive": 146,
+      "duration_frames": 21,
+      "label": "Warm flash product sequence",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 4166.666667,
+      "end_ms": 4866.666667,
+      "duration_ms": 700
+    },
+    {
+      "id": "SEG_04",
+      "media_slot_id": "SLOT_04",
+      "start_frame": 146,
+      "end_frame_exclusive": 256,
+      "duration_frames": 110,
+      "label": "Dark front can shot with hand action",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 4866.666667,
+      "end_ms": 8533.333333,
+      "duration_ms": 3666.666667
+    },
+    {
+      "id": "SEG_05",
+      "media_slot_id": "SLOT_05",
+      "start_frame": 256,
+      "end_frame_exclusive": 288,
+      "duration_frames": 32,
+      "label": "Glass-shard burst composition",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 8533.333333,
+      "end_ms": 9600,
+      "duration_ms": 1066.666667
+    },
+    {
+      "id": "SEG_06",
+      "media_slot_id": "SLOT_06",
+      "start_frame": 288,
+      "end_frame_exclusive": 339,
+      "duration_frames": 51,
+      "label": "Rectangular product macro panel",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 9600,
+      "end_ms": 11300,
+      "duration_ms": 1700
+    },
+    {
+      "id": "SEG_07",
+      "media_slot_id": "SLOT_07",
+      "start_frame": 339,
+      "end_frame_exclusive": 360,
+      "duration_frames": 21,
+      "label": "Cool blue soft-focus macro",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 11300,
+      "end_ms": 12000,
+      "duration_ms": 700
+    },
+    {
+      "id": "SEG_08",
+      "media_slot_id": "SLOT_08",
+      "start_frame": 360,
+      "end_frame_exclusive": 388,
+      "duration_frames": 28,
+      "label": "Claw / condensation macro",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 12000,
+      "end_ms": 12933.333333,
+      "duration_ms": 933.333333
+    },
+    {
+      "id": "SEG_09",
+      "media_slot_id": "SLOT_09",
+      "start_frame": 388,
+      "end_frame_exclusive": 439,
+      "duration_frames": 51,
+      "label": "Blue detail and split-panel passage",
+      "boundary_confidence": "medium",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 12933.333333,
+      "end_ms": 14633.333333,
+      "duration_ms": 1700
+    },
+    {
+      "id": "SEG_10",
+      "media_slot_id": "SLOT_10",
+      "start_frame": 439,
+      "end_frame_exclusive": 453,
+      "duration_frames": 14,
+      "label": "Dark bridge / text emphasis",
+      "boundary_confidence": "medium",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 14633.333333,
+      "end_ms": 15100,
+      "duration_ms": 466.666667
+    },
+    {
+      "id": "SEG_11",
+      "media_slot_id": "SLOT_11",
+      "start_frame": 453,
+      "end_frame_exclusive": 472,
+      "duration_frames": 19,
+      "label": "Nutrition-label macro",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 15100,
+      "end_ms": 15733.333333,
+      "duration_ms": 633.333333
+    },
+    {
+      "id": "SEG_12",
+      "media_slot_id": "SLOT_12",
+      "start_frame": 472,
+      "end_frame_exclusive": 488,
+      "duration_frames": 16,
+      "label": "Logo macro",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 15733.333333,
+      "end_ms": 16266.666667,
+      "duration_ms": 533.333333
+    },
+    {
+      "id": "SEG_13",
+      "media_slot_id": "SLOT_13",
+      "start_frame": 488,
+      "end_frame_exclusive": 507,
+      "duration_frames": 19,
+      "label": "Zero-sugar rim macro",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 16266.666667,
+      "end_ms": 16900,
+      "duration_ms": 633.333333
+    },
+    {
+      "id": "SEG_14",
+      "media_slot_id": "SLOT_14",
+      "start_frame": 507,
+      "end_frame_exclusive": 510,
+      "duration_frames": 3,
+      "label": "Rectangular bright-mask transition",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 16900,
+      "end_ms": 17000,
+      "duration_ms": 100
+    },
+    {
+      "id": "SEG_15",
+      "media_slot_id": "SLOT_15",
+      "start_frame": 510,
+      "end_frame_exclusive": 568,
+      "duration_frames": 58,
+      "label": "Final dark hero-can hold",
+      "boundary_confidence": "high",
+      "source_clip_boundary_confirmed": false,
+      "start_ms": 17000,
+      "end_ms": 18933.333333,
+      "duration_ms": 1933.333333
+    }
+  ],
+  "text_logic": {
+    "mode": "lyric_led_word_sequence",
+    "description": "Tekst jest sekwencją słów, a nie pojedynczym napisem. Każde słowo ma niezależny przedział klatek. W pierwszej części słowa zmieniają się szybko pomiędzy odłamkami i metalicznym obrazem produktu. Później słowa prowadzą montaż, pozostając w ustalonym miejscu podczas zmian chłodnych ujęć, masek i paneli. Długości ekspozycji są nierówne i nie odpowiadają schematowi jednego słowa na beat.",
+    "sequence_order_locked": true,
+    "word_timing_is_not_uniform": true,
+    "one_word_per_beat_assumption": false,
+    "content_slots": [
+      {
+        "id": "LYRIC_WORD_01",
+        "editable": true,
+        "default_text": "JINGLE",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "JINGLE"
+      },
+      {
+        "id": "LYRIC_WORD_02",
+        "editable": true,
+        "default_text": "BELL",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "BELL"
+      },
+      {
+        "id": "LYRIC_WORD_03",
+        "editable": true,
+        "default_text": "JINGLE",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "JINGLE"
+      },
+      {
+        "id": "LYRIC_WORD_04",
+        "editable": true,
+        "default_text": "BELL",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "BELL"
+      },
+      {
+        "id": "LYRIC_WORD_05",
+        "editable": true,
+        "default_text": "JINGLE",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "JINGLE"
+      },
+      {
+        "id": "LYRIC_WORD_06",
+        "editable": true,
+        "default_text": "BELL",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "BELL"
+      },
+      {
+        "id": "LYRIC_WORD_07",
+        "editable": true,
+        "default_text": "ROCK",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "ROCK"
+      },
+      {
+        "id": "LYRIC_WORD_08",
+        "editable": true,
+        "default_text": "JINGLE",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "JINGLE"
+      },
+      {
+        "id": "LYRIC_WORD_09",
+        "editable": true,
+        "default_text": "BELLS",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "BELLS"
+      },
+      {
+        "id": "LYRIC_WORD_10",
+        "editable": true,
+        "default_text": "SWING",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "SWING"
+      },
+      {
+        "id": "LYRIC_WORD_11",
+        "editable": true,
+        "default_text": "AND",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "AND"
+      },
+      {
+        "id": "LYRIC_WORD_12",
+        "editable": true,
+        "default_text": "JINGLE",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "JINGLE"
+      },
+      {
+        "id": "LYRIC_WORD_13",
+        "editable": true,
+        "default_text": "BELLS",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "BELLS"
+      },
+      {
+        "id": "LYRIC_WORD_14",
+        "editable": true,
+        "default_text": "RING",
+        "placeholder": "[WPISZ WŁASNE SŁOWO]",
+        "source_observed_text": "RING"
+      }
+    ],
+    "text_events": [
+      {
+        "id": "TEXT_01",
+        "content_slot_id": "LYRIC_WORD_01",
+        "content_type": "single_word_lyric_token",
+        "default_text": "JINGLE",
+        "start_frame": 256,
+        "end_frame_exclusive": 267,
+        "duration_frames": 11,
+        "start_ms": 8533.333333,
+        "end_ms": 8900,
+        "duration_ms": 366.666667,
+        "style_id": "STYLE_SHARD_WHITE",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 350,
+          "y": 300,
+          "width": 510,
+          "height": 78,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_02",
+        "content_slot_id": "LYRIC_WORD_02",
+        "content_type": "single_word_lyric_token",
+        "default_text": "BELL",
+        "start_frame": 267,
+        "end_frame_exclusive": 292,
+        "duration_frames": 25,
+        "start_ms": 8900,
+        "end_ms": 9733.333333,
+        "duration_ms": 833.333333,
+        "style_id": "STYLE_SHARD_WHITE",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 450,
+          "y": 315,
+          "width": 380,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_03",
+        "content_slot_id": "LYRIC_WORD_03",
+        "content_type": "single_word_lyric_token",
+        "default_text": "JINGLE",
+        "start_frame": 292,
+        "end_frame_exclusive": 305,
+        "duration_frames": 13,
+        "start_ms": 9733.333333,
+        "end_ms": 10166.666667,
+        "duration_ms": 433.333333,
+        "style_id": "STYLE_TEXTURED_METAL_PANEL",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 350,
+          "y": 314,
+          "width": 530,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_04",
+        "content_slot_id": "LYRIC_WORD_04",
+        "content_type": "single_word_lyric_token",
+        "default_text": "BELL",
+        "start_frame": 305,
+        "end_frame_exclusive": 325,
+        "duration_frames": 20,
+        "start_ms": 10166.666667,
+        "end_ms": 10833.333333,
+        "duration_ms": 666.666667,
+        "style_id": "STYLE_TEXTURED_METAL_PANEL",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 450,
+          "y": 315,
+          "width": 380,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_05",
+        "content_slot_id": "LYRIC_WORD_05",
+        "content_type": "single_word_lyric_token",
+        "default_text": "JINGLE",
+        "start_frame": 325,
+        "end_frame_exclusive": 340,
+        "duration_frames": 15,
+        "start_ms": 10833.333333,
+        "end_ms": 11333.333333,
+        "duration_ms": 500,
+        "style_id": "STYLE_TEXTURED_METAL_PANEL",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 350,
+          "y": 314,
+          "width": 530,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_06",
+        "content_slot_id": "LYRIC_WORD_06",
+        "content_type": "single_word_lyric_token",
+        "default_text": "BELL",
+        "start_frame": 340,
+        "end_frame_exclusive": 355,
+        "duration_frames": 15,
+        "start_ms": 11333.333333,
+        "end_ms": 11833.333333,
+        "duration_ms": 500,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 450,
+          "y": 322,
+          "width": 380,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_07",
+        "content_slot_id": "LYRIC_WORD_07",
+        "content_type": "single_word_lyric_token",
+        "default_text": "ROCK",
+        "start_frame": 355,
+        "end_frame_exclusive": 388,
+        "duration_frames": 33,
+        "start_ms": 11833.333333,
+        "end_ms": 12933.333333,
+        "duration_ms": 1100,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 450,
+          "y": 320,
+          "width": 380,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_08",
+        "content_slot_id": "LYRIC_WORD_08",
+        "content_type": "single_word_lyric_token",
+        "default_text": "JINGLE",
+        "start_frame": 388,
+        "end_frame_exclusive": 403,
+        "duration_frames": 15,
+        "start_ms": 12933.333333,
+        "end_ms": 13433.333333,
+        "duration_ms": 500,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 350,
+          "y": 315,
+          "width": 530,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_09",
+        "content_slot_id": "LYRIC_WORD_09",
+        "content_type": "single_word_lyric_token",
+        "default_text": "BELLS",
+        "start_frame": 403,
+        "end_frame_exclusive": 422,
+        "duration_frames": 19,
+        "start_ms": 13433.333333,
+        "end_ms": 14066.666667,
+        "duration_ms": 633.333333,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 410,
+          "y": 316,
+          "width": 460,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_10",
+        "content_slot_id": "LYRIC_WORD_10",
+        "content_type": "single_word_lyric_token",
+        "default_text": "SWING",
+        "start_frame": 422,
+        "end_frame_exclusive": 439,
+        "duration_frames": 17,
+        "start_ms": 14066.666667,
+        "end_ms": 14633.333333,
+        "duration_ms": 566.666667,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 390,
+          "y": 315,
+          "width": 500,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_11",
+        "content_slot_id": "LYRIC_WORD_11",
+        "content_type": "single_word_lyric_token",
+        "default_text": "AND",
+        "start_frame": 439,
+        "end_frame_exclusive": 451,
+        "duration_frames": 12,
+        "start_ms": 14633.333333,
+        "end_ms": 15033.333333,
+        "duration_ms": 400,
+        "style_id": "STYLE_WHITE_BRIDGE",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 510,
+          "y": 315,
+          "width": 260,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_12",
+        "content_slot_id": "LYRIC_WORD_12",
+        "content_type": "single_word_lyric_token",
+        "default_text": "JINGLE",
+        "start_frame": 451,
+        "end_frame_exclusive": 472,
+        "duration_frames": 21,
+        "start_ms": 15033.333333,
+        "end_ms": 15733.333333,
+        "duration_ms": 700,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 350,
+          "y": 315,
+          "width": 530,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_13",
+        "content_slot_id": "LYRIC_WORD_13",
+        "content_type": "single_word_lyric_token",
+        "default_text": "BELLS",
+        "start_frame": 472,
+        "end_frame_exclusive": 488,
+        "duration_frames": 16,
+        "start_ms": 15733.333333,
+        "end_ms": 16266.666667,
+        "duration_ms": 533.333333,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 410,
+          "y": 315,
+          "width": 460,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      },
+      {
+        "id": "TEXT_14",
+        "content_slot_id": "LYRIC_WORD_14",
+        "content_type": "single_word_lyric_token",
+        "default_text": "RING",
+        "start_frame": 488,
+        "end_frame_exclusive": 508,
+        "duration_frames": 20,
+        "start_ms": 16266.666667,
+        "end_ms": 16933.333333,
+        "duration_ms": 666.666667,
+        "style_id": "STYLE_CORAL_CENTER",
+        "anchor": {
+          "x_px": 640,
+          "y_px": 355,
+          "x_percent": 50,
+          "y_percent": 49.305556
+        },
+        "alignment": "center",
+        "case": "uppercase",
+        "observed_glyph_bounds_px": {
+          "x": 460,
+          "y": 315,
+          "width": 360,
+          "height": 70,
+          "confidence": "medium",
+          "measurement_note": "Pomiar granicy widocznych glifów na renderowanej klatce; nie są to oryginalne bounds obiektu tekstowego."
+        },
+        "entrance": {
+          "type": "hard_word_change_at_first_visible_frame",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "hold": "Słowo pozostaje widoczne w podanym przedziale; obraz, panel lub tekstura mogą zmieniać się pod nim.",
+        "exit": {
+          "type": "next_word_or_sequence_change",
+          "subframe_motion": "not_recoverable_from_30fps_flattened_source"
+        },
+        "timing_confidence": "high",
+        "literal_word_embedded": true
+      }
+    ],
+    "styles": {
+      "STYLE_SHARD_WHITE": {
+        "description": "Duży biały/srebrny, mocny tekst na ciemnym tle, z jasnymi geometrycznymi odłamkami.",
+        "font_family": "unknown_heavy_geometric_sans",
+        "font_identity_confidence": "low",
+        "fill": "white_to_cool_silver",
+        "dark_edge_or_shadow": true,
+        "reconstruction": "visual_approximation",
+        "font_size_px_estimate": 82,
+        "renderer_fill": "white",
+        "renderer_outline": "#101820",
+        "renderer_shadow": "cyan_white_soft",
+        "alignment": "center"
+      },
+      "STYLE_SHARD_METALLIC": {
+        "description": "Jasnoszare/srebrne litery na przejściu z rozbitymi fragmentami i obrazem produktu.",
+        "font_family": "unknown_heavy_geometric_sans",
+        "font_identity_confidence": "low",
+        "fill": "silver_gray",
+        "reconstruction": "visual_approximation"
+      },
+      "STYLE_TEXTURED_METAL_PANEL": {
+        "description": "Metaliczny, przestrzenny tekst wizualnie powiązany z obrazem produktu, nie płaska niezależna warstwa.",
+        "font_family": "unknown_heavy_geometric_sans",
+        "font_identity_confidence": "low",
+        "fill_mode": "image_texture_mapping_appearance",
+        "depth": "bevel_or_extrusion_appearance",
+        "panel": {
+          "shape": "rectangle",
+          "approx_bounds_px": {
+            "x": 430,
+            "y": 168,
+            "width": 550,
+            "height": 384
+          },
+          "confidence": "medium"
+        },
+        "renderer_requirement": "image-texture fill plus layered rectangular crop/mask",
+        "reconstruction": "approximate_until_native_texture_mapping_exists",
+        "font_size_px_estimate": 82,
+        "renderer_fill": "live_video_texture_clipped_to_glyphs",
+        "renderer_outline": "#16191e",
+        "renderer_bevel": "silver_gradient_approximation"
+      },
+      "STYLE_CORAL_CENTER": {
+        "description": "Pogrubione geometryczne wielkie litery, ciepły łososiowo-koralowy fill, ciemna krawędź/cień; centralne położenie.",
+        "font_family": "unknown_heavy_geometric_sans",
+        "font_identity_confidence": "low",
+        "fill_color_estimate": "#E29A84",
+        "fill_color_confidence": "medium",
+        "typography_geometry": {
+          "approx_height_px": 67,
+          "anchor_x_px": 640,
+          "anchor_y_px": 355
+        },
+        "reconstruction": "approximate_font_and_shadow",
+        "font_size_px_estimate": 82,
+        "renderer_fill": "#E29A84",
+        "renderer_outline": "#182027",
+        "renderer_shadow": "dark_soft",
+        "alignment": "center"
+      },
+      "STYLE_WHITE_BRIDGE": {
+        "description": "Jasny tekst na krótkim ciemnym przejściu, centralny.",
+        "font_family": "unknown_heavy_geometric_sans",
+        "font_identity_confidence": "low",
+        "fill": "white_or_very_light",
+        "reconstruction": "visual_approximation",
+        "font_size_px_estimate": 82,
+        "renderer_fill": "#FFFFFF",
+        "renderer_outline": "#101010",
+        "alignment": "center"
+      }
+    },
+    "renderer_approximation_note": "Podgląd aplikacji odtwarza orientacyjny font, kontur, położenie i dla stylu metalicznego maskuje bieżący obraz wewnątrz liter. Nie odtwarza nieznanego oryginalnego fontu ani dokładnego shadera."
+  },
+  "transition_events": [
+    {
+      "id": "TR_01",
+      "start_frame": 125,
+      "end_frame_exclusive": 146,
+      "type": "warm_color_flash_sequence",
+      "confidence": "high",
+      "observed": "rapid orange/red/yellow product frames with white flash frames"
+    },
+    {
+      "id": "TR_02",
+      "start_frame": 256,
+      "end_frame_exclusive": 267,
+      "type": "glass_shard_burst_entry",
+      "confidence": "high",
+      "observed": "bright angular fragments appear around text over dark product image"
+    },
+    {
+      "id": "TR_03",
+      "start_frame": 282,
+      "end_frame_exclusive": 289,
+      "type": "rectangular_panel_recomposition",
+      "confidence": "high",
+      "observed": "central product crop/panel becomes prominent while shard background remains visible"
+    },
+    {
+      "id": "TR_04",
+      "start_frame": 388,
+      "end_frame_exclusive": 439,
+      "type": "split_panel_rectangular_recomposition",
+      "confidence": "medium",
+      "observed": "blue macro passage with changing rectangular image regions beneath word-by-word typography"
+    },
+    {
+      "id": "TR_05",
+      "start_frame": 507,
+      "end_frame_exclusive": 510,
+      "type": "three_frame_rectangular_flash_mask",
+      "confidence": "high",
+      "observed": "pale rectangle brightens over rim macro then dark block reveal"
+    }
+  ],
+  "visual_effects": [
+    {
+      "id": "FX_01",
+      "start_frame": 125,
+      "end_frame_exclusive": 146,
+      "type": "warm_color_grade_flash",
+      "scope": "SLOT_03",
+      "confidence": "high"
+    },
+    {
+      "id": "FX_02",
+      "start_frame": 256,
+      "end_frame_exclusive": 339,
+      "type": "glass_shard_overlay",
+      "scope": "SLOT_05+SLOT_06",
+      "confidence": "high",
+      "native_asset_embedded": false
+    },
+    {
+      "id": "FX_03",
+      "start_frame": 288,
+      "end_frame_exclusive": 339,
+      "type": "rectangular_macro_panel",
+      "scope": "SLOT_06",
+      "confidence": "high"
+    },
+    {
+      "id": "FX_04",
+      "start_frame": 339,
+      "end_frame_exclusive": 507,
+      "type": "cool_cyan_grade_and_detail_treatment",
+      "scope": "SLOT_07..SLOT_13",
+      "confidence": "medium"
+    },
+    {
+      "id": "FX_05",
+      "start_frame": 507,
+      "end_frame_exclusive": 510,
+      "type": "rectangular_flash_mask",
+      "scope": "SLOT_14",
+      "confidence": "high"
+    }
+  ],
+  "reconstruction_limits": {
+    "exact_timing": "source-frame precision only (33.333 ms/frame)",
+    "visible_text_bounds": "estimated rendered glyph bounds, not original vector-object bounds",
+    "font_identity": "unknown",
+    "hidden_effect_parameters": "not recoverable if baked into source MP4",
+    "original_layer_graph": "not recoverable from flattened MP4",
+    "texture_mapping": "appearance observed; exact shader/mask unknown",
+    "source_clip_identity": "visual segments do not guarantee original source clip boundaries",
+    "transition_easing": "hidden subframe easing curves cannot be proven from 30 fps export",
+    "exact_frame_timing": "Boundaries identified to source-frame precision by inspecting consecutive rendered frames. One frame is 33.333333 ms.",
+    "literal_text": "14 visible word events transcribed from the user-supplied reference clip; each event has an editable default word."
+  },
+  "v5_compatibility": {
+    "direct_v5_import": false,
+    "future_compilation_required": true,
+    "reason": "Current V5 renderer does not guarantee image-texture typography, arbitrary multi-panel masks, or the complete shard compositing observed in the reference."
+  }
+}

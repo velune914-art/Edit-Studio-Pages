@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="application-version" content="EDIT STUDIO; ChatGPT JSON workflow; Nike Air Max effects library; V5 preview and MP4 renderer">
-<meta name="application-build" content="2026-12-28.1">
+<meta name="application-version" content="EDIT STUDIO; media-free edit templates; frame-based template editor; ChatGPT JSON workflow; V5 renderer">
+<meta name="application-build" content="2026-12-28.2">
 <link rel="canonical" href="https://velune914-art.github.io/Edit-Studio-Pages/">
-<title>EDIT STUDIO · ChatGPT-assisted Nike Air Max edits</title>
-<link rel="stylesheet" href="css/app.css?v=2026-12-28.1">
-<link rel="stylesheet" href="css/native-preview.css?v=2026-12-28.1">
-<link rel="stylesheet" href="css/library.css?v=2026-12-28.1">
+<title>EDIT STUDIO · Edit Template Library</title>
+<link rel="stylesheet" href="css/app.css?v=2026-12-28.2">
+<link rel="stylesheet" href="css/native-preview.css?v=2026-12-28.2">
+<link rel="stylesheet" href="css/library.css?v=2026-12-28.2">
+<link rel="stylesheet" href="css/template-library.css?v=2026-12-28.2">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>NIKE AIR MAX EDIT WORKFLOW · CHATGPT JSON · BUILD 2026-12-28.1</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>EDIT TEMPLATE LIBRARY · CHATGPT JSON · V5 WORKFLOW · BUILD 2026-12-28.2</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
 <div class="message warn" id="releaseUpdateNotice" role="status" aria-live="polite" hidden></div>
 <nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
@@ -105,64 +106,119 @@
 </div>
 </section>
 <section class="tab" id="tab-library">
-  <section class="card library-clean-card">
-    <div class="cardhead">
-      <div>
-        <div class="eyebrow">NIKE AIR MAX / VERIFIED EFFECTS</div>
-        <h2>Biblioteka efektów</h2>
+  <div class="template-library-page">
+    <section class="card template-library-heading">
+      <div class="cardhead">
+        <div><div class="eyebrow">EDIT TEMPLATE LIBRARY</div><h2>Biblioteka szablonów montażowych</h2></div>
+        <span class="tiny" id="templateLibraryCount">Ładowanie szablonów…</span>
       </div>
-      <span class="tiny" id="libraryCount">0 zatwierdzonych</span>
-    </div>
-
-    <div class="library-clean-intro">
-      <strong>Jedno miejsce na sprawdzone efekty i przejścia.</strong>
-      <p>Do tej biblioteki trafiają wyłącznie elementy, które zostały obejrzane na materiale testowym i potwierdzone jako zgodne z rendererem V5. ChatGPT wykorzystuje tylko zatwierdzone możliwości podczas przygotowywania planu montażu Nike Air Max.</p>
-    </div>
-
-    <div class="library-clean-empty" id="libraryEmptyState" role="status" aria-live="polite">
-      <div class="library-clean-empty-mark" aria-hidden="true">＋</div>
-      <div>
-        <strong id="libraryEmptyTitle">Nie ma jeszcze zatwierdzonych efektów</strong>
-        <p id="libraryEmptyText">To celowe. Nie dodajemy tutaj starych presetów ani niedokończonych eksperymentów. Najpierw efekt musi przejść test jakości i zgodności z V5.</p>
+      <p class="template-library-lead">Gotowy edit jest rozkładany na klatki, warstwy, sloty obrazu, tekst i przejścia. Wybierz szablon, podstaw własne nagrania i zmień słowa. Oryginalny film i audio nie są dołączane do szablonu.</p>
+      <div class="template-library-principles">
+        <div><b>01 · Czas</b><span>Oś oparta na klatkach źródłowych, z jawnym FPS.</span></div>
+        <div><b>02 · Obraz</b><span>Każdy placeholder ma własny slot i zakres czasu.</span></div>
+        <div><b>03 · Tekst</b><span>Osobne słowa, style, pozycje i momenty wejścia.</span></div>
       </div>
-    </div>
-
-    <div class="library-clean-rules" aria-label="Zasady biblioteki efektów">
-      <div class="library-clean-rule">
-        <span>01</span>
-        <div><strong>Wygląd</strong><p>Efekt musi poprawiać edit, a nie wyglądać jak przestarzały filtr.</p></div>
+    </section>
+    <section class="template-card-grid" id="templateCards" aria-live="polite">
+      <div class="template-library-loading">Odczytuję zapisane szablony…</div>
+    </section>
+    <section class="card template-editor" id="templateEditor" hidden>
+      <div class="template-editor-top">
+        <button class="btn ghost" id="templateBackBtn" type="button">← Do biblioteki</button>
+        <div class="template-editor-heading">
+          <div class="eyebrow">MEDIA-FREE TEMPLATE · EDYCJA LOKALNA</div>
+          <h2 id="templateEditorTitle">Szablon montażowy</h2>
+          <p id="templateEditorMeta" class="tiny"></p>
+        </div>
+        <div class="template-editor-actions">
+          <span id="templateSaveStatus" class="template-save-status">Sprawdzam pamięć lokalną…</span>
+          <button class="btn ghost" id="templateResetBtn" type="button">Wyczyść podstawione materiały</button>
+        </div>
       </div>
-      <div class="library-clean-rule">
-        <span>02</span>
-        <div><strong>Test</strong><p>Sprawdzamy go na prawdziwym klipie, również w podglądzie mobilnym.</p></div>
+      <div class="template-editor-grid">
+        <section class="card template-preview-card">
+          <div class="cardhead"><div><div class="eyebrow">PODGLĄD STRUKTURY</div><h3>Podgląd szablonu</h3></div><span class="tiny" id="templateActiveSlot">SLOT_01</span></div>
+          <div class="template-stage-wrap"><canvas id="templatePreviewCanvas" width="1280" height="720" aria-label="Podgląd bieżącej klatki szablonu"></canvas></div>
+          <div class="template-transport">
+            <button class="btn primary" id="templatePlayBtn" type="button">▶ Odtwórz</button>
+            <button class="btn" id="templateStopBtn" type="button">■ Zatrzymaj</button>
+            <button class="btn ghost" id="templateStartBtn" type="button">↤ Początek</button>
+            <span class="template-frame-readout" id="templateFrameReadout">Klatka 0 / 567 · 0,000 ms</span>
+          </div>
+          <input class="template-scrubber" id="templateFrameScrubber" type="range" min="0" max="567" step="1" value="0" aria-label="Przewijanie po klatkach szablonu">
+          <div class="template-time-legend"><span>0 kl. / 0,000 ms</span><span id="templateEndTime">568 kl. / 18 933,333 ms</span></div>
+          <p class="template-preview-note" id="templatePreviewNote">Podgląd jest rekonstrukcją. Style tekstu i część masek są przybliżane; niewidocznych parametrów z MP4 nie da się odzyskać.</p>
+        </section>
+        <section class="card template-slot-card">
+          <div class="cardhead"><div><div class="eyebrow">PODSTAW SWOJE NAGRANIA</div><h3>Sloty materiałów</h3></div><span class="tiny" id="templateSlotCount">0 / 15</span></div>
+          <p class="template-panel-help">Wybierz osobny film lub zdjęcie dla każdego slotu. Materiały są przechowywane lokalnie w tej przeglądarce. Film z podkładem audio jest wyciszany w podglądzie.</p>
+          <div id="templateSlotList" class="template-slot-list"></div>
+          <div class="template-audio-source" id="templateAudioSource">
+            <div class="template-audio-source-head">
+              <div><strong>TOR MUZYCZNY A1 · POZYCJA ZABLOKOWANA</strong><span>Start: klatka 0 · przesunięcie: 0 ms</span></div>
+              <span class="template-audio-lock">LOCKED</span>
+            </div>
+            <p>Dodaj dokładnie ten sam soundtrack, który słychać w referencyjnym edicie. Odtworzy się od początku i będzie śledził klatki szablonu. Inny utwór nie zachowa synchronizacji tekstu.</p>
+            <div class="template-audio-actions">
+              <button class="btn" id="templateChooseAudioBtn" type="button">＋ Dodaj oryginalny soundtrack</button>
+              <button class="btn ghost" id="templateRemoveAudioBtn" type="button" hidden>Usuń audio</button>
+              <input class="template-hidden-file" id="templateAudioInput" type="file" accept="audio/*,video/*">
+            </div>
+            <div class="template-audio-file" id="templateAudioFileLabel">Nie przypisano soundtracku. Tor A1 pozostaje pusty.</div>
+          </div>
+        </section>
       </div>
-      <div class="library-clean-rule">
-        <span>03</span>
-        <div><strong>Zgodność V5</strong><p>Do gotowego JSON trafiają tylko efekty i przejścia obsługiwane przez eksporter.</p></div>
+      <section class="card template-timeline-card">
+        <div class="cardhead"><div><div class="eyebrow">FRAME-ACCURATE TIMELINE</div><h3>Wielowarstwowa oś czasu</h3></div><span class="tiny" id="templateTimelineSummary">30 FPS</span></div>
+        <div class="template-timeline-scroll"><div class="template-timeline" id="templateTimeline"></div></div>
+        <div class="template-timeline-legend"><span><i class="tl-legend-video"></i>Sloty obrazu</span><span><i class="tl-legend-text"></i>Słowa</span><span><i class="tl-legend-fx"></i>Przejścia i grafika</span><span><i class="tl-legend-audio"></i>Muzyka · pusty, zablokowany tor</span></div>
+      </section>
+      <section class="card template-text-card">
+        <div class="cardhead"><div><div class="eyebrow">TEKST JEST CZĘŚCIĄ MONTAŻU</div><h3>Treść i rytm słów</h3></div><span class="tiny" id="templateTextCount">14 zdarzeń tekstowych</span></div>
+        <p class="template-panel-help">Każde słowo ma własny moment wejścia i wyjścia. Możesz zmienić treść, nie zmieniając jego czasu ani pozycji. Wpisz pojedyncze słowo lub krótki token, aby zachować pierwotny rytm.</p>
+        <div class="template-text-list" id="templateTextList"></div>
+      </section>
+      <section class="template-export-note">
+        <b>Zakres tej wersji</b>
+        <span>Podmiana slotów, edycja słów, lokalny zapis i podgląd struktury są dostępne. Pełny eksport MP4 z identycznym mapowaniem tekstury, shardami i maskami wymaga jeszcze osobnego kompozytora. Nie uruchamiam zwykłego eksportera V5, ponieważ nie obsługuje jeszcze całego tego szablonu.</span>
+      </section>
+      <video id="templateHiddenVideo" playsinline muted preload="metadata" tabindex="-1" aria-hidden="true"></video>
+      <audio id="templateAudioPlayer" preload="auto" aria-hidden="true"></audio>
+    </section>
+    <details class="card template-effects-disclosure">
+      <summary><span><b>Katalog efektów zatwierdzonych dla V5</b><small>Oddzielny od pełnych szablonów montażowych</small></span><span class="tiny" id="libraryCount">0 zatwierdzonych</span></summary>
+      <div class="library-clean-intro"><strong>Efekty i przejścia trafiają tutaj dopiero po teście jakości i zgodności z rendererem V5.</strong><p>Ten katalog nie zastępuje biblioteki gotowych szablonów ani ich osi czasu.</p></div>
+      <div class="library-clean-empty" id="libraryEmptyState" role="status" aria-live="polite">
+        <div class="library-clean-empty-mark" aria-hidden="true">＋</div>
+        <div><strong id="libraryEmptyTitle">Nie ma jeszcze zatwierdzonych efektów</strong><p id="libraryEmptyText">Nie dodajemy niedokończonych eksperymentów jako gotowych elementów.</p></div>
       </div>
-    </div>
-
-    <p class="library-clean-status" id="libraryStatus">Sprawdzanie katalogu zatwierdzonych elementów…</p>
-  </section>
+      <div class="library-clean-rules" aria-label="Zasady katalogu zatwierdzonych efektów">
+        <div class="library-clean-rule"><span>01</span><div><strong>Wygląd</strong><p>Efekt musi poprawiać edit, a nie wyglądać jak przestarzały filtr.</p></div></div>
+        <div class="library-clean-rule"><span>02</span><div><strong>Test</strong><p>Sprawdzamy go na prawdziwym klipie, również w podglądzie mobilnym.</p></div></div>
+        <div class="library-clean-rule"><span>03</span><div><strong>Zgodność V5</strong><p>Do zwykłego JSON trafiają tylko funkcje obsługiwane przez renderer V5.</p></div></div>
+      </div>
+      <p class="library-clean-status" id="libraryStatus">Sprawdzanie katalogu zatwierdzonych elementów…</p>
+    </details>
+  </div>
 </section>
-
 <section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO v5.3 · BUILD 2026-12-28.1 · CHATGPT JSON WORKFLOW · V5 renderer</div>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO · EDIT TEMPLATE LIBRARY · BUILD 2026-12-28.2 · CHATGPT JSON · V5 renderer</div>
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/motion-burst-effect.js?v=2026-12-28.1"></script>
-<script src="js/app.js?v=2026-12-28.1"></script>
-<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-28.1"></script>
-<script src="js/gemini-prompt-snapshot.js?v=2026-12-28.1"></script>
-<script src="js/source-cut-map.js?v=2026-12-28.1"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-28.1"></script>
-<script src="js/chatgpt-json-import.js?v=2026-12-28.1"></script>
-<script src="js/gemini-pdf.js?v=2026-12-28.1"></script>
-<script src="js/native-preview.js?v=2026-12-28.1"></script>
-<script src="js/library.js?v=2026-12-28.1"></script>
-<script src="js/two-stage-ai.js?v=2026-12-28.1"></script>
-<script src="js/project-autosave.js?v=2026-12-28.1"></script>
-<script src="js/release-check.js?v=2026-12-28.1"></script>
+<script src="js/motion-burst-effect.js?v=2026-12-28.2"></script>
+<script src="js/app.js?v=2026-12-28.2"></script>
+<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-28.2"></script>
+<script src="js/gemini-prompt-snapshot.js?v=2026-12-28.2"></script>
+<script src="js/source-cut-map.js?v=2026-12-28.2"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-28.2"></script>
+<script src="js/chatgpt-json-import.js?v=2026-12-28.2"></script>
+<script src="js/gemini-pdf.js?v=2026-12-28.2"></script>
+<script src="js/native-preview.js?v=2026-12-28.2"></script>
+<script src="js/library.js?v=2026-12-28.2"></script>
+<script src="js/template-library.js?v=2026-12-28.2"></script>
+<script src="js/two-stage-ai.js?v=2026-12-28.2"></script>
+<script src="js/project-autosave.js?v=2026-12-28.2"></script>
+<script src="js/release-check.js?v=2026-12-28.2"></script>
 </body>
 </html>
