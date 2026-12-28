@@ -1370,15 +1370,29 @@ function drawOneFrame(source, clip, t, alpha = 1, transitionMod = null, sourceTi
     const scaleX = sw / sourceW, scaleY = sh / sourceH;
     crop = { sx: tracking.cropX * scaleX, sy: tracking.cropY * scaleY, sWidth: tracking.cropW * scaleX, sHeight: tracking.cropH * scaleY };
   }
-  const paint = (dx = 0) => {
-    if (crop) ctx.drawImage(source, crop.sx, crop.sy, crop.sWidth, crop.sHeight, rect.x + dx, rect.y, rect.w, rect.h);
-    else ctx.drawImage(source, rect.x + dx, rect.y, rect.w, rect.h);
+  const paint = (dx = 0, dy = 0) => {
+    if (crop) ctx.drawImage(source, crop.sx, crop.sy, crop.sWidth, crop.sHeight, rect.x + dx, rect.y + dy, rect.w, rect.h);
+    else ctx.drawImage(source, rect.x + dx, rect.y + dy, rect.w, rect.h);
   };
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha * (transitionMod?.alpha ?? 1)));
   ctx.translate(w / 2 + x, h / 2 + y); ctx.rotate(rot); ctx.scale(scale, scale); ctx.translate(-w / 2, -h / 2);
   ctx.filter = `blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) grayscale(${gray.toFixed(2)}) contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;
-  paint(0); ctx.filter = 'none';
+  const smearAmount = Number(transitionMod?.smear) || 0;
+  if (smearAmount > 0.001 && window.EDIT_STUDIO_DIRECTIONAL_SMEAR) {
+    try {
+      window.EDIT_STUDIO_DIRECTIONAL_SMEAR.draw(ctx, paint, {
+        axis: transitionMod.smearAxis,
+        direction: transitionMod.smearDirection,
+        amount: smearAmount,
+        width: w,
+        height: h
+      });
+    } catch (error) {
+      console.warn('Directional smear fallback:', error);
+    }
+  }
+  paint(0, 0); ctx.filter = 'none';
   if (glitch > .5) { const baseAlpha = ctx.globalAlpha; ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = baseAlpha * Math.min(.55, glitch / 30); ctx.filter = 'sepia(1) saturate(8) hue-rotate(285deg) contrast(1.25)'; paint(glitch); ctx.filter = 'sepia(1) saturate(8) hue-rotate(145deg) contrast(1.25)'; paint(-glitch); ctx.filter = 'none'; ctx.globalAlpha = baseAlpha; ctx.globalCompositeOperation = 'source-over'; }
   ctx.restore();
   if (vignette) { const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .15, w / 2, h / 2, Math.max(w, h) * .72); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,' + vignette + ')'); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); }
