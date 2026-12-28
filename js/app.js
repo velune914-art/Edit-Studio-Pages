@@ -590,7 +590,34 @@ async function getSourceCanvas(sourceTime){
  frameCache.set(key,frame);while(frameCache.size>CACHE_LIMIT){const first=frameCache.keys().next().value,old=frameCache.get(first);frameCache.delete(first);if(old&&typeof old.close==='function')old.close()}return frame;
 }
 function clearSourceCaches(){for(const value of frameCache.values())if(value&&typeof value.close==='function')value.close();frameCache.clear();sourceFrameBlobs.clear();sourceFrameBlobBytes=0}
-function transitionTransforms(type,p,side,w,h,params={}){const sign=side==='out'?-1:1,amp=Math.max(.2,Math.min(1.5,Number(params.amount)||.8));if(type==='whip_left')return{x:(side==='out'?-p:(1-p))*w*amp,y:0,scale:1+Math.sin(Math.PI*p)*.07,rotation:0,alpha:1};if(type==='whip_right')return{x:(side==='out'?p:-(1-p))*w*amp,y:0,scale:1+Math.sin(Math.PI*p)*.07,rotation:0,alpha:1};if(type==='whip_up')return{x:0,y:(side==='out'?-p:(1-p))*h*amp,scale:1+Math.sin(Math.PI*p)*.05,rotation:0,alpha:1};if(type==='whip_down')return{x:0,y:(side==='out'?p:-(1-p))*h*amp,scale:1+Math.sin(Math.PI*p)*.05,rotation:0,alpha:1};if(type==='zoom')return{x:0,y:0,scale:side==='out'?1+.42*p:.58+.42*p,rotation:0,alpha:side==='out'?1-p:p};if(type==='spin')return{x:0,y:0,scale:side==='out'?1+.25*p:.75+.25*p,rotation:(side==='out'?-1:1)*(side==='out'?p:1-p)*.42,alpha:side==='out'?1-p:p};return{x:0,y:0,scale:1,rotation:0,alpha:side==='out'?1-p:p}}
+function transitionTransforms(type,p,side,w,h,params={}){
+ const progress=Math.max(0,Math.min(1,Number(p)||0));
+ const amp=Math.max(.2,Math.min(1.5,Number(params.amount)||.8));
+ if(type==='smear_horizontal'||type==='smear_vertical'){
+  const axis=type==='smear_horizontal'?'horizontal':'vertical';
+  const axisLength=axis==='horizontal'?w:h;
+  const pulse=Math.sin(Math.PI*progress);
+  const travel=axisLength*.018*amp;
+  const out=side==='out';
+  return{
+   x:axis==='horizontal'?(out?-progress:1-progress)*travel:0,
+   y:axis==='vertical'?(out?-progress:1-progress)*travel:0,
+   scale:1+pulse*.035*amp,
+   rotation:0,
+   alpha:out?1-progress:progress,
+   smear:pulse*Math.min(1.25,amp),
+   smearAxis:axis,
+   smearDirection:params.direction==='reverse'?-1:1
+  };
+ }
+ if(type==='whip_left')return{x:(side==='out'?-progress:(1-progress))*w*amp,y:0,scale:1+Math.sin(Math.PI*progress)*.07,rotation:0,alpha:1};
+ if(type==='whip_right')return{x:(side==='out'?progress:-(1-progress))*w*amp,y:0,scale:1+Math.sin(Math.PI*progress)*.07,rotation:0,alpha:1};
+ if(type==='whip_up')return{x:0,y:(side==='out'?-progress:(1-progress))*h*amp,scale:1+Math.sin(Math.PI*progress)*.05,rotation:0,alpha:1};
+ if(type==='whip_down')return{x:0,y:(side==='out'?progress:-(1-progress))*h*amp,scale:1+Math.sin(Math.PI*progress)*.05,rotation:0,alpha:1};
+ if(type==='zoom')return{x:0,y:0,scale:side==='out'?1+.42*progress:.58+.42*progress,rotation:0,alpha:side==='out'?1-progress:progress};
+ if(type==='spin')return{x:0,y:0,scale:side==='out'?1+.25*progress:.75+.25*progress,rotation:(side==='out'?-1:1)*(side==='out'?progress:1-progress)*.42,alpha:side==='out'?1-progress:progress};
+ return{x:0,y:0,scale:1,rotation:0,alpha:side==='out'?1-progress:progress};
+}
 function cameraTrackingAt(clip,sourceTime){
  const tr=clip.camera_tracking;if(!tr||tr.enabled===false||!Array.isArray(tr.keyframes)||tr.keyframes.length<2)return null;
  const keys=tr.keyframes.map(k=>({time:Number(k.source_time),x:Number(k.x),y:Number(k.y),zoom:Number(k.zoom)||1.15,confidence:Number(k.confidence??1)})).filter(k=>[k.time,k.x,k.y,k.zoom].every(Number.isFinite)).sort((a,b)=>a.time-b.time);
@@ -618,7 +645,14 @@ function drawOneFrame(source,clip,t,alpha=1,transitionMod=null,sourceTime=null){
    drawRect={x:0,y:0,w,h};
   }catch(error){drawSource=source;drawRect=rect;console.warn('Motion Burst fallback:',error);}
  }
- ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha*(transitionMod?.alpha??1)));ctx.translate(w/2+x,h/2+y);ctx.rotate(rot);ctx.scale(scale,scale);ctx.translate(-w/2,-h/2);ctx.filter=`blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) grayscale(${gray.toFixed(2)}) contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;ctx.drawImage(drawSource,drawRect.x,drawRect.y,drawRect.w,drawRect.h);ctx.filter='none';if(glitch>.5){const baseAlpha=ctx.globalAlpha;ctx.globalCompositeOperation='screen';ctx.globalAlpha=baseAlpha*Math.min(.55,glitch/30);ctx.filter='sepia(1) saturate(8) hue-rotate(285deg) contrast(1.25)';ctx.drawImage(source,rect.x+glitch,rect.y,rect.w,rect.h);ctx.filter='sepia(1) saturate(8) hue-rotate(145deg) contrast(1.25)';ctx.drawImage(source,rect.x-glitch,rect.y,rect.w,rect.h);ctx.filter='none';ctx.globalAlpha=baseAlpha;ctx.globalCompositeOperation='source-over'}ctx.restore();
+ ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha*(transitionMod?.alpha??1)));ctx.translate(w/2+x,h/2+y);ctx.rotate(rot);ctx.scale(scale,scale);ctx.translate(-w/2,-h/2);ctx.filter=`blur(${blur.toFixed(2)}px) saturate(${sat.toFixed(2)}) grayscale(${gray.toFixed(2)}) contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;const paint=(dx=0,dy=0)=>ctx.drawImage(drawSource,drawRect.x+dx,drawRect.y+dy,drawRect.w,drawRect.h);
+ const smearAmount=Number(transitionMod?.smear)||0;
+ if(smearAmount>.001&&window.EDIT_STUDIO_DIRECTIONAL_SMEAR){
+  try{
+   window.EDIT_STUDIO_DIRECTIONAL_SMEAR.draw(ctx,paint,{axis:transitionMod.smearAxis,direction:transitionMod.smearDirection,amount:smearAmount,width:w,height:h});
+  }catch(error){console.warn('Directional smear fallback:',error);}
+ }
+ paint(0,0);ctx.filter='none';if(glitch>.5){const baseAlpha=ctx.globalAlpha;ctx.globalCompositeOperation='screen';ctx.globalAlpha=baseAlpha*Math.min(.55,glitch/30);ctx.filter='sepia(1) saturate(8) hue-rotate(285deg) contrast(1.25)';ctx.drawImage(source,rect.x+glitch,rect.y,rect.w,rect.h);ctx.filter='sepia(1) saturate(8) hue-rotate(145deg) contrast(1.25)';ctx.drawImage(source,rect.x-glitch,rect.y,rect.w,rect.h);ctx.filter='none';ctx.globalAlpha=baseAlpha;ctx.globalCompositeOperation='source-over'}ctx.restore();
  if(vignette){const grad=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.15,w/2,h/2,Math.max(w,h)*.72);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,'+vignette+')');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)}if(flash){ctx.save();ctx.globalAlpha=flash;ctx.fillStyle=f.effect.params?.color||'#fff';ctx.fillRect(0,0,w,h);ctx.restore()}
 }
 function compileTimeline(fps,duration){const totalFrames=Math.ceil(duration*fps),sorted=[...plan.clips].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||Number(a.timeline_start)-Number(b.timeline_start)),schedule=new Array(totalFrames);for(let i=0;i<totalFrames;i++){const t=Math.min(duration-1e-6,i/fps),active=sorted.filter(c=>Number(c.timeline_start)<=t+1e-6&&Number(c.timeline_end)>t-1e-6).map(clip=>({clip,sourceTime:getSourceTime(clip,t)}));if(active.length>2)throw new Error('Kompilator osi czasu wykrył więcej niż dwie aktywne warstwy w klatce '+i+'.');const tr=active.length===2?(transitionBetween(active[0].clip,active[1].clip,t)||transitionBetween(active[1].clip,active[0].clip,t)):null;schedule[i]={t,active,transition:tr};}return schedule}

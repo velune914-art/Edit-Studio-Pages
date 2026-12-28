@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-28.2",
-  "displayVersion": "EDIT STUDIO · Edit Template Library · Frame-based word timing · Local media slots",
-  "release": "Adds the first interactive media-free edit template library. Users can inspect the 30 FPS reference timeline, assign local videos/images to individual slots, edit each lyric-word event, preview the reconstructed composition and persist assignments in IndexedDB. Full V5/MP4 compilation is not claimed until the template-specific compositor supports the reconstructed text and masks.",
+  "buildId": "2026-12-28.3",
+  "displayVersion": "EDIT STUDIO · Edit Template Library · Frame-based word timing · Local media slots · Directional smear transition",
+  "release": "Adds the first interactive media-free edit template library. Users can inspect the 30 FPS reference timeline, assign local videos/images to individual slots, edit each lyric-word event, preview the reconstructed composition and persist assignments in IndexedDB. Full V5/MP4 compilation is not claimed until the template-specific compositor supports the reconstructed text and masks. Adds optional bounded horizontal/vertical directional-smear transitions to the V5 preview and MP4 compositor using short frame echoes rather than optical flow; clean cuts remain the default.",
   "releasedAt": "2026-12-28"
 }
