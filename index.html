@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="application-version" content="EDIT STUDIO; media-free edit templates; frame-based template editor; ChatGPT JSON workflow; V5 renderer">
-<meta name="application-build" content="2026-12-28.3">
+<meta name="application-build" content="2026-12-31.1">
 <link rel="canonical" href="https://velune914-art.github.io/Edit-Studio-Pages/">
 <title>EDIT STUDIO · Edit Template Library</title>
-<link rel="stylesheet" href="css/app.css?v=2026-12-28.3">
-<link rel="stylesheet" href="css/native-preview.css?v=2026-12-28.3">
-<link rel="stylesheet" href="css/library.css?v=2026-12-28.3">
-<link rel="stylesheet" href="css/template-library.css?v=2026-12-28.3">
+<link rel="stylesheet" href="css/app.css?v=2026-12-31.1">
+<link rel="stylesheet" href="css/native-preview.css?v=2026-12-31.1">
+<link rel="stylesheet" href="css/library.css?v=2026-12-31.1">
+<link rel="stylesheet" href="css/template-library.css?v=2026-12-31.1">
+<link rel="stylesheet" href="css/tile-assembly.css?v=2026-12-31.1">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>EDIT TEMPLATE LIBRARY · CHATGPT JSON · V5 WORKFLOW · BUILD 2026-12-28.3</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">E</div><div><h1>EDIT STUDIO</h1><small>EDIT TEMPLATE LIBRARY · CHATGPT JSON · V5 WORKFLOW · BUILD 2026-12-31.1</small></div></div><div class="engine-pill"><i class="led" id="engineLed"></i><span id="engineStatus">SILNIK NIEZAŁADOWANY</span></div></header>
 <div class="message warn" id="releaseUpdateNotice" role="status" aria-live="polite" hidden></div>
 <nav class="nav"><button class="active" data-tab="studio">Studio</button><button data-tab="library">Biblioteka</button><button data-tab="projects">Projekty</button></nav>
 <section class="tab active" id="tab-studio">
@@ -185,6 +186,73 @@
       <video id="templateHiddenVideo" playsinline muted preload="metadata" tabindex="-1" aria-hidden="true"></video>
       <audio id="templateAudioPlayer" preload="auto" aria-hidden="true"></audio>
     </section>
+    <section class="card tile-prototype-card" aria-labelledby="tilePrototypeTitle">
+      <div class="tile-prototype-heading">
+        <div>
+          <div class="eyebrow">EFEKT DO TESTÓW · PROTOTYP 01</div>
+          <h2 id="tilePrototypeTitle">Składanie obrazu z kafelków</h2>
+          <p>Każdy kafelek wlatuje z innej strony, rzędy układają się od góry do dołu, a na końcu całość szybko rozszerza się i znika krótkim białym błyskiem.</p>
+        </div>
+        <span class="tile-prototype-tag">DO OCENY</span>
+      </div>
+      <div class="tile-prototype-layout">
+        <div class="tile-prototype-preview">
+          <div class="tile-prototype-stage">
+            <canvas id="tileEffectCanvas" width="540" height="960" aria-label="Podgląd efektu składania obrazu z kafelków"></canvas>
+          </div>
+          <div class="tile-prototype-transport">
+            <button class="btn primary" id="tileEffectPlayBtn" type="button">▶ Odtwórz podgląd</button>
+            <button class="btn" id="tileEffectStopBtn" type="button">■ Zatrzymaj</button>
+            <button class="btn ghost" id="tileEffectResetBtn" type="button">↺ Reset</button>
+          </div>
+          <p class="tile-prototype-readout" id="tileEffectReadout">Podgląd demonstracyjny · 9:16</p>
+        </div>
+        <div class="tile-prototype-controls">
+          <div class="tile-prototype-upload">
+            <div class="tile-prototype-upload-card">
+              <strong>OBRAZ / PIONOWY PASEK</strong>
+              <p>Dodaj jeden długi obraz. Kolejne kadry 9:16 zostaną wykryte automatycznie.</p>
+              <button class="btn" id="tileEffectImageBtn" type="button">＋ Wybierz obraz</button>
+              <span class="tile-prototype-file" id="tileEffectImageName">Przykładowy obraz demonstracyjny</span>
+              <input class="tile-prototype-hidden-input" id="tileEffectImageInput" type="file" accept="image/*">
+            </div>
+            <div class="tile-prototype-upload-card">
+              <strong>MUZYKA / ANALIZA UDERZEŃ</strong>
+              <p>Wgraj soundtrack. Efekt wykryje mocne uderzenia basu i całego utworu.</p>
+              <button class="btn" id="tileEffectAudioBtn" type="button">＋ Wybierz audio</button>
+              <span class="tile-prototype-file" id="tileEffectAudioName">Nie dodano audio · dostępny tryb demonstracyjny</span>
+              <input class="tile-prototype-hidden-input" id="tileEffectAudioInput" type="file" accept="audio/*">
+            </div>
+          </div>
+          <div class="tile-prototype-settings">
+            <div class="tile-prototype-setting">
+              <label for="tileEffectCount"><span>Liczba kafelków</span><output id="tileEffectCountValue">12 kafelków</output></label>
+              <select id="tileEffectCount">
+                <option value="4">4</option><option value="6">6</option><option value="8">8</option>
+                <option value="9">9</option><option value="10">10</option><option value="12" selected>12</option>
+                <option value="15">15</option><option value="16">16</option><option value="18">18</option>
+                <option value="20">20</option><option value="24">24</option><option value="30">30</option><option value="36">36</option>
+              </select>
+            </div>
+            <div class="tile-prototype-setting">
+              <label for="tileEffectGap"><span>Przerwy między kafelkami</span><output id="tileEffectGapValue">5 px</output></label>
+              <input id="tileEffectGap" type="range" min="1" max="14" step="1" value="5">
+            </div>
+            <div class="tile-prototype-setting">
+              <label for="tileEffectSpeed"><span>Tempo animacji</span><output id="tileEffectSpeedValue">1.00×</output></label>
+              <input id="tileEffectSpeed" type="range" min="0.60" max="1.60" step="0.05" value="1">
+            </div>
+            <div class="tile-prototype-setting">
+              <label for="tileEffectFlash"><span>Siła białego błysku</span><output id="tileEffectFlashValue">90%</output></label>
+              <input id="tileEffectFlash" type="range" min="40" max="100" step="5" value="90">
+            </div>
+          </div>
+          <div class="tile-prototype-info" id="tileEffectImageInfo">Każdy kadr jest automatycznie dopasowywany do całego pionowego ekranu 9:16, z przycięciem w razie potrzeby.</div>
+          <p class="tile-prototype-status" id="tileEffectStatus" role="status" aria-live="polite">Ładowanie prototypu…</p>
+        </div>
+      </div>
+      <p class="tile-prototype-disclaimer"><strong>To wersja demonstracyjna do wspólnego dopracowania.</strong> Efekt jest odtwarzany w tej bibliotece i nie jest jeszcze oznaczony jako zatwierdzony ani podłączony do eksportera V5.</p>
+    </section>
     <details class="card template-effects-disclosure">
       <summary><span><b>Katalog efektów zatwierdzonych dla V5</b><small>Oddzielny od pełnych szablonów montażowych</small></span><span class="tiny" id="libraryCount">0 zatwierdzonych</span></summary>
       <div class="library-clean-intro"><strong>Efekty i przejścia trafiają tutaj dopiero po teście jakości i zgodności z rendererem V5.</strong><p>Ten katalog nie zastępuje biblioteki gotowych szablonów ani ich osi czasu.</p></div>
@@ -202,24 +270,26 @@
   </div>
 </section>
 <section class="tab" id="tab-projects"><section class="card"><div class="eyebrow">Twoje projekty</div><h2 style="margin:5px 0 15px;font-size:20px">Zapisane plany</h2><div id="savedProjects"><div class="empty">Nie ma jeszcze zapisanych projektów.</div></div></section></section>
-<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO · EDIT TEMPLATE LIBRARY · BUILD 2026-12-28.3 · CHATGPT JSON · V5 renderer</div>
+<div class="footnote" style="text-align:center;margin-top:22px">EDIT STUDIO · EDIT TEMPLATE LIBRARY · BUILD 2026-12-31.1 · CHATGPT JSON · V5 renderer</div>
 </div>
 
 <video id="metadataVideo" class="hiddenmedia" playsinline muted preload="metadata"></video>
-<script src="js/motion-burst-effect.js?v=2026-12-28.3"></script>
-<script src="js/v5-directional-smear.js?v=2026-12-28.3"></script>
-<script src="js/app.js?v=2026-12-28.3"></script>
-<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-28.3"></script>
-<script src="js/gemini-prompt-snapshot.js?v=2026-12-28.3"></script>
-<script src="js/source-cut-map.js?v=2026-12-28.3"></script>
-<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-28.3"></script>
-<script src="js/chatgpt-json-import.js?v=2026-12-28.3"></script>
-<script src="js/gemini-pdf.js?v=2026-12-28.3"></script>
-<script src="js/native-preview.js?v=2026-12-28.3"></script>
-<script src="js/library.js?v=2026-12-28.3"></script>
-<script src="js/template-library.js?v=2026-12-28.3"></script>
-<script src="js/two-stage-ai.js?v=2026-12-28.3"></script>
-<script src="js/project-autosave.js?v=2026-12-28.3"></script>
-<script src="js/release-check.js?v=2026-12-28.3"></script>
+<script src="js/motion-burst-effect.js?v=2026-12-31.1"></script>
+<script src="js/v5-directional-smear.js?v=2026-12-31.1"></script>
+<script src="js/app.js?v=2026-12-31.1"></script>
+<script id="editStudioV5Engine" src="js/v5-engine.js?v=2026-12-31.1"></script>
+<script src="js/gemini-prompt-snapshot.js?v=2026-12-31.1"></script>
+<script src="js/source-cut-map.js?v=2026-12-31.1"></script>
+<script id="editStudioV5Integration" src="js/v5-integration.js?v=2026-12-31.1"></script>
+<script src="js/chatgpt-json-import.js?v=2026-12-31.1"></script>
+<script src="js/gemini-pdf.js?v=2026-12-31.1"></script>
+<script src="js/native-preview.js?v=2026-12-31.1"></script>
+<script src="js/library.js?v=2026-12-31.1"></script>
+<script src="js/tile-assembly-core.js?v=2026-12-31.1"></script>
+<script src="js/tile-assembly-effect.js?v=2026-12-31.1"></script>
+<script src="js/template-library.js?v=2026-12-31.1"></script>
+<script src="js/two-stage-ai.js?v=2026-12-31.1"></script>
+<script src="js/project-autosave.js?v=2026-12-31.1"></script>
+<script src="js/release-check.js?v=2026-12-31.1"></script>
 </body>
 </html>
