@@ -1,6 +1,6 @@
 {
-  "buildId": "2026-12-28.3",
-  "displayVersion": "EDIT STUDIO · Edit Template Library · Frame-based word timing · Local media slots · Directional smear transition",
-  "release": "Adds the first interactive media-free edit template library. Users can inspect the 30 FPS reference timeline, assign local videos/images to individual slots, edit each lyric-word event, preview the reconstructed composition and persist assignments in IndexedDB. Full V5/MP4 compilation is not claimed until the template-specific compositor supports the reconstructed text and masks. Adds optional bounded horizontal/vertical directional-smear transitions to the V5 preview and MP4 compositor using short frame echoes rather than optical flow; clean cuts remain the default.",
-  "releasedAt": "2026-12-28"
+  "buildId": "2026-12-31.1",
+  "displayVersion": "EDIT STUDIO · Edit Template Library · Frame-based word timing · Local media slots · Directional smear transition · Tile Assembly Effect Prototype",
+  "release": "Adds the first interactive media-free edit template library. Users can inspect the 30 FPS reference timeline, assign local videos/images to individual slots, edit each lyric-word event, preview the reconstructed composition and persist assignments in IndexedDB. Full V5/MP4 compilation is not claimed until the template-specific compositor supports the reconstructed text and masks. Adds optional bounded horizontal/vertical directional-smear transitions to the V5 preview and MP4 compositor using short frame echoes rather than optical flow; clean cuts remain the default. Adds a separate interactive preview-only 9:16 tile assembly effect in Library. Long vertical image strips are split into consecutive frames; equal-size tiles fly in from varied straight directions in top-to-bottom row order, expand together to close gaps, and transition through a brief full-frame white flash. Optional local audio analysis combines bass-band energy and overall loudness to select strong transients and adapt cycle duration to the gap between selected events. This prototype is not approved for V5 JSON or MP4 export.",
+  "releasedAt": "2026-12-31"
 }
