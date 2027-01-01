@@ -255,10 +255,15 @@
       drawImageLayer(target, second, W * 0.72, H * 0.51, W * 0.52, H * 0.82, scale * 0.96, 0.075, {});
     } else if (shot.type === 'trio') {
       const second = getImage(selected + 1);
-      const third = getImage(selected + 2);
-      drawImageLayer(target, source, W * 0.19, H * 0.53, W * 0.38, H * 0.72, scale * 0.94, -0.10, {});
-      drawImageLayer(target, second, W * 0.50, H * 0.49, W * 0.43, H * 0.82, scale * 1.02, 0, {});
-      drawImageLayer(target, third, W * 0.81, H * 0.53, W * 0.38, H * 0.72, scale * 0.94, 0.10, {});
+      const third = list.length >= 3 ? getImage(selected + 2) : null;
+      if (third) {
+        drawImageLayer(target, source, W * 0.19, H * 0.53, W * 0.38, H * 0.72, scale * 0.94, -0.10, {});
+        drawImageLayer(target, second, W * 0.50, H * 0.49, W * 0.43, H * 0.82, scale * 1.02, 0, {});
+        drawImageLayer(target, third, W * 0.81, H * 0.53, W * 0.38, H * 0.72, scale * 0.94, 0.10, {});
+      } else {
+        drawImageLayer(target, source, W * 0.31, H * 0.51, W * 0.55, H * 0.82, scale * 0.98, -0.075, {});
+        drawImageLayer(target, second, W * 0.72, H * 0.51, W * 0.52, H * 0.82, scale * 0.96, 0.075, {});
+      }
     }
 
     target.restore();
