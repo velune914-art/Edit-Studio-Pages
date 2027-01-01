@@ -1,118 +1,84 @@
 <!doctype html>
-<html lang="pl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08080b">
-  <title>Cola Cut Studio</title>
-  <style>
-    *{box-sizing:border-box}
-    :root{color-scheme:dark;--bg:#08080b;--panel:#111115;--panel2:#17171d;--line:#302a31;--muted:#a59ba3;--red:#e32b3e;--red2:#ff5261}
-    body{margin:0;background:radial-gradient(ellipse at 50% -15%,#341017 0,#111014 34%,var(--bg) 72%);color:#f7f1f2;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    main{max-width:1120px;margin:0 auto;padding:24px 18px 34px}
-    header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
-    .eyebrow{font-size:10px;font-weight:800;letter-spacing:.24em;color:#ff7782;text-transform:uppercase;margin-bottom:7px}
-    h1{font-size:clamp(27px,5vw,39px);line-height:1;margin:0;font-weight:900;letter-spacing:-.055em}
-    h1 span{color:var(--red2)}
-    .subtitle{color:#b6abb2;margin:8px 0 0;font-size:13px}
-    .spec{border:1px solid #55313a;border-radius:999px;padding:8px 12px;color:#edcdd1;font-size:11px;letter-spacing:.08em;white-space:nowrap;background:#1a0e12}
-    .editor{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(310px,.92fr);gap:16px;align-items:start}
-    .panel{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(26,25,31,.96),rgba(14,14,18,.98));box-shadow:0 18px 46px rgba(0,0,0,.24);padding:16px;min-width:0}
-    .preview-head,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .section-label{color:#ff8490;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
-    .timecode{font-variant-numeric:tabular-nums;color:#e3d6da;font-size:12px}
-    .screen-wrap{max-width:490px;margin:13px auto 10px;padding:8px;border-radius:13px;background:#050507;border:1px solid #2e252c;box-shadow:inset 0 0 35px rgba(0,0,0,.8)}
-    canvas{display:block;width:100%;height:auto;aspect-ratio:3/4;background:#050507;border-radius:7px}
-    input[type=range]{width:100%;accent-color:var(--red);margin:8px 0 2px;touch-action:pan-y}
-    .transport{display:flex;gap:9px;margin-top:12px}
-    button,.pick-button{font:inherit;border:0;border-radius:10px;padding:12px 15px;cursor:pointer;min-height:44px}
-    button:disabled{opacity:.42;cursor:not-allowed}
-    .primary{flex:1;background:linear-gradient(135deg,#f13b4f,#b8172b);color:white;font-weight:800;box-shadow:0 6px 20px rgba(226,34,55,.2)}
-    .secondary{flex:1;background:#29252d;color:#f5e9ec;border:1px solid #403943;font-weight:700}
-    .status{color:#ffabb2;font-size:12px;min-height:21px;margin:10px 0 0}
-    h2{font-size:18px;margin:0;font-weight:800;letter-spacing:-.02em}
-    h3{font-size:13px;margin:19px 0 7px;font-weight:800;color:#f1e6e9}
-    .hint{color:var(--muted);font-size:12px;margin:6px 0 12px}
-    .count{font-size:11px;color:#ffd9dd;border:1px solid #59313a;border-radius:999px;padding:5px 9px;background:#241116;font-variant-numeric:tabular-nums}
-    .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-    .asset-slot-wrap{position:relative;min-width:0}
-    .asset-pick{height:102px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:linear-gradient(150deg,#242128,#17161c);border:1px dashed #5b5059;border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
-    .asset-pick.has-image{border-style:solid;border-color:#55414a;background:#09090c}
-    .asset-pick img{width:100%;height:72px;object-fit:contain}
-    .slot-plus{font-size:26px;line-height:1;color:#ff6474}
-    .slot-caption{font-size:10px;color:#b9adb4;letter-spacing:.02em}
-    .asset-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-    .remove-asset{position:absolute;right:5px;top:5px;width:23px;height:23px;min-height:23px;padding:0;border-radius:50%;background:#17090d;color:#fff;border:1px solid #75414b;font-size:18px;line-height:20px}
-    .audio-box{padding:10px;border:1px solid #39323b;border-radius:11px;background:#0c0c10}
-    audio{width:100%;height:35px}
-    .audio-actions{display:flex;align-items:center;gap:9px;margin-top:8px;flex-wrap:wrap}
-    .pick-button{background:#29252d;border:1px solid #49414a;color:#eee3e6;padding:8px 12px;min-height:38px;font-size:12px;font-weight:700}
-    .pick-button input{display:none}
-    .color-row{display:flex;align-items:center;justify-content:space-between;padding:10px 11px;background:#0d0d11;border:1px solid #39323b;border-radius:10px}
-    input[type=color]{width:42px;height:30px;border:0;background:transparent;padding:0}
-    .note{font-size:11px;color:#9e9299;line-height:1.55;border-top:1px solid #302a31;margin-top:15px;padding-top:12px}
-    footer{margin-top:13px;text-align:center;color:#756c73;font-size:10px;letter-spacing:.1em}
-    @media(max-width:760px){main{padding:17px 11px 26px}.editor{grid-template-columns:1fr}.panel{padding:13px}.screen-wrap{max-width:440px}.subtitle{max-width:260px}header{align-items:flex-start}.spec{font-size:9px;padding:7px 9px}}
-    @media(max-width:390px){.transport{gap:7px}.transport button{padding:10px 8px;font-size:13px}.asset-pick{height:91px}.asset-pick img{height:62px}}
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <div>
-        <div class="eyebrow">Product edit template</div>
-        <h1>COLA <span>CUT</span> STUDIO</h1>
-        <p class="subtitle">Mroczny produktowy montaż, szybkie cięcia i kinetyczne przejścia.</p>
-      </div>
-      <div class="spec">13,93 S · 30 FPS</div>
-    </header>
-
-    <div class="editor">
-      <section class="panel">
-        <div class="preview-head">
-          <span class="section-label">Podgląd na żywo</span>
-          <span class="timecode" id="timecode">00:00.00 / 00:13.93</span>
-        </div>
-        <div class="screen-wrap">
-          <canvas id="screen" width="810" height="1080" aria-label="Podgląd montażu"></canvas>
-        </div>
-        <input id="seek" type="range" min="0" max="417" value="0" aria-label="Pozycja filmu">
-        <div class="transport">
-          <button id="play" class="primary" disabled>▶ Odtwórz</button>
-          <button id="export" class="secondary" disabled>↓ Pobierz film</button>
-        </div>
-        <p id="status" class="status" aria-live="polite">Dodaj co najmniej 2 obrazy, aby uruchomić podgląd.</p>
-      </section>
-
-      <section class="panel">
-        <div class="section-head">
-          <h2>Materiały</h2>
-          <span class="count" id="asset-count">0 / 12</span>
-        </div>
-        <p class="hint">Dodaj od 2 do 12 wyciętych obrazów. Najlepiej użyć PNG z przezroczystym tłem: puszka, butelka, szkło lub detale produktu. Kolejność obrazów wpływa na układ ujęć.</p>
-        <div id="slots" class="slots"></div>
-
-        <h3>Dźwięk</h3>
-        <div class="audio-box">
-          <audio id="audio" preload="auto" controls></audio>
-          <div class="audio-actions">
-            <label class="pick-button">Zmień dźwięk<input id="sound" type="file" accept="audio/*"></label>
-            <span class="hint" style="margin:0">Domyślny podkład jest już wczytany.</span>
-          </div>
-        </div>
-
-        <h3>Tło</h3>
-        <div class="color-row">
-          <span class="hint" style="margin:0">Bazowy odcień ciemnych scen</span>
-          <input id="color" type="color" value="#080609" aria-label="Kolor tła">
-        </div>
-
-        <p class="note">Szablon odtwarza rytm filmu: krótkie ujęcia, zbliżenia, rozmycie kierunkowe, jasny krzyż „X”, czerwony błysk, chłodne rozbryzgi, ziarno i wygaszenie. Eksport renderuje się w przeglądarce. Nie zamykaj karty podczas zapisywania.</p>
-      </section>
-    </div>
-    <footer>COLA CUT STUDIO · LOCAL PREVIEW & EXPORT</footer>
-  </main>
-  <script src="studio-audio.js"></script>
-  <script src="js/cola-studio.js"></script>
-</body>
-</html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit Studio — montaż</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#f4f1f3;font:15px system-ui}main{max-width:1050px;margin:auto;padding:20px}h1{margin:0;font-size:30px}p{color:#b6b0bd}section{background:#1b1b22;border:1px solid #34313b;border-radius:16px;padding:16px}.layout{display:grid;grid-template-columns: minmax(240px,1fr) minmax(230px,1fr);gap:16px}.preview{text-align:center}canvas{width:100%;max-width:405px;background:#08080b;border-radius:10px;display:block;margin:auto}button,.pick{background:#e42d45;color:white;border:0;border-radius:9px;padding:11px 15px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:default}.sub{background:#34313b}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.slot{background:#25232d;border:1px dashed #66606c;border-radius:9px;min-height:95px;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;overflow:hidden;text-align:center;padding:5px}.slot img{width:100%;height:72px;object-fit:contain}.slot input{display:none}small{color:#b6b0bd}#status{min-height:24px;color:#ffb6bf}input[type=range]{width:100%}a{color:#ff8796}@media(max-width:650px){.layout{grid-template-columns:1fr}main{padding:10px}}
+</style>
+<main><h1>Edit Studio</h1><p>Wgraj wycięte obrazy PNG z przezroczystym tłem. Montaż i eksport odbywają się na urządzeniu.</p>
+<div class="layout"><section class="preview"><canvas id="screen" width="810" height="1080"></canvas>
+<input id="seek" type="range" min="0" max="418" value="0" aria-label="Pozycja filmu">
+<div class="row"><button id="play">▶ Odtwórz</button><button id="export" class="sub">⬇ Pobierz film</button></div><p id="status"></p></section>
+<section><h2>Obrazy</h2><p>Dodaj od 2 do 12 obrazów. Kliknij miejsce ponownie, aby zmienić plik.</p>
+<div id="slots" class="slots"></div><h3>Dźwięk</h3><p>Domyślny dźwięk jest już wczytany.</p>
+<audio id="audio" preload="auto" controls></audio><div class="row"><label class="pick sub">Zmień dźwięk<input id="sound" type="file" accept="audio/*,video/*" hidden></label></div>
+<h3>Tło</h3><input id="color" type="color" value="#100b12"><p><small>Eksport trwa około długości filmu. Pozostaw kartę otwartą.</small></p></section></div></main>
+<script src="studio-audio.js"></script>
+<script>
+const canvas=document.querySelector('#screen'),ctx=canvas.getContext('2d'),audio=document.querySelector('#audio');
+const seek=document.querySelector('#seek'),statusEl=document.querySelector('#status'),play=document.querySelector('#play'),exp=document.querySelector('#export');
+audio.src=window.STUDIO_AUDIO;const images=Array(12).fill(null);let playing=false,recording=false,raf=0;
+const W=810,H=1080,F=30,N=418;
+const beats=[40,58,75,96,105,116,133,150,173,195,207,228,246,256,265,286,303,321,329,348,360,378,390];
+const stars=Array.from({length:160},(_,i)=>[(i*173.37)%W,(i*257.91)%H,1+(i%3)*.35]);
+for(let i=0;i<12;i++){
+ const label=document.createElement('label');label.className='slot';label.innerHTML='＋ '+(i+1)+'<input type="file" accept="image/*">';
+ label.querySelector('input').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let im=await createImageBitmap(f);images[i]=im;label.replaceChildren();let th=document.createElement('canvas');th.width=90;th.height=72;let c=th.getContext('2d'),s=Math.min(90/im.width,72/im.height);c.drawImage(im,(90-im.width*s)/2,(72-im.height*s)/2,im.width*s,im.height*s);label.append(th,document.createTextNode('Obraz '+(i+1)),e.target);draw(+seek.value)}catch{statusEl.textContent='Nie można odczytać obrazu.'}};
+ document.querySelector('#slots').append(label)
+}
+document.querySelector('#sound').onchange=e=>{if(e.target.files[0]){audio.src=URL.createObjectURL(e.target.files[0]);audio.load()}};
+function smooth(p){p=Math.max(0,Math.min(1,p));return p*p*(3-2*p)}
+function scene(k,p){
+ let c=document.createElement('canvas');c.width=W;c.height=H;let g=c.getContext('2d');
+ g.fillStyle=document.querySelector('#color').value;g.fillRect(0,0,W,H);g.fillStyle='#534651';for(let [x,y,r] of stars){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ let list=images.filter(Boolean);if(!list.length){g.fillStyle='#b8aebd';g.font='28px system-ui';g.textAlign='center';g.fillText('Dodaj obrazy',W/2,H/2);return c}
+ function object(im,x,y,sz,angle){let s=Math.min(W*sz/im.width,H*.84/im.height);g.save();g.translate(x,y);g.rotate(angle);g.drawImage(im,-im.width*s/2,-im.height*s/2,im.width*s,im.height*s);g.restore()}
+ let q=smooth(p),sign=k%2?1:-1;
+ if(k%4===2&&list.length>2){
+ object(list[(k+1)%list.length],W*.50,H*.34,.68,sign*.08);
+ object(list[k%list.length],W*.50,H*.68,.70,-sign*(.08-.06*q));
+ }else object(list[k%list.length],W*(.5+sign*.025*(q-.5)),H*.5,.92,sign*(.09-.065*q));
+ return c
+}
+function draw(n){
+ let k=0;while(k<beats.length&&n>=beats[k])k++;
+ let start=k?beats[k-1]:0,end=k<beats.length?beats[k]:N;
+ let p=(n-start)/Math.max(1,end-start),cur=scene(k,p);
+ ctx.drawImage(cur,0,0);
+ if(k>0&&n-start<5){let t=smooth((n-start+1)/5),old=scene(k-1,1),dir=k%2?1:-1;
+ if(k%5===0){ctx.drawImage(cur,0,0);ctx.fillStyle='#fff4e8';ctx.globalAlpha=(1-t)*.65;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+ else if(k%4===0){ctx.drawImage(old,0,0);for(let j=0;j<4;j++){let h=H/4,dy=(1-t)*h*(j%2?1:-1);ctx.drawImage(cur,0,j*h,W,h,0,j*h+dy,W,h)}}
+ else{ctx.drawImage(old,-dir*t*W,0);ctx.drawImage(cur,dir*(1-t)*W,0)}
+ }
+ // Krzyż X narasta przed mocnym wejściem i szybko znika.
+ if(n>=176&&n<195){
+ let p=(n-176)/19,peak=.76,str=p<peak?smooth(p/peak):1-smooth((p-peak)/(1-peak));
+ if(p>=peak)ctx.drawImage(scene(k+1,0),0,0);
+ ctx.save();ctx.strokeStyle='#f4ecd8';ctx.lineWidth=Math.max(1,W*.65*str**3);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,H);ctx.moveTo(W,0);ctx.lineTo(0,H);ctx.stroke();
+ if(str>.97){ctx.fillStyle='rgba(255,250,230,.22)';ctx.fillRect(0,0,W,H)}ctx.restore();
+ }
+ if(n>=410){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,(n-409)/8)+')';ctx.fillRect(0,0,W,H)}
+}
+seek.oninput=()=>{audio.currentTime=Math.min(+seek.value/F,audio.duration||14);draw(+seek.value)};
+function tick(){if(!playing)return;let n=Math.min(N-1,Math.floor(audio.currentTime*F));seek.value=n;draw(n);if(audio.ended||audio.currentTime>=N/F){stop();return}raf=requestAnimationFrame(tick)}
+function stop(){playing=false;cancelAnimationFrame(raf);audio.pause();play.textContent='▶ Odtwórz'}
+play.onclick=async()=>{if(playing){stop();return}if(+seek.value>=N-2)audio.currentTime=0;else audio.currentTime=+seek.value/F;try{await audio.play();playing=true;play.textContent='Ⅱ Pauza';tick()}catch{statusEl.textContent='Nie można odtworzyć dźwięku.'}};
+exp.onclick=async()=>{
+ if(!images.some(Boolean)){statusEl.textContent='Najpierw dodaj obrazy.';return}
+ if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Eksport wymaga obsługiwanej przeglądarki Chrome lub Edge.';return}
+ stop();recording=true;exp.disabled=play.disabled=true;let ac,stream,rec;
+ try{
+ ac=new AudioContext();await ac.resume();let source=audio._source;if(!source){source=ac.createMediaElementSource(audio);audio._source=source;audio._ctx=ac}else{await ac.close();ac=audio._ctx}
+ let dest=ac.createMediaStreamDestination();source.connect(dest);source.connect(ac.destination);
+ stream=canvas.captureStream(F);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ let mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ if(!mime)throw Error('Brak formatu eksportu');
+ rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000});let chunks=[];
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{let blob=new Blob(chunks,{type:rec.mimeType});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='edit-studio.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();stream.getTracks().forEach(t=>t.stop());source.disconnect(dest);recording=false;exp.disabled=play.disabled=false;statusEl.textContent='Film gotowy.'};
+ audio.currentTime=0;draw(0);rec.start();await audio.play();let t=performance.now();
+ function frame(){let n=Math.min(N-1,Math.floor(audio.currentTime*F));seek.value=n;draw(n);statusEl.textContent='Eksport '+Math.round(n/N*100)+'%';if(n>=N-1||audio.ended||performance.now()-t>25000){audio.pause();rec.stop()}else requestAnimationFrame(frame)}frame()
+ }catch(e){if(rec&&rec.state==='recording')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());recording=false;exp.disabled=play.disabled=false;statusEl.textContent='Eksport nieudany: '+e.message}
+};
+draw(0);
+</script></html>
