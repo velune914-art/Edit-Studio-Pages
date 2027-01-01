@@ -21,6 +21,20 @@
   const DURATION = TOTAL_FRAMES / FPS;
   const images = Array(12).fill(null);
   const objectUrls = Array(12).fill(null);
+  const slotHints = [
+    '01 · Zbliżenie produktu',
+    '02 · Mokre / zimne ujęcie',
+    '03 · Kilka produktów',
+    '04 · Dodatkowy kadr',
+    '05 · Dodatkowy kadr',
+    '06 · Dodatkowy kadr',
+    '07 · Dodatkowy kadr',
+    '08 · Dodatkowy kadr',
+    '09 · Dodatkowy kadr',
+    '10 · Dodatkowy kadr',
+    '11 · Dodatkowy kadr',
+    '12 · Dodatkowy kadr'
+  ];
 
   let playing = false;
   let exporting = false;
@@ -145,7 +159,7 @@
       thumb.src = objectUrls[index];
       thumb.alt = 'Obraz ' + (index + 1);
       const caption = document.createElement('small');
-      caption.textContent = 'Obraz ' + (index + 1) + ' · zmień';
+      caption.textContent = slotHints[index] + ' · zmień';
       label.append(thumb, caption, input);
 
       const remove = document.createElement('button');
@@ -165,7 +179,11 @@
       });
       host.append(label, remove);
     } else {
-      label.append('＋ ' + (index + 1), input);
+      const plus = document.createElement('span');
+      plus.textContent = '+';
+      const caption = document.createElement('small');
+      caption.textContent = slotHints[index];
+      label.append(plus, caption, input);
       host.append(label);
     }
 
