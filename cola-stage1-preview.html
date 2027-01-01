@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cola Studio — etap 1, podgląd ruchu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:#f4f1f3;font:15px system-ui}
+main{max-width:980px;margin:auto;padding:16px}
+h1{font-size:25px;margin:0 0 6px}
+p{color:#b6b0bd;margin:6px 0 14px}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(230px,.9fr);gap:16px;align-items:start}
+section{background:#1b1b22;border:1px solid #34313b;border-radius:14px;padding:14px}
+.preview{text-align:center}
+canvas{display:block;width:100%;max-width:540px;height:auto;aspect-ratio:3/4;background:#000;margin:auto;border-radius:8px}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+button{background:#e42d45;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit}
+button.secondary{background:#34313b}
+input[type=range]{width:100%;margin:12px 0 0}
+#clock{font-variant-numeric:tabular-nums;color:#c9c3cf}
+.asset{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #34313b}
+.asset:last-of-type{border-bottom:0}
+.thumb{width:58px;height:68px;background:#101014;border:1px dashed #66606c;border-radius:7px;display:grid;place-items:center;overflow:hidden;color:#a8a1ae}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.asset label{display:block;font-weight:600;margin-bottom:5px}
+.asset input{max-width:100%;width:100%;font-size:12px;color:#c9c3cf}
+.note{font-size:12px;color:#a9a2af;line-height:1.45}
+@media(max-width:680px){main{padding:10px}.layout{grid-template-columns:1fr}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Cola Studio · etap 1</h1>
+<p>Osobny podgląd pierwszej animacji. Oryginalna strona Cola Studio pozostaje bez zmian.</p>
+<div class="layout">
+<section class="preview">
+<canvas id="screen" width="810" height="1080" aria-label="Podgląd animacji czterech obrazów"></canvas>
+<input id="seek" type="range" min="0" max="3000" step="10" value="0" aria-label="Pozycja animacji">
+<div class="controls">
+<button id="play">▶ Odtwórz</button>
+<button id="reset" class="secondary">↺ Od początku</button>
+</div>
+<p id="clock">0.00 s / 3.00 s</p>
+</section>
+<section>
+<h2 style="margin:0 0 4px;font-size:19px">Obrazy</h2>
+<p class="note">Wybierz cztery własne obrazy, najlepiej PNG z przezroczystym tłem. Nie są dodawane żadne wygenerowane obiekty ani dekoracje.</p>
+<div id="assets">
+<div class="asset"><div class="thumb" id="thumb0">1</div><div><label for="file0">Lewy element z tyłu</label><input id="file0" type="file" accept="image/*"></div></div>
+<div class="asset"><div class="thumb" id="thumb1">2</div><div><label for="file1">Element środkowy</label><input id="file1" type="file" accept="image/*"></div></div>
+<div class="asset"><div class="thumb" id="thumb2">3</div><div><label for="file2">Element z prawej u góry</label><input id="file2" type="file" accept="image/*"></div></div>
+<div class="asset"><div class="thumb" id="thumb3">4</div><div><label for="file3">Element na pierwszym planie</label><input id="file3" type="file" accept="image/*"></div></div>
+</div>
+<p class="note">Ruch zaczyna się po krótkiej czarnej pauzie. Dwa obrazy wjeżdżają z lewej, dwa z prawej. Po ustawieniu pozostają nieruchome. Możesz przesunąć suwak, aby obejrzeć dowolną klatkę.</p>
+</section>
+</div>
+</main>
+<script>
+(function(){
+"use strict";
+const W=810,H=1080,DURATION=3000;
+const canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d");
+const seek=document.getElementById("seek");
+const playButton=document.getElementById("play");
+const resetButton=document.getElementById("reset");
+const clock=document.getElementById("clock");
+const images=[null,null,null,null];
+let time=0,playing=false,raf=0,lastNow=0;
+
+const layout=[
+  {x:.08,y:.43,w:.42,h:.46,fromX:-.34,fromY:.43,delay:930,duration:640},
+  {x:.35,y:.54,w:.48,h:.84,fromX:-.34,fromY:.54,delay:1080,duration:650},
+  {x:.82,y:.31,w:.54,h:.49,fromX:1.35,fromY:.31,delay:1220,duration:650},
+  {x:.69,y:.70,w:.52,h:.58,fromX:1.36,fromY:.70,delay:1380,duration:650}
+];
+
+function easeOutCubic(v){return 1-Math.pow(1-v,3)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function imagePosition(index,t){
+  const item=layout[index];
+  const p=clamp((t-item.delay)/item.duration,0,1);
+  const e=easeOutCubic(p);
+  return {x:item.fromX+(item.x-item.fromX)*e,y:item.fromY};
+}
+function drawImageFit(im,cx,cy,bw,bh){
+  const scale=Math.min(bw/im.width,bh/im.height);
+  const w=im.width*scale,h=im.height*scale;
+  ctx.drawImage(im,cx-w/2,cy-h/2,w,h);
+}
+function draw(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#000";
+  ctx.fillRect(0,0,W,H);
+  for(let i=0;i<images.length;i++){
+    const im=images[i];
+    if(!im)continue;
+    const pos=imagePosition(i,t);
+    const box=layout[i];
+    drawImageFit(im,pos.x*W,pos.y*H,box.w*W,box.h*H);
+  }
+  time=clamp(t,0,DURATION);
+  seek.value=String(Math.round(time));
+  clock.textContent=(time/1000).toFixed(2)+" s / 3.00 s";
+}
+function stop(){
+  playing=false;
+  cancelAnimationFrame(raf);
+  playButton.textContent="▶ Odtwórz";
+}
+function frame(now){
+  if(!playing)return;
+  if(!lastNow)lastNow=now;
+  const delta=now-lastNow;
+  lastNow=now;
+  const next=time+delta;
+  if(next>=DURATION){draw(DURATION);stop();return}
+  draw(next);
+  raf=requestAnimationFrame(frame);
+}
+function start(){
+  if(playing)return;
+  if(time>=DURATION)draw(0);
+  playing=true;
+  lastNow=0;
+  playButton.textContent="Ⅱ Pauza";
+  raf=requestAnimationFrame(frame);
+}
+playButton.addEventListener("click",function(){if(playing)stop();else start()});
+resetButton.addEventListener("click",function(){stop();draw(0)});
+seek.addEventListener("input",function(){stop();draw(Number(seek.value))});
+for(let i=0;i<4;i++){
+  const input=document.getElementById("file"+i);
+  input.addEventListener("change",function(event){
+    const file=event.target.files&&event.target.files[0];
+    if(!file)return;
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=function(){
+      if(images[i]&&images[i].src&&images[i].src.startsWith("blob:"))URL.revokeObjectURL(images[i].src);
+      images[i]=img;
+      const thumb=document.getElementById("thumb"+i);
+      thumb.textContent="";
+      const preview=document.createElement("img");
+      preview.src=url;
+      preview.alt="Podgląd obrazu "+(i+1);
+      thumb.appendChild(preview);
+      stop();
+      draw(time);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);input.value="";};
+    img.src=url;
+  });
+}
+draw(0);
+})();
+</script>
+</body>
+</html>
