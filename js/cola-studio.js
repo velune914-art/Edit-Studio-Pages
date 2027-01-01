@@ -33,7 +33,7 @@
     { start: 0.63, mode: 'hero', asset: 0, angle: -0.13, transition: 'whip' },
     { start: 1.27, mode: 'lineup', asset: 1, transition: 'zoom' },
     { start: 1.90, mode: 'pour', asset: 2, transition: 'whip' },
-    { start: 2.53, mode: 'hero', asset: 0, angle: 0.12, transition: 'flash' },
+    { start: 2.07, mode: 'collage', transition: 'whip' },
     { start: 3.17, mode: 'lineup', asset: 2, transition: 'whip' },
     { start: 3.83, mode: 'macro', asset: 0, angle: -0.08, transition: 'whip' },
     { start: 4.47, mode: 'pour', asset: 1, transition: 'flash' },
@@ -403,12 +403,51 @@
     if (img) drawProduct(target, img, W * 0.52, H * 0.53, W * 0.78, H * 0.80, 1.05, -0.11, 'rgba(255,44,44,.5)');
   }
 
+  function drawCollageImage(target, img, centerX, centerY, maxW, maxH) {
+    if (!img) return;
+    const size = containSize(img, maxW, maxH);
+    target.save();
+    target.drawImage(img, centerX - size.w / 2, centerY - size.h / 2, size.w, size.h);
+    target.restore();
+  }
+
+  // First reconstructed section: four supplied PNGs slide in from both sides.
+  // Entry times are absolute so seeking and export reproduce the same positions.
+  function drawCollage(target, t) {
+    target.fillStyle = '#050609';
+    target.fillRect(0, 0, W, H);
+
+    const list = assets();
+    const layers = [
+      { asset: 0, fromX: -W * 0.23, toX: W * 0.15, y: H * 0.51, maxW: W * 0.31, maxH: H * 0.58, start: 1.98, end: 2.38 },
+      { asset: 1, fromX: -W * 0.27, toX: W * 0.41, y: H * 0.57, maxW: W * 0.44, maxH: H * 0.62, start: 2.02, end: 2.52 },
+      { asset: 2, fromX: W * 1.24, toX: W * 0.70, y: H * 0.49, maxW: W * 0.47, maxH: H * 0.66, start: 2.03, end: 2.60 },
+      { asset: 3, fromX: W * 1.20, toX: W * 0.97, y: H * 0.55, maxW: W * 0.34, maxH: H * 0.60, start: 2.13, end: 2.70 }
+    ];
+
+    for (const layer of layers) {
+      const img = list[layer.asset];
+      if (!img) continue;
+      const progress = easeOut((t - layer.start) / (layer.end - layer.start));
+      const x = mix(layer.fromX, layer.toX, progress);
+      drawCollageImage(target, img, x, layer.y, layer.maxW, layer.maxH);
+    }
+  }
+
   function renderShot(target, shot, t, p, index) {
     const img = pick(shot.asset == null ? index : shot.asset);
-    background(target, shot.mode, t);
+    if (shot.mode === 'collage') {
+      target.fillStyle = '#050609';
+      target.fillRect(0, 0, W, H);
+    } else {
+      background(target, shot.mode, t);
+    }
     const pulse = 1 + 0.025 * Math.sin(p * Math.PI * 2);
     const drift = Math.sin(p * Math.PI) * 17;
     switch (shot.mode) {
+      case 'collage':
+        drawCollage(target, t);
+        break;
       case 'intro': {
         const light = target.createRadialGradient(W * 0.5, H * 0.52, 4, W * 0.5, H * 0.52, 400);
         light.addColorStop(0, 'rgba(235,31,45,.28)');
@@ -483,8 +522,8 @@
       default:
         drawProduct(target, img, W * 0.5, H * 0.5, W * 0.8, H * 0.8, 1, 0, 'rgba(225,35,45,.45)');
     }
-    drawVignette(target);
-    if (shot.mode !== 'intro' && shot.mode !== 'end') drawGrain(target, t, 0.18);
+    if (shot.mode !== 'collage') drawVignette(target);
+    if (shot.mode !== 'intro' && shot.mode !== 'end' && shot.mode !== 'collage') drawGrain(target, t, 0.18);
   }
 
   function drawVignette(target) {
@@ -623,19 +662,22 @@
     const end = index < shots.length - 1 ? shots[index + 1].start : DURATION;
     const progress = clamp((time - shot.start) / Math.max(0.001, end - shot.start), 0, 1);
 
-    if (index > 0 && time < shot.start + 0.105) {
+    if (index > 0 && time < shot.start + 0.105 && shot.mode !== 'collage') {
       const prev = shots[index - 1];
-      const prevStart = prev.start;
-      const prevEnd = shot.start;
       renderShot(ctxA, prev, time, 1, index - 1);
       renderShot(ctxB, shot, time, 0, index);
       const p = (time - (shot.start - 0.095)) / 0.20;
       drawTransition(ctx, bufferA, bufferB, shot.transition || 'flash', p);
-    } else if (index < shots.length - 1 && time > end - 0.095) {
+    } else if (
+      index < shots.length - 1 &&
+      time > end - (shots[index + 1].mode === 'collage' ? 0.14 : 0.095)
+    ) {
       const next = shots[index + 1];
       renderShot(ctxA, shot, time, 1, index);
       renderShot(ctxB, next, time, 0, index + 1);
-      const p = (time - (end - 0.095)) / 0.20;
+      const transitionStart = next.mode === 'collage' ? 0.14 : 0.095;
+      const transitionLength = next.mode === 'collage' ? 0.14 : 0.20;
+      const p = (time - (end - transitionStart)) / transitionLength;
       drawTransition(ctx, bufferA, bufferB, next.transition || 'flash', p);
     } else {
       renderShot(ctx, shot, time, progress, index);
