@@ -133,8 +133,11 @@
   function getImage(slotIndex, fallbackIndex) {
     if (slotIndex != null && images[slotIndex]) return images[slotIndex];
     if (fallbackIndex != null && images[fallbackIndex]) return images[fallbackIndex];
-    if (slotIndex != null && slotIndex < 3 && images[slotIndex]) return images[slotIndex];
-    return null;
+
+    // A missing scene type falls back to an available main source, never to black.
+    if (fallbackIndex === 2 || slotIndex === 2) return images[1] || images[0] || null;
+    if (fallbackIndex === 1 || slotIndex === 1) return images[0] || null;
+    return images.find(Boolean) || null;
   }
 
   function drawSlot(index) {
