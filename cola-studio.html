@@ -4,13 +4,81 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101014;color:#f4f1f3;font:15px system-ui}main{max-width:1050px;margin:auto;padding:20px}h1{margin:0;font-size:30px}p{color:#b6b0bd}section{background:#1b1b22;border:1px solid #34313b;border-radius:16px;padding:16px}.layout{display:grid;grid-template-columns: minmax(240px,1fr) minmax(230px,1fr);gap:16px}.preview{text-align:center}canvas{width:100%;max-width:405px;background:#08080b;border-radius:10px;display:block;margin:auto}button,.pick{background:#e42d45;color:white;border:0;border-radius:9px;padding:11px 15px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:default}.sub{background:#34313b}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.slot{background:#25232d;border:1px dashed #66606c;border-radius:9px;min-height:95px;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;overflow:hidden;text-align:center;padding:5px}.slot img{width:100%;height:72px;object-fit:contain}.slot input{display:none}small{color:#b6b0bd}#status{min-height:24px;color:#ffb6bf}input[type=range]{width:100%}a{color:#ff8796}@media(max-width:650px){.layout{grid-template-columns:1fr}main{padding:10px}}
 </style>
-<main><h1>Edit Studio</h1><p>Dodaj własne obrazy. Animacja wykorzystuje wyłącznie przesłane materiały, bez dorabiania obiektów, scen ani dekoracyjnych teł.</p>
-<div class="layout"><section class="preview"><canvas id="screen" width="810" height="1080"></canvas><p id="timecode">00:00.00 / 00:13.92</p>
+<main><h1>Edit Studio</h1><p>Wgraj wycięte obrazy PNG z przezroczystym tłem. Montaż i eksport odbywają się na urządzeniu.</p>
+<div class="layout"><section class="preview"><canvas id="screen" width="810" height="1080"></canvas>
 <input id="seek" type="range" min="0" max="418" value="0" aria-label="Pozycja filmu">
 <div class="row"><button id="play">▶ Odtwórz</button><button id="export" class="sub">⬇ Pobierz film</button></div><p id="status"></p></section>
-<section><h2>Obrazy</h2><small id="asset-count">0 / 12</small><p>Kolejność: 1. zbliżenie produktu, 2. mokre lub zimne ujęcie, 3. kompozycja kilku produktów. Sloty 4–12 to alternatywne ujęcia w tej samej kolejności: zbliżenie, zimne, kompozycja. Puste sloty korzystają z głównego obrazu danej kategorii. Obrazy nie są łączone w kolaże.</p>
+<section><h2>Obrazy</h2><p>Dodaj od 2 do 12 obrazów. Kliknij miejsce ponownie, aby zmienić plik.</p>
 <div id="slots" class="slots"></div><h3>Dźwięk</h3><p>Domyślny dźwięk jest już wczytany.</p>
 <audio id="audio" preload="auto" controls></audio><div class="row"><label class="pick sub">Zmień dźwięk<input id="sound" type="file" accept="audio/*,video/*" hidden></label></div>
-<p><small>Eksport: 25 FPS, zgodnie z klatkażem referencji. Zostaw kartę otwartą do końca zapisu.</small></p></section></div></main>
+<h3>Tło</h3><input id="color" type="color" value="#100b12"><p><small>Eksport trwa około długości filmu. Pozostaw kartę otwartą.</small></p></section></div></main>
 <script src="studio-audio.js"></script>
-<script src="js/cola-studio-engine.js?v=ce0d278e"></script></body></html>
+<script>
+const canvas=document.querySelector('#screen'),ctx=canvas.getContext('2d'),audio=document.querySelector('#audio');
+const seek=document.querySelector('#seek'),statusEl=document.querySelector('#status'),play=document.querySelector('#play'),exp=document.querySelector('#export');
+audio.src=window.STUDIO_AUDIO;const images=Array(12).fill(null);let playing=false,recording=false,raf=0;
+const W=810,H=1080,F=30,N=418;
+const beats=[40,58,75,96,105,116,133,150,173,195,207,228,246,256,265,286,303,321,329,348,360,378,390];
+const stars=Array.from({length:160},(_,i)=>[(i*173.37)%W,(i*257.91)%H,1+(i%3)*.35]);
+for(let i=0;i<12;i++){
+ const label=document.createElement('label');label.className='slot';label.innerHTML='＋ '+(i+1)+'<input type="file" accept="image/*">';
+ label.querySelector('input').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let im=await createImageBitmap(f);images[i]=im;label.replaceChildren();let th=document.createElement('canvas');th.width=90;th.height=72;let c=th.getContext('2d'),s=Math.min(90/im.width,72/im.height);c.drawImage(im,(90-im.width*s)/2,(72-im.height*s)/2,im.width*s,im.height*s);label.append(th,document.createTextNode('Obraz '+(i+1)),e.target);draw(+seek.value)}catch{statusEl.textContent='Nie można odczytać obrazu.'}};
+ document.querySelector('#slots').append(label)
+}
+document.querySelector('#sound').onchange=e=>{if(e.target.files[0]){audio.src=URL.createObjectURL(e.target.files[0]);audio.load()}};
+function smooth(p){p=Math.max(0,Math.min(1,p));return p*p*(3-2*p)}
+function scene(k,p){
+ let c=document.createElement('canvas');c.width=W;c.height=H;let g=c.getContext('2d');
+ g.fillStyle=document.querySelector('#color').value;g.fillRect(0,0,W,H);g.fillStyle='#534651';for(let [x,y,r] of stars){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ let list=images.filter(Boolean);if(!list.length){g.fillStyle='#b8aebd';g.font='28px system-ui';g.textAlign='center';g.fillText('Dodaj obrazy',W/2,H/2);return c}
+ function object(im,x,y,sz,angle){let s=Math.min(W*sz/im.width,H*.84/im.height);g.save();g.translate(x,y);g.rotate(angle);g.drawImage(im,-im.width*s/2,-im.height*s/2,im.width*s,im.height*s);g.restore()}
+ let q=smooth(p),sign=k%2?1:-1;
+ if(k%4===2&&list.length>2){
+ object(list[(k+1)%list.length],W*.50,H*.34,.68,sign*.08);
+ object(list[k%list.length],W*.50,H*.68,.70,-sign*(.08-.06*q));
+ }else object(list[k%list.length],W*(.5+sign*.025*(q-.5)),H*.5,.92,sign*(.09-.065*q));
+ return c
+}
+function draw(n){
+ let k=0;while(k<beats.length&&n>=beats[k])k++;
+ let start=k?beats[k-1]:0,end=k<beats.length?beats[k]:N;
+ let p=(n-start)/Math.max(1,end-start),cur=scene(k,p);
+ ctx.drawImage(cur,0,0);
+ if(k>0&&n-start<5){let t=smooth((n-start+1)/5),old=scene(k-1,1),dir=k%2?1:-1;
+ if(k%5===0){ctx.drawImage(cur,0,0);ctx.fillStyle='#fff4e8';ctx.globalAlpha=(1-t)*.65;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+ else if(k%4===0){ctx.drawImage(old,0,0);for(let j=0;j<4;j++){let h=H/4,dy=(1-t)*h*(j%2?1:-1);ctx.drawImage(cur,0,j*h,W,h,0,j*h+dy,W,h)}}
+ else{ctx.drawImage(old,-dir*t*W,0);ctx.drawImage(cur,dir*(1-t)*W,0)}
+ }
+ // Krzyż X narasta przed mocnym wejściem i szybko znika.
+ if(n>=176&&n<195){
+ let p=(n-176)/19,peak=.76,str=p<peak?smooth(p/peak):1-smooth((p-peak)/(1-peak));
+ if(p>=peak)ctx.drawImage(scene(k+1,0),0,0);
+ ctx.save();ctx.strokeStyle='#f4ecd8';ctx.lineWidth=Math.max(1,W*.65*str**3);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,H);ctx.moveTo(W,0);ctx.lineTo(0,H);ctx.stroke();
+ if(str>.97){ctx.fillStyle='rgba(255,250,230,.22)';ctx.fillRect(0,0,W,H)}ctx.restore();
+ }
+ if(n>=410){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,(n-409)/8)+')';ctx.fillRect(0,0,W,H)}
+}
+seek.oninput=()=>{audio.currentTime=Math.min(+seek.value/F,audio.duration||14);draw(+seek.value)};
+function tick(){if(!playing)return;let n=Math.min(N-1,Math.floor(audio.currentTime*F));seek.value=n;draw(n);if(audio.ended||audio.currentTime>=N/F){stop();return}raf=requestAnimationFrame(tick)}
+function stop(){playing=false;cancelAnimationFrame(raf);audio.pause();play.textContent='▶ Odtwórz'}
+play.onclick=async()=>{if(playing){stop();return}if(+seek.value>=N-2)audio.currentTime=0;else audio.currentTime=+seek.value/F;try{await audio.play();playing=true;play.textContent='Ⅱ Pauza';tick()}catch{statusEl.textContent='Nie można odtworzyć dźwięku.'}};
+exp.onclick=async()=>{
+ if(!images.some(Boolean)){statusEl.textContent='Najpierw dodaj obrazy.';return}
+ if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Eksport wymaga obsługiwanej przeglądarki Chrome lub Edge.';return}
+ stop();recording=true;exp.disabled=play.disabled=true;let ac,stream,rec;
+ try{
+ ac=new AudioContext();await ac.resume();let source=audio._source;if(!source){source=ac.createMediaElementSource(audio);audio._source=source;audio._ctx=ac}else{await ac.close();ac=audio._ctx}
+ let dest=ac.createMediaStreamDestination();source.connect(dest);source.connect(ac.destination);
+ stream=canvas.captureStream(F);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ let mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ if(!mime)throw Error('Brak formatu eksportu');
+ rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000});let chunks=[];
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{let blob=new Blob(chunks,{type:rec.mimeType});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='edit-studio.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();stream.getTracks().forEach(t=>t.stop());source.disconnect(dest);recording=false;exp.disabled=play.disabled=false;statusEl.textContent='Film gotowy.'};
+ audio.currentTime=0;draw(0);rec.start();await audio.play();let t=performance.now();
+ function frame(){let n=Math.min(N-1,Math.floor(audio.currentTime*F));seek.value=n;draw(n);statusEl.textContent='Eksport '+Math.round(n/N*100)+'%';if(n>=N-1||audio.ended||performance.now()-t>25000){audio.pause();rec.stop()}else requestAnimationFrame(frame)}frame()
+ }catch(e){if(rec&&rec.state==='recording')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());recording=false;exp.disabled=play.disabled=false;statusEl.textContent='Eksport nieudany: '+e.message}
+};
+draw(0);
+</script></html>
