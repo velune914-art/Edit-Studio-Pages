@@ -18,7 +18,6 @@
   const W = 810;
   const H = 1080;
   const FPS = 30;
-  const REQUIRED_ASSETS = 4;
   const TOTAL_FRAMES = 418;
   const DURATION = TOTAL_FRAMES / FPS;
   const images = Array(12).fill(null);
@@ -34,7 +33,7 @@
     { start: 0.63, mode: 'hero', asset: 0, angle: -0.13, transition: 'whip' },
     { start: 1.27, mode: 'lineup', asset: 1, transition: 'zoom' },
     { start: 1.90, mode: 'pour', asset: 2, transition: 'whip' },
-    { start: 2.0667, mode: 'collage', transition: 'whip' },
+    { start: 2.53, mode: 'hero', asset: 0, angle: 0.12, transition: 'flash' },
     { start: 3.17, mode: 'lineup', asset: 2, transition: 'whip' },
     { start: 3.83, mode: 'macro', asset: 0, angle: -0.08, transition: 'whip' },
     { start: 4.47, mode: 'pour', asset: 1, transition: 'flash' },
@@ -84,8 +83,8 @@
   function updateAssetCount() {
     const n = assets().length;
     if (countEl) countEl.textContent = n + ' / 12';
-    if (playBtn) playBtn.disabled = n < REQUIRED_ASSETS || exporting;
-    if (exportBtn) exportBtn.disabled = n < REQUIRED_ASSETS || exporting;
+    if (playBtn) playBtn.disabled = n < 2 || exporting;
+    if (exportBtn) exportBtn.disabled = n < 2 || exporting;
   }
 
   function drawSlot(index) {
@@ -108,10 +107,7 @@
     }
     const caption = document.createElement('span');
     caption.className = 'slot-caption';
-    const slotNames = ['Szklanka', 'Butelka', 'Nalewanie', 'Poziomy produkt'];
-    caption.textContent = index < 4
-      ? (images[index] ? slotNames[index] : 'Dodaj ' + slotNames[index])
-      : (images[index] ? 'Obraz ' + (index + 1) : 'Dodaj PNG ' + (index + 1));
+    caption.textContent = images[index] ? 'Obraz ' + (index + 1) : 'Dodaj PNG ' + (index + 1);
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/png,image/webp,image/jpeg';
@@ -407,70 +403,12 @@
     if (img) drawProduct(target, img, W * 0.52, H * 0.53, W * 0.78, H * 0.80, 1.05, -0.11, 'rgba(255,44,44,.5)');
   }
 
-  function drawCollageImage(target, img, centerX, centerY, maxW, maxH) {
-    if (!img) return;
-    const size = containSize(img, maxW, maxH);
-    target.save();
-    target.drawImage(img, centerX - size.w / 2, centerY - size.h / 2, size.w, size.h);
-    target.restore();
-  }
-
-  // First reconstructed section: four supplied image layers, sampled at 30 fps.
-  // Frame 62 (2.0667s) through frame 75 (2.5000s). Coordinates are normalized
-  // to the preview canvas, so the same motion is used in preview and export.
-  function drawCollage(target, t) {
-    target.fillStyle = '#050609';
-    target.fillRect(0, 0, W, H);
-
-    const motion = [
-      // [glassX, glassW, bottleX, bottleW, pourX, pourW, lowerX, lowerW]
-      [0.055,0.180, 0.340,0.420, 0.800,0.420, 0.070,0.180],
-      [0.065,0.200, 0.360,0.410, 0.810,0.410, 0.090,0.210],
-      [0.080,0.230, 0.380,0.400, 0.820,0.400, 0.110,0.240],
-      [0.090,0.250, 0.380,0.400, 0.830,0.400, 0.130,0.260],
-      [0.105,0.270, 0.390,0.390, 0.835,0.390, 0.150,0.290],
-      [0.120,0.290, 0.410,0.380, 0.840,0.380, 0.170,0.320],
-      [0.130,0.300, 0.420,0.370, 0.845,0.370, 0.180,0.340],
-      [0.140,0.310, 0.430,0.360, 0.850,0.360, 0.190,0.360],
-      [0.150,0.330, 0.440,0.350, 0.855,0.350, 0.200,0.380],
-      [0.160,0.340, 0.450,0.340, 0.860,0.340, 0.210,0.400],
-      [0.170,0.350, 0.460,0.330, 0.865,0.340, 0.210,0.410],
-      [0.180,0.360, 0.470,0.320, 0.870,0.340, 0.210,0.420],
-      [0.190,0.370, 0.480,0.310, 0.875,0.330, 0.210,0.420],
-      [0.190,0.370, 0.480,0.310, 0.875,0.330, 0.210,0.420]
-    ];
-
-    const frame = clamp(Math.round((t - 2.0667) * FPS), 0, motion.length - 1);
-    const m = motion[frame];
-
-    // Keep slot identities fixed. Empty slots are not silently replaced by
-    // whichever later image happens to be uploaded.
-    const glass = images[0];
-    const bottle = images[1];
-    const pouringCan = images[2];
-    const lowerProduct = images[3];
-
-    // Back-to-front order matches the overlaps in the reference.
-    drawCollageImage(target, bottle, W * m[2], H * 0.555, W * m[3], H * 0.735);
-    drawCollageImage(target, pouringCan, W * m[4], H * 0.515, W * m[5], H * 0.755);
-    drawCollageImage(target, glass, W * m[0], H * 0.565, W * m[1], H * 0.625);
-    drawCollageImage(target, lowerProduct, W * m[6], H * 0.865, W * m[7], H * 0.205);
-  }
-
   function renderShot(target, shot, t, p, index) {
     const img = pick(shot.asset == null ? index : shot.asset);
-    if (shot.mode === 'collage') {
-      target.fillStyle = '#050609';
-      target.fillRect(0, 0, W, H);
-    } else {
-      background(target, shot.mode, t);
-    }
+    background(target, shot.mode, t);
     const pulse = 1 + 0.025 * Math.sin(p * Math.PI * 2);
     const drift = Math.sin(p * Math.PI) * 17;
     switch (shot.mode) {
-      case 'collage':
-        drawCollage(target, t);
-        break;
       case 'intro': {
         const light = target.createRadialGradient(W * 0.5, H * 0.52, 4, W * 0.5, H * 0.52, 400);
         light.addColorStop(0, 'rgba(235,31,45,.28)');
@@ -545,8 +483,8 @@
       default:
         drawProduct(target, img, W * 0.5, H * 0.5, W * 0.8, H * 0.8, 1, 0, 'rgba(225,35,45,.45)');
     }
-    if (shot.mode !== 'collage') drawVignette(target);
-    if (shot.mode !== 'intro' && shot.mode !== 'end' && shot.mode !== 'collage') drawGrain(target, t, 0.18);
+    drawVignette(target);
+    if (shot.mode !== 'intro' && shot.mode !== 'end') drawGrain(target, t, 0.18);
   }
 
   function drawVignette(target) {
@@ -685,22 +623,19 @@
     const end = index < shots.length - 1 ? shots[index + 1].start : DURATION;
     const progress = clamp((time - shot.start) / Math.max(0.001, end - shot.start), 0, 1);
 
-    if (index > 0 && time < shot.start + 0.105 && shot.mode !== 'collage') {
+    if (index > 0 && time < shot.start + 0.105) {
       const prev = shots[index - 1];
+      const prevStart = prev.start;
+      const prevEnd = shot.start;
       renderShot(ctxA, prev, time, 1, index - 1);
       renderShot(ctxB, shot, time, 0, index);
       const p = (time - (shot.start - 0.095)) / 0.20;
       drawTransition(ctx, bufferA, bufferB, shot.transition || 'flash', p);
-    } else if (
-      index < shots.length - 1 &&
-      time > end - (shots[index + 1].mode === 'collage' ? 0.14 : 0.095)
-    ) {
+    } else if (index < shots.length - 1 && time > end - 0.095) {
       const next = shots[index + 1];
       renderShot(ctxA, shot, time, 1, index);
       renderShot(ctxB, next, time, 0, index + 1);
-      const transitionStart = next.mode === 'collage' ? 0.14 : 0.095;
-      const transitionLength = next.mode === 'collage' ? 0.14 : 0.20;
-      const p = (time - (end - transitionStart)) / transitionLength;
+      const p = (time - (end - 0.095)) / 0.20;
       drawTransition(ctx, bufferA, bufferB, next.transition || 'flash', p);
     } else {
       renderShot(ctx, shot, time, progress, index);
@@ -738,13 +673,13 @@
     ctx.fillText('COLA CUT', W / 2, H * 0.46);
     ctx.fillStyle = '#b7a9ad';
     ctx.font = '22px system-ui';
-    ctx.fillText('Dodaj 4 obrazy PNG w kolejności z opisu', W / 2, H * 0.52);
+    ctx.fillText('Dodaj minimum 2 obrazy PNG', W / 2, H * 0.52);
     ctx.font = '16px system-ui';
     ctx.fillText('Najlepiej puszka, butelka i szkło', W / 2, H * 0.56);
   }
 
   function drawCurrent() {
-    if (assets().length < REQUIRED_ASSETS) drawEmptyState();
+    if (assets().length < 2) drawEmptyState();
     else drawAt(+seek.value / FPS);
     updateReadout(+seek.value / FPS);
   }
@@ -801,8 +736,8 @@
 
   if (playBtn) {
     playBtn.addEventListener('click', async () => {
-      if (assets().length < REQUIRED_ASSETS) {
-        setStatus('Dodaj 4 obrazy w kolejności: szklanka, butelka, nalewająca puszka, poziomy produkt.');
+      if (assets().length < 2) {
+        setStatus('Dodaj co najmniej 2 obrazy przed odtwarzaniem.');
         return;
       }
       if (playing) {
@@ -857,15 +792,15 @@
 
   function setExporting(value) {
     exporting = value;
-    exportBtn.disabled = value || assets().length < REQUIRED_ASSETS;
-    playBtn.disabled = value || assets().length < REQUIRED_ASSETS;
+    exportBtn.disabled = value || assets().length < 2;
+    playBtn.disabled = value || assets().length < 2;
     if (value) playBtn.textContent = 'Renderowanie…';
     else playBtn.textContent = '▶ Odtwórz';
   }
 
   async function exportVideo() {
-    if (assets().length < REQUIRED_ASSETS) {
-      setStatus('Dodaj 4 obrazy w kolejności: szklanka, butelka, nalewająca puszka, poziomy produkt.');
+    if (assets().length < 2) {
+      setStatus('Dodaj co najmniej 2 obrazy przed eksportem.');
       return;
     }
     if (!canvas.captureStream || !window.MediaRecorder) {
