@@ -22,18 +22,18 @@
   const images = Array(12).fill(null);
   const objectUrls = Array(12).fill(null);
   const slotHints = [
-    '01 · Zbliżenie produktu',
-    '02 · Mokre / zimne ujęcie',
-    '03 · Kilka produktów',
-    '04 · Dodatkowy kadr',
-    '05 · Dodatkowy kadr',
-    '06 · Dodatkowy kadr',
-    '07 · Dodatkowy kadr',
-    '08 · Dodatkowy kadr',
-    '09 · Dodatkowy kadr',
-    '10 · Dodatkowy kadr',
-    '11 · Dodatkowy kadr',
-    '12 · Dodatkowy kadr'
+    '01 · Zbliżenie główne',
+    '02 · Mokre / zimne główne',
+    '03 · Kompozycja główna',
+    '04 · Zbliżenie alternatywne',
+    '05 · Mokre / zimne alternatywne',
+    '06 · Kompozycja alternatywna',
+    '07 · Zbliżenie alternatywne',
+    '08 · Mokre / zimne alternatywne',
+    '09 · Kompozycja alternatywna',
+    '10 · Zbliżenie alternatywne',
+    '11 · Mokre / zimne alternatywne',
+    '12 · Kompozycja alternatywna'
   ];
 
   let playing = false;
@@ -53,47 +53,47 @@
     { at: 1.44, asset: 1, type: 'full', startScale: 1.00, endScale: 1.04, angle: -0.025 },
     { at: 1.95, asset: 2, type: 'full', startScale: 1.02, endScale: 1.06, fx: 'whip' },
     { at: 2.07, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07 },
-    { at: 2.61, asset: 2, type: 'full', startScale: 1.05, endScale: 1.10, fx: 'whip' },
+    { at: 2.61, asset: 5, fallback: 2, type: 'full', startScale: 1.05, endScale: 1.10, fx: 'whip' },
     { at: 2.70, asset: 2, type: 'full', startScale: 1.08, endScale: 1.12 },
-    { at: 3.15, asset: 2, type: 'full', startScale: 1.04, endScale: 1.10 },
-    { at: 3.50, asset: 2, type: 'full', startScale: 1.08, endScale: 1.12 },
-    { at: 3.60, asset: 0, type: 'full', startScale: 1.04, endScale: 1.12, fx: 'whip' },
+    { at: 3.15, asset: 8, fallback: 2, type: 'full', startScale: 1.04, endScale: 1.10 },
+    { at: 3.50, asset: 11, fallback: 2, type: 'full', startScale: 1.08, endScale: 1.12 },
+    { at: 3.60, asset: 3, fallback: 0, type: 'full', startScale: 1.04, endScale: 1.12, fx: 'whip' },
     { at: 3.87, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16, angle: -0.035 },
-    { at: 4.41, asset: 0, type: 'full', startScale: 1.16, endScale: 1.19 },
-    { at: 4.50, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 4.41, asset: 6, fallback: 0, type: 'full', startScale: 1.16, endScale: 1.19 },
+    { at: 4.50, asset: 4, fallback: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
     { at: 4.59, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
-    { at: 5.08, asset: 1, type: 'full', startScale: 1.06, endScale: 1.10 },
-    { at: 5.13, asset: 2, type: 'full', startScale: 1.00, endScale: 1.05, fx: 'whip' },
-    { at: 5.22, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07 },
-    { at: 5.67, asset: 1, type: 'full', startScale: 1.02, endScale: 1.06, fx: 'whip' },
+    { at: 5.08, asset: 7, fallback: 1, type: 'full', startScale: 1.06, endScale: 1.10 },
+    { at: 5.13, asset: 5, fallback: 2, type: 'full', startScale: 1.00, endScale: 1.05, fx: 'whip' },
+    { at: 5.22, asset: 8, fallback: 2, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 5.67, asset: 10, fallback: 1, type: 'full', startScale: 1.02, endScale: 1.06, fx: 'whip' },
     { at: 5.76, asset: 1, type: 'full', startScale: 1.02, endScale: 1.06 },
-    { at: 6.30, asset: 0, type: 'full', startScale: 1.10, endScale: 1.16, fx: 'whip' },
-    { at: 6.39, asset: 0, type: 'full', startScale: 1.12, endScale: 1.17, angle: -0.035 },
-    { at: 6.93, asset: 0, type: 'full', startScale: 1.16, endScale: 1.19 },
-    { at: 7.02, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
-    { at: 7.11, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
-    { at: 7.56, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
-    { at: 7.65, asset: 2, type: 'full', startScale: 1.04, endScale: 1.09 },
-    { at: 8.19, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
-    { at: 8.28, asset: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
-    { at: 8.64, asset: 0, type: 'full', startScale: 1.08, endScale: 1.15, fx: 'whip' },
-    { at: 8.73, asset: 0, type: 'full', startScale: 1.10, endScale: 1.16 },
-    { at: 8.91, asset: 0, type: 'full', startScale: 1.14, endScale: 1.22 },
-    { at: 9.45, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
-    { at: 9.54, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
-    { at: 10.08, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
-    { at: 10.17, asset: 2, type: 'full', startScale: 1.04, endScale: 1.09 },
-    { at: 10.71, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
-    { at: 10.80, asset: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
-    { at: 11.34, asset: 0, type: 'full', startScale: 1.04, endScale: 1.10, fx: 'whip' },
-    { at: 11.40, asset: 0, type: 'full', startScale: 1.06, endScale: 1.12, fx: 'halftone' },
-    { at: 11.70, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
+    { at: 6.30, asset: 6, fallback: 0, type: 'full', startScale: 1.10, endScale: 1.16, fx: 'whip' },
+    { at: 6.39, asset: 9, fallback: 0, type: 'full', startScale: 1.12, endScale: 1.17, angle: -0.035 },
+    { at: 6.93, asset: 3, fallback: 0, type: 'full', startScale: 1.16, endScale: 1.19 },
+    { at: 7.02, asset: 7, fallback: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 7.11, asset: 4, fallback: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 7.56, asset: 8, fallback: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 7.65, asset: 5, fallback: 2, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 8.19, asset: 10, fallback: 1, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 8.28, asset: 4, fallback: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 8.64, asset: 9, fallback: 0, type: 'full', startScale: 1.08, endScale: 1.15, fx: 'whip' },
+    { at: 8.73, asset: 3, fallback: 0, type: 'full', startScale: 1.10, endScale: 1.16 },
+    { at: 8.91, asset: 6, fallback: 0, type: 'full', startScale: 1.14, endScale: 1.22 },
+    { at: 9.45, asset: 9, fallback: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
+    { at: 9.54, asset: 10, fallback: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 10.08, asset: 11, fallback: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 10.17, asset: 5, fallback: 2, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 10.71, asset: 7, fallback: 1, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 10.80, asset: 4, fallback: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 11.34, asset: 3, fallback: 0, type: 'full', startScale: 1.04, endScale: 1.10, fx: 'whip' },
+    { at: 11.40, asset: 6, fallback: 0, type: 'full', startScale: 1.06, endScale: 1.12, fx: 'halftone' },
+    { at: 11.70, asset: 9, fallback: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
     { at: 11.97, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
-    { at: 12.02, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
-    { at: 12.06, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
-    { at: 12.60, asset: 2, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
-    { at: 12.69, asset: 2, type: 'full', startScale: 1.02, endScale: 1.08 },
-    { at: 13.20, asset: 2, type: 'full', startScale: 1.04, endScale: 1.08 }
+    { at: 12.02, asset: 10, fallback: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 12.06, asset: 4, fallback: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 12.60, asset: 11, fallback: 2, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 12.69, asset: 5, fallback: 2, type: 'full', startScale: 1.02, endScale: 1.08 },
+    { at: 13.20, asset: 8, fallback: 2, type: 'full', startScale: 1.04, endScale: 1.08 }
   ];
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -128,19 +128,13 @@
     if (exportBtn) exportBtn.disabled = count < 2 || exporting;
   }
 
-  // Never cycle an image around the list. A missing slot resolves to the nearest
-  // next uploaded source, then the nearest previous one. It is never duplicated into a collage.
-  function getImage(slotIndex) {
-    if (slotIndex == null) return null;
-    if (images[slotIndex]) return images[slotIndex];
-
-    for (let i = slotIndex + 1; i < images.length; i++) {
-      if (images[i]) return images[i];
-    }
-    for (let i = slotIndex - 1; i >= 0; i--) {
-      if (images[i]) return images[i];
-    }
-    return images.find(Boolean) || null;
+  // Each alternate slot belongs to one fixed role. Missing alternates fall back
+  // only to that role's main source, never to an unrelated image.
+  function getImage(slotIndex, fallbackIndex) {
+    if (slotIndex != null && images[slotIndex]) return images[slotIndex];
+    if (fallbackIndex != null && images[fallbackIndex]) return images[fallbackIndex];
+    if (slotIndex != null && slotIndex < 3 && images[slotIndex]) return images[slotIndex];
+    return null;
   }
 
   function drawSlot(index) {
@@ -266,7 +260,7 @@
       return;
     }
 
-    const image = getImage(shot.asset);
+    const image = getImage(shot.asset, shot.fallback);
     if (!image) {
       target.restore();
       return;
