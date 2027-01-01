@@ -4,13 +4,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101014;color:#f4f1f3;font:15px system-ui}main{max-width:1050px;margin:auto;padding:20px}h1{margin:0;font-size:30px}p{color:#b6b0bd}section{background:#1b1b22;border:1px solid #34313b;border-radius:16px;padding:16px}.layout{display:grid;grid-template-columns: minmax(240px,1fr) minmax(230px,1fr);gap:16px}.preview{text-align:center}canvas{width:100%;max-width:405px;background:#08080b;border-radius:10px;display:block;margin:auto}button,.pick{background:#e42d45;color:white;border:0;border-radius:9px;padding:11px 15px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:default}.sub{background:#34313b}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.slot{background:#25232d;border:1px dashed #66606c;border-radius:9px;min-height:95px;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;overflow:hidden;text-align:center;padding:5px}.slot img{width:100%;height:72px;object-fit:contain}.slot input{display:none}small{color:#b6b0bd}#status{min-height:24px;color:#ffb6bf}input[type=range]{width:100%}a{color:#ff8796}@media(max-width:650px){.layout{grid-template-columns:1fr}main{padding:10px}}
 </style>
-<main><h1>Edit Studio</h1><p>Dodaj własne obrazy PNG. Animacja korzysta wyłącznie z Twoich plików, bez generowania obiektów, scen ani teł.</p>
-<div class="layout"><section class="preview"><canvas id="screen" width="810" height="1080"></canvas><p id="timecode">00:00.00 / 00:13.93</p>
+<main><h1>Edit Studio</h1><p>Dodaj własne obrazy. Animacja wykorzystuje wyłącznie przesłane materiały, bez dorabiania obiektów, scen ani dekoracyjnych teł.</p>
+<div class="layout"><section class="preview"><canvas id="screen" width="810" height="1080"></canvas><p id="timecode">00:00.00 / 00:13.92</p>
 <input id="seek" type="range" min="0" max="418" value="0" aria-label="Pozycja filmu">
 <div class="row"><button id="play">▶ Odtwórz</button><button id="export" class="sub">⬇ Pobierz film</button></div><p id="status"></p></section>
-<section><h2>Obrazy</h2><small id="asset-count">0 / 12</small><p>Dodaj od 2 do 12 obrazów. Kolejność plików decyduje o kolejności ujęć. Kliknij ponownie, aby zmienić plik.</p>
+<section><h2>Obrazy</h2><small id="asset-count">0 / 12</small><p>Ważna kolejność: 1. zbliżenie produktu, 2. mokre lub zimne ujęcie, 3. kompozycja kilku produktów. Dalsze sloty służą do dodatkowych ujęć. Nie są łączone w sztuczne kolaże.</p>
 <div id="slots" class="slots"></div><h3>Dźwięk</h3><p>Domyślny dźwięk jest już wczytany.</p>
 <audio id="audio" preload="auto" controls></audio><div class="row"><label class="pick sub">Zmień dźwięk<input id="sound" type="file" accept="audio/*,video/*" hidden></label></div>
-<h3>Jednolity kolor pod przezroczystymi obrazami</h3><input id="color" type="color" value="#000000"><p><small>Eksport trwa około długości filmu. Pozostaw kartę otwartą.</small></p></section></div></main>
+<p><small>Eksport: 25 FPS, zgodnie z klatkażem referencji. Zostaw kartę otwartą do końca zapisu.</small></p></section></div></main>
 <script src="studio-audio.js"></script>
 <script src="js/cola-studio-engine.js?v=f1b1462"></script></body></html>
