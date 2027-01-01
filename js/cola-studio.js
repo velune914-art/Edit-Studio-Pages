@@ -3,13 +3,12 @@
 
   const canvas = document.getElementById('screen');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: true });
   const audio = document.getElementById('audio');
   const seek = document.getElementById('seek');
   const statusEl = document.getElementById('status');
   const playBtn = document.getElementById('play');
   const exportBtn = document.getElementById('export');
-  const colorInput = document.getElementById('color');
   const slotsRoot = document.getElementById('slots');
   const countEl = document.getElementById('asset-count');
   const timeEl = document.getElementById('timecode');
@@ -158,50 +157,8 @@
     img.src = url;
   }
 
-  function background(target, mode, t) {
-    const base = colorInput ? colorInput.value : '#07090d';
-    const dark = mode === 'ice' ? '#06131b' : '#080609';
-    const grad = target.createLinearGradient(0, 0, W * 0.8, H);
-    if (mode === 'ice') {
-      grad.addColorStop(0, '#07151f');
-      grad.addColorStop(0.52, '#102c39');
-      grad.addColorStop(1, '#03070c');
-    } else if (mode === 'halftone' || mode === 'end') {
-      grad.addColorStop(0, '#20080d');
-      grad.addColorStop(0.5, '#080508');
-      grad.addColorStop(1, '#020204');
-    } else {
-      grad.addColorStop(0, base || dark);
-      grad.addColorStop(0.55, '#100b10');
-      grad.addColorStop(1, '#020204');
-    }
-    target.fillStyle = grad;
-    target.fillRect(0, 0, W, H);
-
-    const glow = target.createRadialGradient(W * 0.52, H * 0.47, 30, W * 0.52, H * 0.47, H * 0.75);
-    glow.addColorStop(0, mode === 'ice' ? 'rgba(77,177,208,.20)' : 'rgba(172,29,39,.17)');
-    glow.addColorStop(0.5, 'rgba(45,17,22,.08)');
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    target.fillStyle = glow;
-    target.fillRect(0, 0, W, H);
-
-    drawBokeh(target, t, mode === 'ice');
-  }
-
-  function drawBokeh(target, t, cold) {
-    target.save();
-    for (let i = 0; i < 38; i++) {
-      const x = fract(i * 0.6180339887 + 0.17) * W;
-      const y = fract(i * 0.754877666 + 0.07 + t * (0.008 + (i % 4) * 0.002)) * H;
-      const r = 1.2 + (i % 5) * 1.55;
-      const a = 0.05 + (i % 4) * 0.025;
-      target.globalAlpha = a;
-      target.fillStyle = cold ? (i % 3 ? '#d6f7ff' : '#4fb3d0') : (i % 4 ? '#f5a64f' : '#e6333b');
-      target.beginPath();
-      target.arc(x, y, r, 0, Math.PI * 2);
-      target.fill();
-    }
-    target.restore();
+  function clearFrame(target) {
+    target.clearRect(0, 0, W, H);
   }
 
   function containSize(img, maxW, maxH) {
@@ -216,10 +173,7 @@
     target.translate(x, y);
     target.rotate(angle || 0);
     target.globalAlpha = alpha == null ? 1 : alpha;
-    target.shadowColor = glow || 'rgba(230,34,48,.46)';
-    target.shadowBlur = 34;
     target.drawImage(img, -size.w * scale / 2, -size.h * scale / 2, size.w * scale, size.h * scale);
-    target.shadowBlur = 0;
     target.restore();
   }
 
@@ -229,283 +183,65 @@
     target.save();
     target.translate(x, y);
     target.rotate(angle || 0);
-    target.shadowColor = 'rgba(224,26,43,.5)';
-    target.shadowBlur = 44;
     target.drawImage(img, -size.w * scale / 2, -size.h * scale / 2, size.w * scale, size.h * scale);
     target.restore();
   }
 
-  function drawGlass(target, x, y, width, height, fillLevel, cold) {
-    target.save();
-    target.translate(x, y);
-    const top = -height / 2;
-    const bottom = height / 2;
-    target.beginPath();
-    target.moveTo(-width * 0.46, top);
-    target.lineTo(width * 0.46, top);
-    target.lineTo(width * 0.32, bottom);
-    target.quadraticCurveTo(0, bottom + 12, -width * 0.32, bottom);
-    target.closePath();
-    target.fillStyle = 'rgba(180,225,236,.055)';
-    target.fill();
-    target.strokeStyle = 'rgba(223,246,255,.62)';
-    target.lineWidth = 3;
-    target.stroke();
-    target.beginPath();
-    target.moveTo(-width * 0.39, top + 8);
-    target.lineTo(width * 0.39, top + 8);
-    target.strokeStyle = 'rgba(255,255,255,.52)';
-    target.lineWidth = 5;
-    target.stroke();
-    const levelY = mix(bottom - 8, top + 35, clamp(fillLevel, 0.15, 0.85));
-    target.save();
-    target.beginPath();
-    target.moveTo(-width * 0.38, levelY);
-    target.lineTo(width * 0.38, levelY);
-    target.lineTo(width * 0.31, bottom - 8);
-    target.quadraticCurveTo(0, bottom, -width * 0.31, bottom - 8);
-    target.closePath();
-    const liquid = target.createLinearGradient(0, levelY, 0, bottom);
-    liquid.addColorStop(0, cold ? 'rgba(200,245,255,.43)' : 'rgba(238,164,50,.87)');
-    liquid.addColorStop(0.28, cold ? 'rgba(38,111,147,.68)' : 'rgba(142,57,17,.92)');
-    liquid.addColorStop(1, 'rgba(36,12,8,.95)');
-    target.fillStyle = liquid;
-    target.fill();
-    target.restore();
-    target.globalAlpha = 0.58;
-    target.fillStyle = '#fff';
-    target.fillRect(-width * 0.32, top + 22, 4, height * 0.45);
-    target.restore();
-  }
-
-  function drawPour(target, t, p, x, y, scale) {
-    target.save();
-    const flow = 0.5 + 0.5 * Math.sin(t * 11);
-    const startX = x + 36 * Math.sin(t * 2.7);
-    const startY = y - H * 0.32;
-    const endX = x + 16 * Math.sin(t * 3.1);
-    const endY = y + H * 0.15;
-    target.lineCap = 'round';
-    target.beginPath();
-    target.moveTo(startX, startY);
-    target.bezierCurveTo(startX + 30, startY + H * 0.18, endX - 36, endY - H * 0.12, endX, endY);
-    const liquid = target.createLinearGradient(startX, startY, endX, endY);
-    liquid.addColorStop(0, 'rgba(255,194,81,.25)');
-    liquid.addColorStop(0.38, 'rgba(213,107,27,.95)');
-    liquid.addColorStop(0.75, 'rgba(110,44,13,.95)');
-    liquid.addColorStop(1, 'rgba(255,193,78,.75)');
-    target.strokeStyle = liquid;
-    target.lineWidth = 10 + flow * 5;
-    target.shadowColor = 'rgba(246,133,33,.75)';
-    target.shadowBlur = 18;
-    target.stroke();
-    target.shadowBlur = 0;
-    target.beginPath();
-    target.moveTo(startX - 2, startY);
-    target.bezierCurveTo(startX + 20, startY + H * 0.17, endX - 24, endY - H * 0.13, endX - 2, endY);
-    target.strokeStyle = 'rgba(255,222,145,.65)';
-    target.lineWidth = 2.5;
-    target.stroke();
-    target.restore();
-  }
-
-  function drawSplash(target, x, y, t, cold, strength) {
-    target.save();
-    const n = 52;
-    for (let i = 0; i < n; i++) {
-      const seed = i * 12.9898;
-      const angle = (i / n) * Math.PI * 2 + Math.sin(t * 1.3 + i) * 0.08;
-      const wave = 0.55 + 0.45 * Math.sin(t * 5 + i * 0.73);
-      const radius = (70 + (i % 8) * 19) * (0.72 + strength * 0.32) * wave;
-      const px = x + Math.cos(angle) * radius * 1.1;
-      const py = y + Math.sin(angle) * radius * 0.60 + Math.sin(t * 2 + seed) * 8;
-      const r = 1.5 + (i % 5) * 1.25;
-      target.globalAlpha = 0.20 + (i % 4) * 0.11;
-      target.fillStyle = cold ? '#c8f5ff' : (i % 3 ? '#f6bc63' : '#f8ead1');
-      target.beginPath();
-      target.arc(px, py, r, 0, Math.PI * 2);
-      target.fill();
-    }
-    target.globalAlpha = 0.34;
-    target.strokeStyle = cold ? '#a9efff' : '#f5b75b';
-    target.lineWidth = 3;
-    for (let j = 0; j < 5; j++) {
-      const rx = 90 + j * 27 + Math.sin(t * 2 + j) * 10;
-      const ry = 30 + j * 11;
-      target.beginPath();
-      target.ellipse(x, y, rx, ry, (j % 2 ? -1 : 1) * 0.15, Math.PI * 1.05, Math.PI * 1.95);
-      target.stroke();
-    }
-    target.restore();
-  }
-
-  function drawGlassAndPour(target, t, p, cold) {
-    drawGlass(target, W * 0.52, H * 0.70, 235, 400, 0.64 + 0.08 * Math.sin(t * 2), cold);
-    drawPour(target, t, p, W * 0.52, H * 0.43, 1);
-    drawSplash(target, W * 0.52, H * 0.73, t, cold, 0.9);
-  }
-
-  function drawPanels(target, t, assetOffset) {
-    const gutter = 13;
-    target.save();
-    target.fillStyle = '#020204';
-    target.fillRect(0, 0, W, H);
-    const items = [pick(assetOffset), pick(assetOffset + 1), pick(assetOffset + 2)].filter(Boolean);
-    const widths = [W * 0.34, W * 0.32, W * 0.34];
-    let x = 0;
-    items.forEach((img, i) => {
-      const w = widths[i] || W / 3;
-      target.save();
-      target.beginPath();
-      target.rect(x + gutter / 2, 0, w - gutter, H);
-      target.clip();
-      backgroundPanel(target, i, t);
-      drawProduct(target, img, x + w / 2, H * (0.49 + 0.025 * Math.sin(t * 2 + i)), w * 0.94, H * 0.74, 1.08, (i - 1) * 0.10, 'rgba(231,38,47,.5)');
-      target.restore();
-      x += w;
-    });
-    target.restore();
-  }
-
-  function backgroundPanel(target, index, t) {
-    const g = target.createLinearGradient(0, 0, W * 0.4, H);
-    g.addColorStop(0, index === 1 ? '#17262c' : '#1b0d12');
-    g.addColorStop(1, '#030305');
-    target.fillStyle = g;
-    target.fillRect(0, 0, W, H);
-    target.globalAlpha = 0.25;
-    target.fillStyle = index === 1 ? '#7ec3d7' : '#db333a';
-    target.beginPath();
-    target.arc(W * (0.18 + index * 0.32), H * 0.34, 160 + index * 20, 0, Math.PI * 2);
-    target.fill();
-    target.globalAlpha = 1;
-  }
-
-  function drawHalftone(target, t, img) {
-    const g = target.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#8e111d');
-    g.addColorStop(0.42, '#31090f');
-    g.addColorStop(1, '#040406');
-    target.fillStyle = g;
-    target.fillRect(0, 0, W, H);
-    target.save();
-    target.globalAlpha = 0.23;
-    target.fillStyle = '#f2d5cb';
-    for (let y = 0; y < H; y += 17) {
-      for (let x = 0; x < W; x += 17) {
-        const r = 1.2 + 1.4 * (0.5 + 0.5 * Math.sin(x * 0.025 + y * 0.02 + t * 5));
-        target.beginPath();
-        target.arc(x, y, r, 0, Math.PI * 2);
-        target.fill();
-      }
-    }
-    target.restore();
-    if (img) drawProduct(target, img, W * 0.52, H * 0.53, W * 0.78, H * 0.80, 1.05, -0.11, 'rgba(255,44,44,.5)');
-  }
-
   function renderShot(target, shot, t, p, index) {
+    target.clearRect(0, 0, W, H);
     const img = pick(shot.asset == null ? index : shot.asset);
-    background(target, shot.mode, t);
     const pulse = 1 + 0.025 * Math.sin(p * Math.PI * 2);
     const drift = Math.sin(p * Math.PI) * 17;
+
+    // Tylko obrazy przesłane przez użytkownika. Bez generowanego tła,
+    // kubków, szkła, nalewania, kropli i dodatkowych rekwizytów.
     switch (shot.mode) {
-      case 'intro': {
-        const light = target.createRadialGradient(W * 0.5, H * 0.52, 4, W * 0.5, H * 0.52, 400);
-        light.addColorStop(0, 'rgba(235,31,45,.28)');
-        light.addColorStop(1, 'rgba(0,0,0,0)');
-        target.fillStyle = light;
-        target.fillRect(0, 0, W, H);
-        if (img) drawProduct(target, img, W * 0.5, H * 0.52, W * 0.65, H * 0.68, 0.82 + p * 0.20, -0.10, 'rgba(236,28,44,.5)', smooth(p));
+      case 'intro':
+        drawProduct(target, img, W * 0.5, H * 0.5, W * 0.74, H * 0.84,
+          0.88 + p * 0.12, shot.angle || 0, null, smooth(p));
         break;
-      }
-      case 'hero': {
-        drawProduct(target, img, W * 0.51 + drift, H * 0.49, W * 0.79, H * 0.84, pulse * (0.98 + p * 0.10), shot.angle || 0, 'rgba(224,35,48,.58)');
-        drawSplash(target, W * 0.5, H * 0.72, t, false, 0.36);
-        break;
-      }
       case 'lineup': {
         const a = pick(shot.asset == null ? 0 : shot.asset);
         const b = pick((shot.asset == null ? 1 : shot.asset) + 1);
         const c = pick((shot.asset == null ? 2 : shot.asset) + 2);
         if (a && b && c && assets().length > 2) {
-          drawProduct(target, a, W * 0.23, H * 0.54, W * 0.42, H * 0.64, 0.95, -0.13, 'rgba(236,33,45,.4)');
-          drawProduct(target, b, W * 0.52, H * 0.49, W * 0.46, H * 0.77, 1.08, 0.02, 'rgba(240,45,43,.48)');
-          drawProduct(target, c, W * 0.80, H * 0.55, W * 0.39, H * 0.60, 0.90, 0.13, 'rgba(236,33,45,.4)');
+          drawProduct(target, a, W * 0.22, H * 0.52, W * 0.40, H * 0.68, 0.96, -0.10, null);
+          drawProduct(target, b, W * 0.52, H * 0.49, W * 0.43, H * 0.78, 1.04, 0, null);
+          drawProduct(target, c, W * 0.81, H * 0.53, W * 0.38, H * 0.66, 0.94, 0.10, null);
         } else {
-          drawProduct(target, a, W * 0.38, H * 0.51, W * 0.61, H * 0.80, 0.97, -0.11, 'rgba(236,33,45,.46)');
-          drawProduct(target, b, W * 0.70, H * 0.60, W * 0.49, H * 0.63, 0.82, 0.12, 'rgba(236,33,45,.4)');
+          drawProduct(target, a, W * 0.35, H * 0.50, W * 0.60, H * 0.82, 0.98, -0.07, null);
+          drawProduct(target, b, W * 0.70, H * 0.55, W * 0.47, H * 0.70, 0.88, 0.09, null);
         }
-        drawSplash(target, W * 0.5, H * 0.76, t, false, 0.58);
         break;
       }
-      case 'pour': {
-        drawProduct(target, img, W * 0.68, H * 0.28 + drift, W * 0.55, H * 0.55, 0.94 + p * 0.07, 0.43 + (shot.angle || 0), 'rgba(238,37,42,.5)');
-        drawGlassAndPour(target, t, p, false);
+      case 'macro':
+        drawMacro(target, img, W * (0.5 + 0.02 * Math.sin(t * 2)), H * 0.5,
+          1.12 + 0.14 * easeOut(p), shot.angle || 0);
         break;
-      }
-      case 'macro': {
-        drawMacro(target, img, W * (0.52 + 0.025 * Math.sin(t * 2)), H * 0.49, 1.16 + 0.12 * easeOut(p), shot.angle || 0);
-        drawSplash(target, W * 0.52, H * 0.76, t, false, 0.52);
+      case 'pour':
+        drawProduct(target, img, W * 0.5 + drift, H * 0.5, W * 0.86, H * 0.91,
+          pulse * (1.02 + p * 0.08), shot.angle || 0, null);
         break;
-      }
-      case 'splash': {
-        drawGlass(target, W * 0.50, H * 0.65, 275, 430, 0.62, false);
-        drawProduct(target, img, W * 0.54, H * 0.39, W * 0.62, H * 0.56, 1.0, -0.25, 'rgba(236,36,39,.55)');
-        drawPour(target, t, p, W * 0.50, H * 0.47, 1);
-        drawSplash(target, W * 0.50, H * 0.70, t, false, 1.0);
+      case 'splash':
+        drawProduct(target, img, W * 0.5 + drift * 1.3, H * 0.5, W * 0.90, H * 0.94,
+          0.94 + 0.12 * easeOut(p), shot.angle || -0.06, null);
         break;
-      }
-      case 'ice': {
-        drawSplash(target, W * 0.5, H * 0.69, t, true, 1.1);
-        drawProduct(target, img, W * 0.50 + drift, H * 0.47, W * 0.76, H * 0.80, 1.07 + p * 0.06, shot.angle || -0.08, 'rgba(79,193,220,.44)');
-        for (let i = 0; i < 22; i++) {
-          const x = fract(i * 0.342 + t * 0.012) * W;
-          const y = fract(i * 0.721 - t * 0.021) * H;
-          target.globalAlpha = 0.12 + (i % 4) * 0.06;
-          target.strokeStyle = '#d7f8ff';
-          target.lineWidth = 2;
-          target.beginPath();
-          target.arc(x, y, 4 + (i % 4) * 3, 0, Math.PI * 2);
-          target.stroke();
-        }
-        target.globalAlpha = 1;
+      case 'ice':
+        drawProduct(target, img, W * 0.5 - drift, H * 0.5, W * 0.82, H * 0.90,
+          1.02 + p * 0.08, shot.angle || 0.05, null);
         break;
-      }
       case 'halftone':
-        drawHalftone(target, t, img);
+        drawProduct(target, img, W * 0.5, H * 0.5, W * 0.88, H * 0.92,
+          1.02 + 0.03 * Math.sin(p * Math.PI), shot.angle || 0, null);
         break;
-      case 'end': {
-        drawPanels(target, t, shot.asset || 0);
-        target.fillStyle = 'rgba(0,0,0,' + smooth(p) + ')';
-        target.fillRect(0, 0, W, H);
+      case 'end':
+        drawProduct(target, img, W * 0.5, H * 0.5, W * 0.82, H * 0.90,
+          1, shot.angle || 0, null, 1 - smooth(p));
         break;
-      }
       default:
-        drawProduct(target, img, W * 0.5, H * 0.5, W * 0.8, H * 0.8, 1, 0, 'rgba(225,35,45,.45)');
+        drawProduct(target, img, W * 0.5, H * 0.5, W * 0.82, H * 0.90,
+          1, shot.angle || 0, null);
     }
-    drawVignette(target);
-    if (shot.mode !== 'intro' && shot.mode !== 'end') drawGrain(target, t, 0.18);
-  }
-
-  function drawVignette(target) {
-    const g = target.createRadialGradient(W * 0.5, H * 0.46, H * 0.17, W * 0.5, H * 0.49, H * 0.72);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(0.72, 'rgba(0,0,0,.10)');
-    g.addColorStop(1, 'rgba(0,0,0,.73)');
-    target.fillStyle = g;
-    target.fillRect(0, 0, W, H);
-  }
-
-  function drawGrain(target, t, opacity) {
-    target.save();
-    target.globalAlpha = opacity;
-    for (let i = 0; i < 115; i++) {
-      const x = fract(i * 0.754877666 + t * (i % 2 ? 0.13 : -0.09)) * W;
-      const y = fract(i * 0.569840291 + t * (i % 3 ? -0.11 : 0.07)) * H;
-      target.fillStyle = i % 2 ? '#f4e7d8' : '#0a0808';
-      target.fillRect(x, y, 1 + (i % 2), 1 + (i % 2));
-    }
-    target.restore();
   }
 
   const bufferA = document.createElement('canvas');
@@ -517,6 +253,7 @@
 
   function drawTransition(target, prevCanvas, nextCanvas, type, p) {
     p = smooth(p);
+    target.clearRect(0, 0, W, H);
     target.save();
     if (type === 'whip') {
       const dir = 1;
@@ -660,22 +397,7 @@
   }
 
   function drawEmptyState() {
-    ctx.fillStyle = '#050609';
-    ctx.fillRect(0, 0, W, H);
-    const g = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.7);
-    g.addColorStop(0, 'rgba(170,20,38,.22)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f5e9e9';
-    ctx.font = '700 35px system-ui';
-    ctx.fillText('COLA CUT', W / 2, H * 0.46);
-    ctx.fillStyle = '#b7a9ad';
-    ctx.font = '22px system-ui';
-    ctx.fillText('Dodaj minimum 2 obrazy PNG', W / 2, H * 0.52);
-    ctx.font = '16px system-ui';
-    ctx.fillText('Najlepiej puszka, butelka i szkło', W / 2, H * 0.56);
+    ctx.clearRect(0, 0, W, H);
   }
 
   function drawCurrent() {
@@ -893,7 +615,6 @@
   }
 
   if (exportBtn) exportBtn.addEventListener('click', exportVideo);
-  if (colorInput) colorInput.addEventListener('input', drawCurrent);
 
   for (let i = 0; i < 12; i++) {
     const slot = document.createElement('div');
