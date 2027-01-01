@@ -1,194 +1,34 @@
 <!doctype html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cola Studio — etap 1, pomiar ruchu</title>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cola Studio · etap 1 · referencja ruchu</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101014;color:#f4f1f3;font:15px system-ui}
-main{max-width:980px;margin:auto;padding:16px}
-h1{font-size:24px;margin:0 0 6px}
-p{color:#b6b0bd;margin:6px 0 14px;line-height:1.45}
-.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(230px,.9fr);gap:16px;align-items:start}
-section{background:#1b1b22;border:1px solid #34313b;border-radius:14px;padding:14px}
-.preview{text-align:center}
-canvas{display:block;width:100%;max-width:540px;height:auto;aspect-ratio:3/4;background:#000;margin:auto;border-radius:8px}
-.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-button{background:#e42d45;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit}
-button.secondary{background:#34313b}
-input[type=range]{width:100%;margin:12px 0 0}
-#clock{font-variant-numeric:tabular-nums;color:#c9c3cf}
-.asset{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #34313b}
-.asset:last-of-type{border-bottom:0}
-.thumb{width:58px;height:68px;background:#101014;border:1px dashed #66606c;border-radius:7px;display:grid;place-items:center;overflow:hidden;color:#a8a1ae}
-.thumb img{max-width:100%;max-height:100%;object-fit:contain}
-.asset label{display:block;font-weight:600;margin-bottom:5px}
-.asset input{max-width:100%;width:100%;font-size:12px;color:#c9c3cf}
-.note{font-size:12px;color:#a9a2af;line-height:1.5}
-.data{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:10px 0;font-size:12px;color:#c9c3cf}
-.data strong{font-variant-numeric:tabular-nums;color:#fff}
-#status{min-height:18px;font-size:12px;color:#ffb6bf}
-@media(max-width:680px){main{padding:10px}.layout{grid-template-columns:1fr}h1{font-size:22px}}
-</style>
-</head>
-<body>
-<main>
-<h1>Cola Studio · etap 1 · pomiar ruchu</h1>
-<p>Osobny podgląd testowy. Główna strona Cola Studio nie jest zmieniana. Ten etap odtwarza ruch widoczny w materiale między 2,067 a 2,500 s; po zakończeniu zatrzymuje się na układzie końcowym.</p>
-<div class="layout">
-<section class="preview">
-<canvas id="screen" width="1080" height="1440" aria-label="Podgląd ruchu czterech obrazów"></canvas>
-<input id="seek" type="range" min="0" max="433" step="1" value="0" aria-label="Pozycja animacji">
-<div class="controls">
-<button id="play">▶ Odtwórz</button>
-<button id="reset" class="secondary">↺ Od początku</button>
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#f4f1f3;font:15px system-ui,sans-serif}main{max-width:980px;margin:auto;padding:14px}h1{font-size:23px;margin:0 0 7px}h2{font-size:17px;margin:0 0 10px}p{color:#bcb6c2;line-height:1.5;margin:6px 0 12px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px;align-items:start}section{background:#1b1b22;border:1px solid #34313b;border-radius:13px;padding:13px;margin-top:12px}video{display:block;width:100%;max-height:570px;aspect-ratio:3/4;object-fit:contain;background:#050505;border-radius:8px}.controls{display:flex;gap:10px;align-items:center;margin-top:9px}input{width:100%;accent-color:#e23a50}.time{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{padding:10px;background:#25232d;border:1px solid #37333e;border-radius:9px}.metric b{display:block;color:#bdb5c2;font-size:12px}.metric strong{display:block;font-size:21px;margin:3px 0;font-variant-numeric:tabular-nums}.metric span{display:block;color:#aaa2af;font-size:12px}canvas{width:100%;height:205px;display:block;background:#111116;border-radius:8px}.legend{font-size:12px;color:#c5becb;margin-top:7px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 12px}details{margin-top:10px}summary{cursor:pointer;padding:7px 0}table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}td,th{padding:7px;border-bottom:1px solid #39353f;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.note{font-size:12px;color:#aaa2af}.warn{border-left:3px solid #d84a60;padding-left:10px;color:#ded7e1}@media(max-width:700px){main{padding:10px}h1{font-size:21px}.grid{grid-template-columns:1fr}video{max-width:100%;max-height:500px;margin:auto}canvas{height:185px}}
+</style></head><body><main>
+<h1>Cola Studio · etap 1 · referencja ruchu</h1>
+<p>Oryginalny fragment 2,067–2,500 s z przesłanego filmu. Suwak synchronizuje klatkę źródłową z pomiarem ruchu.</p>
+<div class="grid">
+<section><h2>Fragment źródłowy</h2><video id="v" src="cola-stage1-reference.mp4" controls playsinline preload="metadata"></video><div class="controls"><input id="seek" type="range" min="0" max="13" step="1" value="0" aria-label="Klatka"><span class="time" id="clock">2,067 s · klatka 62</span></div><p class="note">14 klatek · 30 kl./s · 360 × 480 px w lekkim podglądzie.</p></section>
+<section><h2>Zmierzony ruch</h2><div class="metrics">
+<div class="metric"><b>Lewa grupa · ΔX</b><strong id="adx">0 px</strong><span id="as">Skala 100%</span></div>
+<div class="metric"><b>Prawa grupa · ΔX</b><strong id="bdx">0 px</strong><span id="bs">Skala 100%</span></div>
+<div class="metric"><b>Lewa grupa · ΔY</b><strong id="ady">0 px</strong><span>Przesunięcie pionowe</span></div>
+<div class="metric"><b>Prawa grupa · ΔY</b><strong id="bdy">0 px</strong><span>Przesunięcie pionowe</span></div>
+</div><p class="note">Punkty odniesienia dopasowano metodą SIFT + RANSAC. Skala jest liczona osobno dla obu śledzonych obszarów.</p></section>
 </div>
-<p id="clock">0,000 s / 0,433 s</p>
-<p id="status"></p>
-</section>
-<section>
-<h2 style="margin:0 0 4px;font-size:19px">Cztery obrazy</h2>
-<p class="note">Wybierz osobne obrazy PNG z przezroczystym tłem. Kolejność warstw jest od tyłu do przodu. Nie dodaję nowych obiektów, tekstur ani efektów.</p>
-<div id="assets">
-<div class="asset"><div class="thumb" id="thumb0">1</div><div><label for="file0">Butelka stojąca · warstwa z tyłu</label><input id="file0" type="file" accept="image/*"></div></div>
-<div class="asset"><div class="thumb" id="thumb1">2</div><div><label for="file1">Puszka środkowa · warstwa pośrednia</label><input id="file1" type="file" accept="image/*"></div></div>
-<div class="asset"><div class="thumb" id="thumb2">3</div><div><label for="file2">Puszka z nalewaniem · prawa strona</label><input id="file2" type="file" accept="image/*"></div></div>
-<div class="asset"><div class="thumb" id="thumb3">4</div><div><label for="file3">Szklanka · lewy przód</label><input id="file3" type="file" accept="image/*"></div></div>
-</div>
-<div class="data">
-<span>Szklanka: przesunięcie pomiarowe</span><strong>+283 px</strong>
-<span>Butelka: przesunięcie pomiarowe</span><strong>+259 px</strong>
-<span>Puszka środkowa: przesunięcie pomiarowe</span><strong>+183 px</strong>
-<span>Puszka z nalewaniem: przesunięcie pomiarowe</span><strong>+105 px</strong>
-</div>
-<p class="note">Dane ruchu pochodzą ze śledzenia punktów obrazu między klatkami 62 i 75 (30 kl./s). Pozycje i rozmiary końcowe są wstępną kalibracją z widocznej kompozycji, nie pomiarem osobnych plików źródłowych. W tym fragmencie elementy przesuwają się w prawo, każdy z inną prędkością.</p>
-<p class="note">Uwaga: film referencyjny jest spłaszczony. Nie zawiera osobnych warstw PNG, więc bez oryginalnych obrazów nie da się potwierdzić dokładnych masek, zasłaniania ani ukrytych części produktów.</p>
-</section>
-</div>
+<section><h2>Przebieg przesunięcia X</h2><canvas id="chart" width="900" height="205"></canvas><div class="legend"><i class="dot" style="background:#ef5368"></i>Lewa grupa <i class="dot" style="background:#65c5bd"></i>Prawa grupa</div>
+<details><summary>Pełne dane pomiarowe</summary><div class="scroll"><table><thead><tr><th>Czas</th><th>Lewa ΔX</th><th>Lewa skala</th><th>Prawa ΔX</th><th>Prawa skala</th></tr></thead><tbody id="rows"></tbody></table></div></details></section>
+<section><h2>Granice pomiaru</h2><p class="note">Do końca tego fragmentu przesunięcie punktów odniesienia wynosi około +271 px po lewej i +110 px po prawej. Skala spada odpowiednio do 95,0% i 93,9%. Ruch wyraźnie przyspiesza pod koniec ujęcia.</p><p class="note warn">To jest podgląd oryginalnego fragmentu i mapa ruchu, nie gotowa rekonstrukcja warstw. MP4 jest spłaszczony i nie zawiera masek alfa ani pikseli produktów zasłoniętych przez inne elementy. Dwie grupy oznaczają obszary śledzonych punktów, nie potwierdzoną liczbę warstw źródłowych.</p></section>
 </main>
 <script>
-(function(){
 "use strict";
-const W=1080,H=1440,DURATION=433,FRAME_MS=1000/30;
-const canvas=document.getElementById("screen");
-const ctx=canvas.getContext("2d");
-const seek=document.getElementById("seek");
-const playButton=document.getElementById("play");
-const resetButton=document.getElementById("reset");
-const clock=document.getElementById("clock");
-const status=document.getElementById("status");
-const images=[null,null,null,null];
-const urls=[null,null,null,null];
-let time=0,playing=false,raf=0,startNow=0,startTime=0;
-
-/* Keyframes are measured displacements from reference frame 62 (2.067 s).
-   Indexes below correspond to frames 62..75. */
-const tracks=[
- {dx:[0,31,54,72,87,98,106,114,125,139,159,185,221,259],dy:[0,3,4,6,7,8,9,9,10,11,13,15,18,14]},
- {dx:[0,7,12,16,28,37,41,47,53,60,70,96,131,183],dy:[0,0,1,1,1,1,2,2,2,2,1,1,3,7]},
- {dx:[0,12,21,28,33,38,41,44,48,54,61,71,85,105],dy:[0,2,4,5,6,7,7,8,9,10,11,13,15,19]},
- {dx:[0,32,56,75,90,101,110,118,129,144,165,192,229,283],dy:[0,2,3,3,4,4,5,5,5,6,7,8,9,11]}
-];
-
-/* End centers and display boxes are normalized to the 1080x1440 reference frame.
-   They are starting estimates and can be calibrated when the original PNGs are available. */
-const layout=[
- {x:.49,y:.49,w:.48,h:.91},
- {x:.62,y:.58,w:.40,h:.68},
- {x:.89,y:.50,w:.49,h:.78},
- {x:.19,y:.62,w:.40,h:.68}
-];
-const totalDx=[259,183,105,283];
-const totalDy=[14,7,19,11];
-
-function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function interpolate(values,frame){
- const i=clamp(Math.floor(frame),0,values.length-1);
- const j=Math.min(values.length-1,i+1);
- const f=clamp(frame-i,0,1);
- return values[i]+(values[j]-values[i])*f;
-}
-function drawImageFit(im,cx,cy,bw,bh){
- const scale=Math.min(bw/im.width,bh/im.height);
- const w=im.width*scale,h=im.height*scale;
- ctx.drawImage(im,cx-w/2,cy-h/2,w,h);
-}
-function draw(ms){
- const t=clamp(ms,0,DURATION);
- const frame=t/FRAME_MS;
- ctx.clearRect(0,0,W,H);
- ctx.fillStyle="#000";
- ctx.fillRect(0,0,W,H);
-
- for(let i=0;i<images.length;i++){
-  const im=images[i];
-  if(!im)continue;
-  const box=layout[i],track=tracks[i];
-  const dx=interpolate(track.dx,frame),dy=interpolate(track.dy,frame);
-  const x=(box.x-totalDx[i]/W)*W+dx;
-  const y=(box.y-totalDy[i]/H)*H+dy;
-  drawImageFit(im,x,y,box.w*W,box.h*H);
- }
- time=t;
- seek.value=String(Math.round(time));
- clock.textContent=(time/1000).toFixed(3).replace(".",",")+" s / 0,433 s";
-}
-function stop(){
- playing=false;
- cancelAnimationFrame(raf);
- playButton.textContent="▶ Odtwórz";
-}
-function frame(now){
- if(!playing)return;
- const elapsed=now-startNow;
- const next=startTime+elapsed;
- if(next>=DURATION){draw(DURATION);stop();return}
- draw(next);
- raf=requestAnimationFrame(frame);
-}
-function start(){
- if(playing)return;
- if(time>=DURATION)draw(0);
- playing=true;
- startNow=performance.now();
- startTime=time;
- playButton.textContent="Ⅱ Pauza";
- raf=requestAnimationFrame(frame);
-}
-playButton.addEventListener("click",function(){if(playing)stop();else start()});
-resetButton.addEventListener("click",function(){stop();draw(0);status.textContent=""});
-seek.addEventListener("input",function(){stop();draw(Number(seek.value))});
-for(let i=0;i<4;i++){
- const input=document.getElementById("file"+i);
- input.addEventListener("change",function(event){
-  const file=event.target.files&&event.target.files[0];
-  if(!file)return;
-  const url=URL.createObjectURL(file);
-  const img=new Image();
-  img.onload=function(){
-   if(urls[i])URL.revokeObjectURL(urls[i]);
-   urls[i]=url;
-   images[i]=img;
-   const thumb=document.getElementById("thumb"+i);
-   thumb.textContent="";
-   const preview=document.createElement("img");
-   preview.src=url;
-   preview.alt="Podgląd obrazu "+(i+1);
-   thumb.appendChild(preview);
-   stop();draw(time);
-   status.textContent="";
-  };
-  img.onerror=function(){
-   URL.revokeObjectURL(url);
-   input.value="";
-   status.textContent="Nie udało się odczytać tego obrazu.";
-  };
-  img.src=url;
- });
-}
-draw(0);
-})();
-</script>
-</body>
-</html>
+const D=[[2.066667,0,0,1,0,0,1],[2.1,30.29,.41,.99442,12.19,-.88,.99322],[2.133333,53.43,1.08,.99024,21.66,-1.26,.98803],[2.166667,71.83,1.77,.98675,29.14,-1.52,.98393],[2.2,85.98,1.79,.98426,35.16,-1.83,.98075],[2.233333,96.9,1.96,.98225,39.18,-2.46,.97825],[2.266667,105.24,2.59,.98054,42.48,-2.71,.97632],[2.3,113.03,2.38,.97919,46.09,-2.29,.97461],[2.333333,123.69,2.63,.97717,50.07,-3.12,.97223],[2.366667,138.49,3.18,.97475,56.2,-3.23,.96896],[2.4,157.86,3.56,.97088,64.45,-3.4,.96456],[2.433333,183.73,4.03,.96606,74.8,-4.11,.95875],[2.466667,219.71,5.12,.95955,89.33,-4.91,.95073],[2.5,270.86,6.04,.95002,109.87,-6.59,.93925]];
+const v=document.getElementById("v"),seek=document.getElementById("seek"),clock=document.getElementById("clock");let idx=0,fromSeek=false;
+const el=["adx","ady","as","bdx","bdy","bs"].reduce((o,id)=>{o[id]=document.getElementById(id);return o},{});
+function fmt(x){return (x>0?"+":"")+x.toFixed(1)+" px"}
+function update(i){idx=Math.max(0,Math.min(13,Math.round(i)));const d=D[idx];seek.value=idx;clock.textContent=d[0].toFixed(3).replace(".",",")+" s · klatka "+(62+idx);el.adx.textContent=fmt(d[1]);el.ady.textContent=fmt(d[2]);el.as.textContent="Skala "+(d[3]*100).toFixed(2).replace(".",",")+"%";el.bdx.textContent=fmt(d[4]);el.bdy.textContent=fmt(d[5]);el.bs.textContent="Skala "+(d[6]*100).toFixed(2).replace(".",",")+"%";chart()}
+seek.addEventListener("input",()=>{update(+seek.value);if(v.readyState>=1){fromSeek=true;v.currentTime=+seek.value/30;fromSeek=false}});
+v.addEventListener("timeupdate",()=>{if(!fromSeek)update(Math.min(13,Math.round(v.currentTime*30)))});
+v.addEventListener("seeked",()=>{if(!fromSeek)update(Math.min(13,Math.round(v.currentTime*30)))});
+function chart(){const c=document.getElementById("chart"),g=c.getContext("2d"),W=c.width,H=c.height,L=45,R=15,T=12,B=26,PW=W-L-R,PH=H-T-B;g.clearRect(0,0,W,H);g.fillStyle="#111116";g.fillRect(0,0,W,H);g.font="11px system-ui";for(let n=0;n<=300;n+=50){const y=T+PH*(1-n/300);g.strokeStyle="#39353f";g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.fillStyle="#aaa3b0";g.textAlign="right";g.fillText(n,L-7,y+4)}function line(col,key){g.strokeStyle=col;g.lineWidth=3;g.beginPath();D.forEach((d,i)=>{const x=L+i/13*PW,y=T+PH*(1-d[key]/300);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}line("#ef5368",1);line("#65c5bd",4);const x=L+idx/13*PW;g.strokeStyle="#fff";g.setLineDash([4,4]);g.beginPath();g.moveTo(x,T);g.lineTo(x,T+PH);g.stroke();g.setLineDash([])}
+D.forEach((d,i)=>{const tr=document.createElement("tr");[d[0].toFixed(3).replace(".",","),fmt(d[1]),(d[3]*100).toFixed(2)+"%",fmt(d[4]),(d[6]*100).toFixed(2)+"%"].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.appendChild(td)});document.getElementById("rows").appendChild(tr)});update(0);
+</script></body></html>
