@@ -78,7 +78,7 @@
     { at: 8.28, asset: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
     { at: 8.64, asset: 0, type: 'full', startScale: 1.08, endScale: 1.15, fx: 'whip' },
     { at: 8.73, asset: 0, type: 'full', startScale: 1.10, endScale: 1.16 },
-    { at: 8.91, asset: 0, type: 'full', startScale: 1.14, endScale: 1.22, fx: 'zoom' },
+    { at: 8.91, asset: 0, type: 'full', startScale: 1.14, endScale: 1.22 },
     { at: 9.45, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
     { at: 9.54, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
     { at: 10.08, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
@@ -313,7 +313,7 @@
   const effectCtx = effectFrame.getContext('2d');
 
   function drawWhipTransition(target, previous, current, elapsed) {
-    const duration = 0.16;
+    const duration = 0.12;
     const p = clamp(elapsed / duration, 0, 1);
     const eased = smooth(p);
     const strength = 1 - eased;
@@ -473,7 +473,7 @@
 
   function applyZoomBurst(target, time) {
     const start = 8.91;
-    const end = 9.25;
+    const end = 9.15;
     if (time < start || time > end) return;
 
     const p = (time - start) / (end - start);
@@ -510,7 +510,7 @@
     renderShot(currentCtx, shot, safeTime, progress);
     ctx.clearRect(0, 0, W, H);
 
-    if (index > 0 && shot.fx === 'whip' && elapsed >= 0 && elapsed < 0.16) {
+    if (index > 0 && shot.fx === 'whip' && elapsed >= 0 && elapsed < 0.12) {
       renderShot(previousCtx, shots[index - 1], shot.at, 1);
       drawWhipTransition(ctx, previousFrame, currentFrame, elapsed);
     } else if (index > 0 && shot.fx === 'zoom' && elapsed >= 0 && elapsed < 0.20) {
