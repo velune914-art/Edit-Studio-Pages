@@ -33,7 +33,7 @@
     { start: 0.63, mode: 'hero', asset: 0, angle: -0.13, transition: 'whip' },
     { start: 1.27, mode: 'lineup', asset: 1, transition: 'zoom' },
     { start: 1.90, mode: 'pour', asset: 2, transition: 'whip' },
-    { start: 2.07, mode: 'collage', transition: 'whip' },
+    { start: 2.0667, mode: 'collage', transition: 'whip' },
     { start: 3.17, mode: 'lineup', asset: 2, transition: 'whip' },
     { start: 3.83, mode: 'macro', asset: 0, angle: -0.08, transition: 'whip' },
     { start: 4.47, mode: 'pour', asset: 1, transition: 'flash' },
@@ -411,27 +411,46 @@
     target.restore();
   }
 
-  // First reconstructed section: four supplied PNGs slide in from both sides.
-  // Entry times are absolute so seeking and export reproduce the same positions.
+  // First reconstructed section: four supplied image layers, sampled at 30 fps.
+  // Frame 62 (2.0667s) through frame 75 (2.5000s). Coordinates are normalized
+  // to the preview canvas, so the same motion is used in preview and export.
   function drawCollage(target, t) {
     target.fillStyle = '#050609';
     target.fillRect(0, 0, W, H);
 
-    const list = assets();
-    const layers = [
-      { asset: 0, fromX: -W * 0.23, toX: W * 0.15, y: H * 0.51, maxW: W * 0.31, maxH: H * 0.58, start: 1.98, end: 2.38 },
-      { asset: 1, fromX: -W * 0.27, toX: W * 0.41, y: H * 0.57, maxW: W * 0.44, maxH: H * 0.62, start: 2.02, end: 2.52 },
-      { asset: 2, fromX: W * 1.24, toX: W * 0.70, y: H * 0.49, maxW: W * 0.47, maxH: H * 0.66, start: 2.03, end: 2.60 },
-      { asset: 3, fromX: W * 1.20, toX: W * 0.97, y: H * 0.55, maxW: W * 0.34, maxH: H * 0.60, start: 2.13, end: 2.70 }
+    const motion = [
+      // [glassX, glassW, bottleX, bottleW, pourX, pourW, lowerX, lowerW]
+      [0.055,0.180, 0.340,0.420, 0.800,0.420, 0.070,0.180],
+      [0.065,0.200, 0.360,0.410, 0.810,0.410, 0.090,0.210],
+      [0.080,0.230, 0.380,0.400, 0.820,0.400, 0.110,0.240],
+      [0.090,0.250, 0.380,0.400, 0.830,0.400, 0.130,0.260],
+      [0.105,0.270, 0.390,0.390, 0.835,0.390, 0.150,0.290],
+      [0.120,0.290, 0.410,0.380, 0.840,0.380, 0.170,0.320],
+      [0.130,0.300, 0.420,0.370, 0.845,0.370, 0.180,0.340],
+      [0.140,0.310, 0.430,0.360, 0.850,0.360, 0.190,0.360],
+      [0.150,0.330, 0.440,0.350, 0.855,0.350, 0.200,0.380],
+      [0.160,0.340, 0.450,0.340, 0.860,0.340, 0.210,0.400],
+      [0.170,0.350, 0.460,0.330, 0.865,0.340, 0.210,0.410],
+      [0.180,0.360, 0.470,0.320, 0.870,0.340, 0.210,0.420],
+      [0.190,0.370, 0.480,0.310, 0.875,0.330, 0.210,0.420],
+      [0.190,0.370, 0.480,0.310, 0.875,0.330, 0.210,0.420]
     ];
 
-    for (const layer of layers) {
-      const img = list[layer.asset];
-      if (!img) continue;
-      const progress = easeOut((t - layer.start) / (layer.end - layer.start));
-      const x = mix(layer.fromX, layer.toX, progress);
-      drawCollageImage(target, img, x, layer.y, layer.maxW, layer.maxH);
-    }
+    const frame = clamp(Math.round((t - 2.0667) * FPS), 0, motion.length - 1);
+    const m = motion[frame];
+
+    // Keep slot identities fixed. Empty slots are not silently replaced by
+    // whichever later image happens to be uploaded.
+    const glass = images[0];
+    const bottle = images[1];
+    const pouringCan = images[2];
+    const lowerProduct = images[3];
+
+    // Back-to-front order matches the overlaps in the reference.
+    drawCollageImage(target, bottle, W * m[2], H * 0.555, W * m[3], H * 0.735);
+    drawCollageImage(target, pouringCan, W * m[4], H * 0.515, W * m[5], H * 0.755);
+    drawCollageImage(target, glass, W * m[0], H * 0.565, W * m[1], H * 0.625);
+    drawCollageImage(target, lowerProduct, W * m[6], H * 0.865, W * m[7], H * 0.205);
   }
 
   function renderShot(target, shot, t, p, index) {
