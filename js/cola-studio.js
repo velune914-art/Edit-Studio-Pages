@@ -220,10 +220,6 @@
     target.shadowBlur = 34;
     target.drawImage(img, -size.w * scale / 2, -size.h * scale / 2, size.w * scale, size.h * scale);
     target.shadowBlur = 0;
-    target.globalAlpha *= 0.17;
-    target.globalCompositeOperation = 'screen';
-    target.fillStyle = '#fff';
-    target.fillRect(-size.w * scale / 2, -size.h * scale / 2, size.w * scale, Math.max(2, size.h * scale * 0.012));
     target.restore();
   }
 
@@ -523,7 +519,7 @@
     p = smooth(p);
     target.save();
     if (type === 'whip') {
-      const dir = (Math.round(p * 10) % 2) ? -1 : 1;
+      const dir = 1;
       const blur = Math.round(14 * Math.sin(p * Math.PI));
       target.save();
       target.filter = blur ? 'blur(' + blur + 'px)' : 'none';
