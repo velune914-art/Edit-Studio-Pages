@@ -18,6 +18,7 @@
   const W = 810;
   const H = 1080;
   const FPS = 30;
+  const REQUIRED_ASSETS = 4;
   const TOTAL_FRAMES = 418;
   const DURATION = TOTAL_FRAMES / FPS;
   const images = Array(12).fill(null);
@@ -83,8 +84,8 @@
   function updateAssetCount() {
     const n = assets().length;
     if (countEl) countEl.textContent = n + ' / 12';
-    if (playBtn) playBtn.disabled = n < 2 || exporting;
-    if (exportBtn) exportBtn.disabled = n < 2 || exporting;
+    if (playBtn) playBtn.disabled = n < REQUIRED_ASSETS || exporting;
+    if (exportBtn) exportBtn.disabled = n < REQUIRED_ASSETS || exporting;
   }
 
   function drawSlot(index) {
@@ -107,7 +108,10 @@
     }
     const caption = document.createElement('span');
     caption.className = 'slot-caption';
-    caption.textContent = images[index] ? 'Obraz ' + (index + 1) : 'Dodaj PNG ' + (index + 1);
+    const slotNames = ['Szklanka', 'Butelka', 'Nalewanie', 'Poziomy produkt'];
+    caption.textContent = index < 4
+      ? (images[index] ? slotNames[index] : 'Dodaj ' + slotNames[index])
+      : (images[index] ? 'Obraz ' + (index + 1) : 'Dodaj PNG ' + (index + 1));
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/png,image/webp,image/jpeg';
@@ -734,13 +738,13 @@
     ctx.fillText('COLA CUT', W / 2, H * 0.46);
     ctx.fillStyle = '#b7a9ad';
     ctx.font = '22px system-ui';
-    ctx.fillText('Dodaj minimum 2 obrazy PNG', W / 2, H * 0.52);
+    ctx.fillText('Dodaj 4 obrazy PNG w kolejności z opisu', W / 2, H * 0.52);
     ctx.font = '16px system-ui';
     ctx.fillText('Najlepiej puszka, butelka i szkło', W / 2, H * 0.56);
   }
 
   function drawCurrent() {
-    if (assets().length < 2) drawEmptyState();
+    if (assets().length < REQUIRED_ASSETS) drawEmptyState();
     else drawAt(+seek.value / FPS);
     updateReadout(+seek.value / FPS);
   }
@@ -797,8 +801,8 @@
 
   if (playBtn) {
     playBtn.addEventListener('click', async () => {
-      if (assets().length < 2) {
-        setStatus('Dodaj co najmniej 2 obrazy przed odtwarzaniem.');
+      if (assets().length < REQUIRED_ASSETS) {
+        setStatus('Dodaj 4 obrazy w kolejności: szklanka, butelka, nalewająca puszka, poziomy produkt.');
         return;
       }
       if (playing) {
@@ -853,15 +857,15 @@
 
   function setExporting(value) {
     exporting = value;
-    exportBtn.disabled = value || assets().length < 2;
-    playBtn.disabled = value || assets().length < 2;
+    exportBtn.disabled = value || assets().length < REQUIRED_ASSETS;
+    playBtn.disabled = value || assets().length < REQUIRED_ASSETS;
     if (value) playBtn.textContent = 'Renderowanie…';
     else playBtn.textContent = '▶ Odtwórz';
   }
 
   async function exportVideo() {
-    if (assets().length < 2) {
-      setStatus('Dodaj co najmniej 2 obrazy przed eksportem.');
+    if (assets().length < REQUIRED_ASSETS) {
+      setStatus('Dodaj 4 obrazy w kolejności: szklanka, butelka, nalewająca puszka, poziomy produkt.');
       return;
     }
     if (!canvas.captureStream || !window.MediaRecorder) {
