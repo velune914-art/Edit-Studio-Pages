@@ -33,7 +33,10 @@ function scene(k,p){
  let list=images.filter(Boolean);if(!list.length){g.fillStyle='#b8aebd';g.font='28px system-ui';g.textAlign='center';g.fillText('Dodaj obrazy',W/2,H/2);return c}
  function object(im,x,y,sz,angle){let s=Math.min(W*sz/im.width,H*.84/im.height);g.save();g.translate(x,y);g.rotate(angle);g.drawImage(im,-im.width*s/2,-im.height*s/2,im.width*s,im.height*s);g.restore()}
  let q=smooth(p),sign=k%2?1:-1;
- object(list[k%list.length],W*(.5+sign*.025*(q-.5)),H*.5,.92,sign*(.09-.065*q));
+ if(k%4===2&&list.length>2){
+ object(list[(k+1)%list.length],W*.50,H*.34,.68,sign*.08);
+ object(list[k%list.length],W*.50,H*.68,.70,-sign*(.08-.06*q));
+ }else object(list[k%list.length],W*(.5+sign*.025*(q-.5)),H*.5,.92,sign*(.09-.065*q));
  return c
 }
 function draw(n){
@@ -45,6 +48,14 @@ function draw(n){
  if(k%5===0){ctx.drawImage(cur,0,0);ctx.fillStyle='#fff4e8';ctx.globalAlpha=(1-t)*.65;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
  else if(k%4===0){ctx.drawImage(old,0,0);for(let j=0;j<4;j++){let h=H/4,dy=(1-t)*h*(j%2?1:-1);ctx.drawImage(cur,0,j*h,W,h,0,j*h+dy,W,h)}}
  else{ctx.drawImage(old,-dir*t*W,0);ctx.drawImage(cur,dir*(1-t)*W,0)}
+ }
+ // Krzyż X narasta przed mocnym wejściem i szybko znika.
+ if(n>=176&&n<195){
+ let p=(n-176)/19,peak=.76,str=p<peak?smooth(p/peak):1-smooth((p-peak)/(1-peak));
+ if(p>=peak)ctx.drawImage(scene(k+1,0),0,0);
+ ctx.save();ctx.strokeStyle='#f4ecd8';ctx.lineWidth=Math.max(1,W*.65*str**3);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,H);ctx.moveTo(W,0);ctx.lineTo(0,H);ctx.stroke();
+ if(str>.97){ctx.fillStyle='rgba(255,250,230,.22)';ctx.fillRect(0,0,W,H)}ctx.restore();
  }
  if(n>=410){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,(n-409)/8)+')';ctx.fillRect(0,0,W,H)}
 }
