@@ -4,7 +4,7 @@
   const canvas = document.getElementById('screen');
   if (!canvas) return;
 
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   const audio = document.getElementById('audio');
   const seek = document.getElementById('seek');
   const statusEl = document.getElementById('status');
@@ -12,12 +12,12 @@
   const exportBtn = document.getElementById('export');
   const slotsRoot = document.getElementById('slots');
   const soundInput = document.getElementById('sound');
-  const colorInput = document.getElementById('color');
 
+  // The reference is 25 fps. Do not ask mobile browsers to capture 30 fps.
   const W = 810;
   const H = 1080;
-  const FPS = 30;
-  const TOTAL_FRAMES = 418;
+  const FPS = 25;
+  const TOTAL_FRAMES = 348;
   const DURATION = TOTAL_FRAMES / FPS;
   const images = Array(12).fill(null);
   const objectUrls = Array(12).fill(null);
@@ -28,100 +28,104 @@
   let exportRaf = 0;
   let audioGraph = null;
 
-  // Timing follows the uploaded 0.3x reference, converted back to normal speed.
-  // Most changes are hard cuts. Special transitions are only used where visible.
+  // Source slots are fixed: 1 = close-up / hero, 2 = cold or wet product,
+  // 3 = multi-product composition. Extra slots can hold alternate source images.
+  // Shot times are taken from the user's slowed reference and converted to normal speed.
+  // Cuts stay hard unless the reference visibly contains a whip / zoom transition.
   const shots = [
-    { at: 0.00, type: 'empty' },
-    { at: 0.63, type: 'hero', asset: 0, scale: 0.91, endScale: 1.08, angle: -0.12, move: 'enter-right' },
-    { at: 1.35, type: 'hero', asset: 0, scale: 1.02, endScale: 1.12, angle: 0.07, fx: 'whip' },
-    { at: 1.95, type: 'duo', asset: 1, scale: 1.0, fx: 'hard' },
-    { at: 2.50, type: 'trio', asset: 0, scale: 1.0, fx: 'hard' },
-    { at: 3.15, type: 'trio', asset: 1, scale: 1.03, fx: 'hard' },
-    { at: 3.50, type: 'trio', asset: 2, scale: 1.02, fx: 'hard' },
-    { at: 3.83, type: 'hero', asset: 0, scale: 1.14, endScale: 1.20, angle: -0.08, fx: 'whip' },
-    { at: 4.45, type: 'hero', asset: 0, scale: 1.04, endScale: 1.10, angle: 0.04, fx: 'hard' },
-    { at: 5.08, type: 'hero', asset: 1, scale: 0.98, endScale: 1.12, angle: -0.04, fx: 'hard' },
-    { at: 5.72, type: 'trio', asset: 0, scale: 1.0, fx: 'whip' },
-    { at: 5.95, type: 'hero', asset: 0, scale: 1.05, endScale: 1.10, angle: 0.02, fx: 'x' },
-    { at: 6.45, type: 'hero', asset: 1, scale: 1.12, endScale: 1.18, angle: -0.05, fx: 'hard' },
-    { at: 6.98, type: 'hero', asset: 0, scale: 1.02, endScale: 1.12, angle: 0.06, fx: 'hard' },
-    { at: 7.62, type: 'duo', asset: 1, scale: 1.0, fx: 'hard' },
-    { at: 8.25, type: 'trio', asset: 0, scale: 1.0, fx: 'whip' },
-    { at: 8.59, type: 'hero', asset: 0, scale: 1.04, endScale: 1.16, angle: -0.08, fx: 'whip' },
-    { at: 8.86, type: 'hero', asset: 1, scale: 1.00, endScale: 1.10, angle: 0.06, fx: 'hard' },
-    { at: 9.52, type: 'hero', asset: 0, scale: 0.94, endScale: 1.18, angle: -0.05, fx: 'zoom' },
-    { at: 10.15, type: 'duo', asset: 1, scale: 1.02, fx: 'whip' },
-    { at: 10.78, type: 'trio', asset: 0, scale: 1.0, fx: 'hard' },
-    { at: 10.97, type: 'hero', asset: 0, scale: 1.07, endScale: 1.14, angle: -0.04, fx: 'glitch' },
-    { at: 11.40, type: 'hero', asset: 0, scale: 1.10, endScale: 1.16, angle: 0.05, fx: 'halftone' },
-    { at: 12.02, type: 'hero', asset: 0, scale: 1.02, endScale: 1.13, angle: -0.06, fx: 'whip' },
-    { at: 12.66, type: 'trio', asset: 0, scale: 1.0, fx: 'hard' },
-    { at: 13.20, type: 'trio', asset: 0, scale: 1.0, fx: 'fade' }
+    { at: 0.00, asset: null, type: 'empty' },
+    { at: 0.70, asset: 0, type: 'enter', startScale: 0.94, endScale: 1.02, angle: -0.10 },
+    { at: 1.35, asset: 0, type: 'full', startScale: 1.04, endScale: 1.09, angle: 0.08, fx: 'whip' },
+    { at: 1.44, asset: 1, type: 'full', startScale: 1.00, endScale: 1.04, angle: -0.025 },
+    { at: 1.95, asset: 2, type: 'full', startScale: 1.02, endScale: 1.06, fx: 'whip' },
+    { at: 2.07, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 2.61, asset: 2, type: 'full', startScale: 1.05, endScale: 1.10, fx: 'whip' },
+    { at: 2.70, asset: 2, type: 'full', startScale: 1.08, endScale: 1.12 },
+    { at: 3.15, asset: 2, type: 'full', startScale: 1.04, endScale: 1.10 },
+    { at: 3.50, asset: 2, type: 'full', startScale: 1.08, endScale: 1.12 },
+    { at: 3.60, asset: 0, type: 'full', startScale: 1.04, endScale: 1.12, fx: 'whip' },
+    { at: 3.87, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16, angle: -0.035 },
+    { at: 4.41, asset: 0, type: 'full', startScale: 1.16, endScale: 1.19 },
+    { at: 4.50, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 4.59, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 5.08, asset: 1, type: 'full', startScale: 1.06, endScale: 1.10 },
+    { at: 5.13, asset: 2, type: 'full', startScale: 1.00, endScale: 1.05, fx: 'whip' },
+    { at: 5.22, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 5.67, asset: 1, type: 'full', startScale: 1.02, endScale: 1.06, fx: 'whip' },
+    { at: 5.76, asset: 1, type: 'full', startScale: 1.02, endScale: 1.06 },
+    { at: 6.30, asset: 0, type: 'full', startScale: 1.10, endScale: 1.16, fx: 'whip' },
+    { at: 6.39, asset: 0, type: 'full', startScale: 1.12, endScale: 1.17, angle: -0.035 },
+    { at: 6.93, asset: 0, type: 'full', startScale: 1.16, endScale: 1.19 },
+    { at: 7.02, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 7.11, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 7.56, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 7.65, asset: 2, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 8.19, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 8.28, asset: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 8.64, asset: 0, type: 'full', startScale: 1.08, endScale: 1.15, fx: 'whip' },
+    { at: 8.73, asset: 0, type: 'full', startScale: 1.10, endScale: 1.16 },
+    { at: 8.91, asset: 0, type: 'full', startScale: 1.14, endScale: 1.22, fx: 'zoom' },
+    { at: 9.45, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 9.54, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 10.08, asset: 2, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 10.17, asset: 2, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 10.71, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07, fx: 'whip' },
+    { at: 10.80, asset: 1, type: 'full', startScale: 1.04, endScale: 1.09 },
+    { at: 11.34, asset: 0, type: 'full', startScale: 1.04, endScale: 1.10, fx: 'whip' },
+    { at: 11.40, asset: 0, type: 'full', startScale: 1.06, endScale: 1.12, fx: 'halftone' },
+    { at: 11.70, asset: 0, type: 'full', startScale: 1.12, endScale: 1.16 },
+    { at: 11.97, asset: 1, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 12.06, asset: 1, type: 'full', startScale: 1.02, endScale: 1.07 },
+    { at: 12.60, asset: 2, type: 'full', startScale: 1.00, endScale: 1.06, fx: 'whip' },
+    { at: 12.69, asset: 2, type: 'full', startScale: 1.02, endScale: 1.08 },
+    { at: 13.20, asset: 2, type: 'full', startScale: 1.04, endScale: 1.08 }
   ];
 
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  const smooth = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
-  const easeOut = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
-  const activeImages = () => images.map((image, index) => image ? { image, index } : null).filter(Boolean);
-  const getImage = index => {
-    const list = activeImages();
-    if (!list.length) return null;
-    return list[((index % list.length) + list.length) % list.length].image;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const smooth = value => {
+    const p = clamp(value, 0, 1);
+    return p * p * (3 - 2 * p);
   };
-
-  const previousFrame = document.createElement('canvas');
-  const currentFrame = document.createElement('canvas');
-  const effectFrame = document.createElement('canvas');
-  [previousFrame, currentFrame, effectFrame].forEach(c => { c.width = W; c.height = H; });
-  const prevCtx = previousFrame.getContext('2d');
-  const currentCtx = currentFrame.getContext('2d');
-  const effectCtx = effectFrame.getContext('2d');
+  const easeOut = value => 1 - Math.pow(1 - clamp(value, 0, 1), 3);
+  const loadedCount = () => images.filter(Boolean).length;
 
   function setStatus(message) {
     if (statusEl) statusEl.textContent = message || '';
   }
 
-  function clock(t) {
-    const minutes = Math.floor(t / 60);
-    const seconds = (t % 60).toFixed(2).padStart(5, '0');
+  function clock(time) {
+    const safe = clamp(time, 0, DURATION);
+    const minutes = Math.floor(safe / 60);
+    const seconds = (safe % 60).toFixed(2).padStart(5, '0');
     return String(minutes).padStart(2, '0') + ':' + seconds;
   }
 
-  function updateReadout(t) {
+  function updateReadout(time) {
     const node = document.getElementById('timecode');
-    if (node) node.textContent = clock(t) + ' / ' + clock(DURATION);
+    if (node) node.textContent = clock(time) + ' / ' + clock(DURATION);
   }
 
   function updateAssetCount() {
-    const count = activeImages().length;
+    const count = loadedCount();
     const node = document.getElementById('asset-count');
     if (node) node.textContent = count + ' / 12';
     if (playBtn) playBtn.disabled = count < 2 || exporting;
     if (exportBtn) exportBtn.disabled = count < 2 || exporting;
   }
 
-  function loadAsset(index, file) {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setStatus('Wybierz obraz PNG, WebP lub JPG.');
-      return;
+  // Never cycle an image around the list. A missing slot resolves to the nearest
+  // next uploaded source, then the nearest previous one. It is never duplicated into a collage.
+  function getImage(slotIndex) {
+    if (slotIndex == null) return null;
+    if (images[slotIndex]) return images[slotIndex];
+
+    for (let i = slotIndex + 1; i < images.length; i++) {
+      if (images[i]) return images[i];
     }
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      if (objectUrls[index]) URL.revokeObjectURL(objectUrls[index]);
-      images[index] = img;
-      objectUrls[index] = url;
-      drawSlot(index);
-      updateAssetCount();
-      drawCurrent();
-      setStatus('Dodano obraz ' + (index + 1) + '.');
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      setStatus('Nie można odczytać tego obrazu.');
-    };
-    img.src = url;
+    for (let i = slotIndex - 1; i >= 0; i--) {
+      if (images[i]) return images[i];
+    }
+    return images.find(Boolean) || null;
   }
 
   function drawSlot(index) {
@@ -164,45 +168,68 @@
       label.append('＋ ' + (index + 1), input);
       host.append(label);
     }
+
     input.addEventListener('change', event => loadAsset(index, event.target.files && event.target.files[0]));
   }
 
+  function loadAsset(index, file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setStatus('Wybierz obraz PNG, WebP lub JPG.');
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      if (objectUrls[index]) URL.revokeObjectURL(objectUrls[index]);
+      images[index] = image;
+      objectUrls[index] = url;
+      drawSlot(index);
+      updateAssetCount();
+      drawCurrent();
+      setStatus('Dodano obraz ' + (index + 1) + '.');
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('Nie można odczytać tego obrazu.');
+    };
+    image.src = url;
+  }
+
   function fillBase(target) {
-    // A flat user-selected colour only. No generated scene, particles or backdrop.
+    // The only generated pixels are a plain black backing behind transparent PNG areas.
     target.save();
-    target.globalCompositeOperation = 'source-over';
     target.globalAlpha = 1;
+    target.globalCompositeOperation = 'source-over';
     target.filter = 'none';
-    target.fillStyle = colorInput ? colorInput.value : '#000000';
+    target.fillStyle = '#000000';
     target.fillRect(0, 0, W, H);
     target.restore();
   }
 
-  function drawImageLayer(target, image, x, y, maxW, maxH, scale, angle, options) {
+  function imageSize(image) {
+    return {
+      width: image.naturalWidth || image.width,
+      height: image.naturalHeight || image.height
+    };
+  }
+
+  function drawSourceImage(target, image, x, y, maxWidth, maxHeight, scale, angle, options) {
     if (!image) return;
     const opts = options || {};
-    const fit = Math.min(maxW / image.width, maxH / image.height);
-    const width = image.width * fit * scale;
-    const height = image.height * fit * scale;
-    const motionX = opts.motionX || 0;
-    const blur = Math.max(0, opts.blur || 0);
-    const echoes = Math.max(0, opts.echoes || 0);
+    const size = imageSize(image);
+    if (!size.width || !size.height) return;
+
+    const fit = Math.min(maxWidth / size.width, maxHeight / size.height);
+    const width = size.width * fit * scale;
+    const height = size.height * fit * scale;
 
     target.save();
-    target.translate(x, y);
+    target.globalAlpha = opts.alpha == null ? 1 : opts.alpha;
+    target.translate(x + (opts.offsetX || 0), y + (opts.offsetY || 0));
     target.rotate(angle || 0);
-
-    // Echo copies are the same uploaded source image, used only during reference whip moves.
-    for (let i = echoes; i >= 1; i--) {
-      target.save();
-      target.globalAlpha = Math.min(0.22, 0.055 * (echoes - i + 1));
-      target.filter = blur ? 'blur(' + Math.max(1, blur * (i / echoes)) + 'px)' : 'none';
-      target.drawImage(image, -width / 2 - motionX * i / echoes, -height / 2, width, height);
-      target.restore();
-    }
-
-    target.globalAlpha = 1;
-    target.filter = blur ? 'blur(' + blur + 'px)' : 'none';
+    target.filter = opts.blur ? 'blur(' + opts.blur + 'px)' : 'none';
     target.drawImage(image, -width / 2, -height / 2, width, height);
     target.restore();
   }
@@ -220,52 +247,227 @@
       return;
     }
 
-    const list = activeImages();
-    if (!list.length) {
+    const image = getImage(shot.asset);
+    if (!image) {
       target.restore();
       return;
     }
 
     const p = easeOut(progress);
-    const selected = shot.asset || 0;
-    const source = getImage(selected);
-    const scale = (shot.scale || 1) + ((shot.endScale || shot.scale || 1) - (shot.scale || 1)) * p;
-    const drift = shot.move === 'enter-right' ? (1 - smooth(progress)) * W * 0.17 : Math.sin(progress * Math.PI) * 7;
+    const startScale = shot.startScale == null ? 1 : shot.startScale;
+    const endScale = shot.endScale == null ? startScale : shot.endScale;
+    const scale = startScale + (endScale - startScale) * p;
 
-    if (shot.type === 'hero') {
-      let blur = 0;
-      let echoes = 0;
-      let motionX = 0;
-      if (shot.fx === 'whip' && progress < 0.18) {
-        const strength = 1 - smooth(progress / 0.18);
-        blur = 9 * strength;
-        echoes = strength > 0.12 ? 3 : 0;
-        motionX = W * 0.035 * strength;
-      }
-      drawImageLayer(
-        target, source,
-        W * 0.5 + drift, H * 0.5,
-        W * 0.82, H * 0.90,
+    if (shot.type === 'enter') {
+      const x = W * (1.10 - 0.36 * smooth(progress));
+      const y = H * (0.50 + 0.025 * Math.sin(progress * Math.PI));
+      drawSourceImage(
+        target, image, x, y,
+        W * 0.48, H * 0.57,
         scale, shot.angle || 0,
-        { blur, echoes, motionX }
+        { offsetX: 0 }
       );
-    } else if (shot.type === 'duo') {
-      const second = getImage(selected + 1);
-      drawImageLayer(target, source, W * 0.31, H * 0.51, W * 0.55, H * 0.82, scale * 0.98, -0.075, {});
-      drawImageLayer(target, second, W * 0.72, H * 0.51, W * 0.52, H * 0.82, scale * 0.96, 0.075, {});
-    } else if (shot.type === 'trio') {
-      const second = getImage(selected + 1);
-      const third = list.length >= 3 ? getImage(selected + 2) : null;
-      if (third) {
-        drawImageLayer(target, source, W * 0.19, H * 0.53, W * 0.38, H * 0.72, scale * 0.94, -0.10, {});
-        drawImageLayer(target, second, W * 0.50, H * 0.49, W * 0.43, H * 0.82, scale * 1.02, 0, {});
-        drawImageLayer(target, third, W * 0.81, H * 0.53, W * 0.38, H * 0.72, scale * 0.94, 0.10, {});
-      } else {
-        drawImageLayer(target, source, W * 0.31, H * 0.51, W * 0.55, H * 0.82, scale * 0.98, -0.075, {});
-        drawImageLayer(target, second, W * 0.72, H * 0.51, W * 0.52, H * 0.82, scale * 0.96, 0.075, {});
-      }
+    } else {
+      const driftX = Math.sin(progress * Math.PI) * 7;
+      const driftY = Math.cos(progress * Math.PI * 2) * 3;
+      drawSourceImage(
+        target, image, W * 0.5 + driftX, H * 0.5 + driftY,
+        W * 1.04, H * 1.04,
+        scale, shot.angle || 0,
+        {}
+      );
     }
 
+    target.restore();
+  }
+
+  const previousFrame = document.createElement('canvas');
+  const currentFrame = document.createElement('canvas');
+  const effectFrame = document.createElement('canvas');
+  [previousFrame, currentFrame, effectFrame].forEach(buffer => {
+    buffer.width = W;
+    buffer.height = H;
+  });
+
+  const previousCtx = previousFrame.getContext('2d');
+  const currentCtx = currentFrame.getContext('2d');
+  const effectCtx = effectFrame.getContext('2d');
+
+  function drawWhipTransition(target, previous, current, elapsed) {
+    const duration = 0.16;
+    const p = clamp(elapsed / duration, 0, 1);
+    const eased = smooth(p);
+    const strength = 1 - eased;
+    const direction = 1;
+
+    target.save();
+    target.globalAlpha = 1 - eased;
+    target.filter = 'blur(' + (1 + 8 * strength) + 'px)';
+    target.drawImage(previous, -direction * W * 0.17 * eased, 0, W, H);
+    target.restore();
+
+    // Multiple displaced copies of the actual next frame create a directional trail.
+    // No drawn streaks or decorative particles are added.
+    for (let i = 0; i < 6; i++) {
+      const amount = i / 5;
+      const offset = direction * W * (0.16 * strength) * amount;
+      const alpha = (0.035 + amount * 0.035) * strength;
+      target.save();
+      target.globalAlpha = alpha;
+      target.filter = 'blur(' + (2 + 11 * strength * (1 - amount * 0.55)) + 'px)';
+      target.drawImage(current, offset, 0, W, H);
+      target.restore();
+    }
+
+    target.save();
+    target.globalAlpha = eased;
+    target.filter = 'blur(' + (10 * strength) + 'px)';
+    target.drawImage(current, direction * W * 0.12 * strength, 0, W, H);
+    target.restore();
+
+    if (p > 0.72) {
+      target.save();
+      target.globalAlpha = (p - 0.72) / 0.28;
+      target.filter = 'none';
+      target.drawImage(current, 0, 0, W, H);
+      target.restore();
+    }
+  }
+
+  function drawZoomTransition(target, previous, current, elapsed) {
+    const p = smooth(clamp(elapsed / 0.20, 0, 1));
+    const strength = 1 - p;
+
+    target.save();
+    target.globalAlpha = 0.42 * strength;
+    target.translate(W / 2, H / 2);
+    target.scale(1 + 0.13 * strength, 1 + 0.13 * strength);
+    target.filter = 'blur(' + (2 + 12 * strength) + 'px)';
+    target.drawImage(previous, -W / 2, -H / 2, W, H);
+    target.restore();
+
+    for (let i = 0; i < 5; i++) {
+      const amount = i / 4;
+      target.save();
+      target.globalAlpha = 0.07 * strength * (1 - amount * 0.45);
+      target.translate(W / 2, H / 2);
+      const zoom = 1.15 - 0.13 * p + amount * 0.018 * strength;
+      target.scale(zoom, zoom);
+      target.filter = 'blur(' + (10 * strength * (1 - amount * 0.4)) + 'px)';
+      target.drawImage(current, -W / 2, -H / 2, W, H);
+      target.restore();
+    }
+
+    target.save();
+    target.globalAlpha = p;
+    target.filter = 'blur(' + (8 * strength) + 'px)';
+    target.drawImage(current, 0, 0, W, H);
+    target.restore();
+
+    if (p > 0.78) {
+      target.save();
+      target.globalAlpha = (p - 0.78) / 0.22;
+      target.filter = 'none';
+      target.drawImage(current, 0, 0, W, H);
+      target.restore();
+    }
+  }
+
+  function drawGeometricX(target, time) {
+    const start = 5.94;
+    const peak = 6.20;
+    const end = 6.30;
+    if (time < start || time > end) return;
+
+    const entering = smooth((time - start) / (peak - start));
+    const leaving = smooth((end - time) / (end - peak));
+    const alpha = Math.min(entering, leaving);
+
+    target.save();
+    target.globalAlpha = alpha * 0.98;
+    target.strokeStyle = '#f4ecd9';
+    target.lineWidth = 94;
+    target.lineCap = 'butt';
+    target.lineJoin = 'miter';
+    target.beginPath();
+    target.moveTo(-W * 0.14, -H * 0.05);
+    target.lineTo(W * 1.14, H * 1.05);
+    target.moveTo(W * 1.14, -H * 0.05);
+    target.lineTo(-W * 0.14, H * 1.05);
+    target.stroke();
+    target.restore();
+  }
+
+  function applyHorizontalGlitch(target, time) {
+    const start = 10.97;
+    const end = 11.34;
+    if (time < start || time > end) return;
+
+    const p = (time - start) / (end - start);
+    const strength = Math.sin(p * Math.PI);
+    effectCtx.clearRect(0, 0, W, H);
+    effectCtx.drawImage(target.canvas, 0, 0);
+
+    const bands = [
+      { y: H * 0.26, h: H * 0.045, x: -27 * strength },
+      { y: H * 0.39, h: H * 0.026, x: 19 * strength },
+      { y: H * 0.54, h: H * 0.055, x: -22 * strength },
+      { y: H * 0.70, h: H * 0.032, x: 14 * strength }
+    ];
+
+    target.save();
+    for (const band of bands) {
+      target.globalAlpha = 0.84;
+      target.drawImage(effectFrame, 0, band.y, W, band.h, band.x, band.y, W, band.h);
+    }
+    target.restore();
+  }
+
+  function applyHalftone(target, time) {
+    const start = 11.40;
+    const end = 11.70;
+    if (time < start || time > end) return;
+
+    const progress = (time - start) / (end - start);
+    const strength = Math.sin(progress * Math.PI);
+    const top = H * 0.22;
+    const height = H * 0.58;
+    const spacing = 11;
+
+    target.save();
+    target.beginPath();
+    target.rect(0, top, W, height);
+    target.clip();
+    target.globalAlpha = 0.16 + 0.42 * strength;
+    target.fillStyle = '#080609';
+
+    for (let y = top; y < top + height; y += spacing) {
+      for (let x = 0; x < W; x += spacing) {
+        const radius = 1.2 + 1.6 * (0.5 + 0.5 * Math.sin((x + y) * 0.018));
+        target.beginPath();
+        target.arc(x + spacing / 2, y + spacing / 2, radius, 0, Math.PI * 2);
+        target.fill();
+      }
+    }
+    target.restore();
+  }
+
+  function applyZoomBurst(target, time) {
+    const start = 8.91;
+    const end = 9.25;
+    if (time < start || time > end) return;
+
+    const p = (time - start) / (end - start);
+    const strength = Math.sin(p * Math.PI);
+    effectCtx.clearRect(0, 0, W, H);
+    effectCtx.drawImage(target.canvas, 0, 0);
+
+    target.save();
+    target.globalAlpha = 0.18 * strength;
+    target.filter = 'blur(' + (2 + 9 * strength) + 'px)';
+    target.translate(W / 2, H / 2);
+    target.scale(1.08 + 0.04 * strength, 1.08 + 0.04 * strength);
+    target.drawImage(effectFrame, -W / 2, -H / 2, W, H);
     target.restore();
   }
 
@@ -278,150 +480,35 @@
     return index;
   }
 
-  function drawWhipTransition(target, previous, current, elapsed) {
-    const p = smooth(elapsed / 0.15);
-    const strength = 1 - p;
-    target.save();
-    target.globalAlpha = 0.52 * strength;
-    target.filter = 'blur(' + (2 + 9 * strength) + 'px)';
-    target.drawImage(previous, -W * 0.055 * p, 0, W, H);
-    target.restore();
-
-    target.save();
-    target.globalAlpha = 0.15 * strength;
-    target.filter = 'blur(' + (3 + 7 * strength) + 'px)';
-    target.drawImage(current, W * 0.035 * strength, 0, W, H);
-    target.restore();
-
-    target.save();
-    target.globalAlpha = 1;
-    target.filter = 'none';
-    target.drawImage(current, 0, 0, W, H);
-    target.restore();
-  }
-
-  function drawZoomTransition(target, previous, current, elapsed) {
-    const p = smooth(elapsed / 0.16);
-    const scaleOut = 1 + 0.085 * (1 - p);
-    const scaleIn = 1 + 0.055 * (1 - p);
-    target.save();
-    target.globalAlpha = 0.30 * (1 - p);
-    target.filter = 'blur(' + (2 + 8 * (1 - p)) + 'px)';
-    target.translate(W / 2, H / 2);
-    target.scale(scaleOut, scaleOut);
-    target.drawImage(previous, -W / 2, -H / 2, W, H);
-    target.restore();
-
-    target.save();
-    target.globalAlpha = 0.20 * (1 - p);
-    target.filter = 'blur(' + (2 + 7 * (1 - p)) + 'px)';
-    target.translate(W / 2, H / 2);
-    target.scale(scaleIn, scaleIn);
-    target.drawImage(current, -W / 2, -H / 2, W, H);
-    target.restore();
-
-    target.save();
-    target.globalAlpha = 1;
-    target.filter = 'none';
-    target.drawImage(current, 0, 0, W, H);
-    target.restore();
-  }
-
-  function drawGeometricX(target, time) {
-    const start = 5.95;
-    const end = 6.42;
-    if (time < start || time > end) return;
-    const p = (time - start) / (end - start);
-    const enter = smooth(Math.min(1, p / 0.36));
-    const leave = smooth(Math.max(0, (1 - p) / 0.30));
-    const alpha = Math.min(enter, leave);
-    const width = 74 * enter;
-    target.save();
-    target.globalAlpha = alpha * 0.96;
-    target.strokeStyle = '#f1e4ce';
-    target.lineWidth = width;
-    target.lineCap = 'butt';
-    target.lineJoin = 'miter';
-    target.beginPath();
-    target.moveTo(-W * 0.12, -H * 0.06);
-    target.lineTo(W * 1.12, H * 1.06);
-    target.moveTo(W * 1.12, -H * 0.06);
-    target.lineTo(-W * 0.12, H * 1.06);
-    target.stroke();
-    target.restore();
-  }
-
-  function applyHorizontalGlitch(target, time) {
-    const start = 10.97;
-    const end = 11.32;
-    if (time < start || time > end) return;
-    const p = (time - start) / (end - start);
-    const strength = Math.sin(p * Math.PI);
-    effectCtx.clearRect(0, 0, W, H);
-    effectCtx.drawImage(currentFrame, 0, 0);
-    target.save();
-    target.globalAlpha = 0.90;
-    target.drawImage(effectFrame, 0, 0);
-    const bands = [
-      { y: H * 0.30, h: H * 0.055, x: -24 * strength },
-      { y: H * 0.47, h: H * 0.035, x: 18 * strength },
-      { y: H * 0.66, h: H * 0.045, x: -15 * strength }
-    ];
-    for (const band of bands) {
-      target.drawImage(effectFrame, 0, band.y, W, band.h, band.x, band.y, W, band.h);
-    }
-    target.restore();
-  }
-
-  function applyHalftone(target, time) {
-    const start = 11.40;
-    const end = 11.94;
-    if (time < start || time > end) return;
-    const p = (time - start) / (end - start);
-    const alpha = 0.12 + 0.20 * Math.sin(p * Math.PI);
-    const spacing = 12;
-    target.save();
-    target.globalAlpha = alpha;
-    target.fillStyle = '#080609';
-    for (let y = 0; y < H; y += spacing) {
-      for (let x = 0; x < W; x += spacing) {
-        const radius = 1.1 + 1.5 * (0.5 + 0.5 * Math.sin((x + y) * 0.018));
-        target.beginPath();
-        target.arc(x + spacing / 2, y + spacing / 2, radius, 0, Math.PI * 2);
-        target.fill();
-      }
-    }
-    target.restore();
-  }
-
   function drawAt(time) {
-    const t = clamp(time, 0, DURATION);
-    const index = sceneIndexAt(t);
+    const safeTime = clamp(time, 0, DURATION);
+    const index = sceneIndexAt(safeTime);
     const shot = shots[index];
     const nextStart = index < shots.length - 1 ? shots[index + 1].at : DURATION;
-    const progress = clamp((t - shot.at) / Math.max(0.001, nextStart - shot.at), 0, 1);
+    const progress = clamp((safeTime - shot.at) / Math.max(0.001, nextStart - shot.at), 0, 1);
+    const elapsed = safeTime - shot.at;
 
-    renderShot(currentCtx, shot, t, progress);
+    renderShot(currentCtx, shot, safeTime, progress);
     ctx.clearRect(0, 0, W, H);
 
-    const elapsed = t - shot.at;
-    if (index > 0 && shot.fx === 'whip' && elapsed >= 0 && elapsed < 0.15) {
-      renderShot(prevCtx, shots[index - 1], shot.at, 1);
+    if (index > 0 && shot.fx === 'whip' && elapsed >= 0 && elapsed < 0.16) {
+      renderShot(previousCtx, shots[index - 1], shot.at, 1);
       drawWhipTransition(ctx, previousFrame, currentFrame, elapsed);
-    } else if (index > 0 && shot.fx === 'zoom' && elapsed >= 0 && elapsed < 0.16) {
-      renderShot(prevCtx, shots[index - 1], shot.at, 1);
+    } else if (index > 0 && shot.fx === 'zoom' && elapsed >= 0 && elapsed < 0.20) {
+      renderShot(previousCtx, shots[index - 1], shot.at, 1);
       drawZoomTransition(ctx, previousFrame, currentFrame, elapsed);
     } else {
       ctx.drawImage(currentFrame, 0, 0, W, H);
     }
 
-    if (shot.fx === 'x' || (t >= 5.95 && t <= 6.42)) drawGeometricX(ctx, t);
-    applyHorizontalGlitch(ctx, t);
-    applyHalftone(ctx, t);
+    drawGeometricX(ctx, safeTime);
+    applyZoomBurst(ctx, safeTime);
+    applyHorizontalGlitch(ctx, safeTime);
+    applyHalftone(ctx, safeTime);
 
-    // Fade down to black at the end of the actual edit; no CapCut outro is added.
-    if (t >= 13.20) {
-      const alpha = smooth((t - 13.20) / 0.48);
+    // The reference goes dark at the end of the actual edit.
+    if (safeTime >= 13.20) {
+      const alpha = smooth((safeTime - 13.20) / 0.48);
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = '#000000';
@@ -431,24 +518,18 @@
   }
 
   function drawEmptyState() {
-    fillBase(ctx);
-    // Neutral instruction only. No decorative objects or simulated scene content.
-    ctx.save();
-    ctx.fillStyle = '#b6b0bd';
-    ctx.textAlign = 'center';
-    ctx.font = '26px system-ui';
-    ctx.fillText('Dodaj obrazy, aby zobaczyć podgląd', W / 2, H / 2);
-    ctx.restore();
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
   }
 
   function drawCurrent() {
-    if (activeImages().length < 2) drawEmptyState();
+    if (loadedCount() < 2) drawEmptyState();
     else drawAt(+seek.value / FPS);
     updateReadout(+seek.value / FPS);
   }
 
   function updateTime(time) {
-    if (seek) seek.value = String(Math.round(clamp(time, 0, DURATION) * FPS));
+    seek.value = String(Math.round(clamp(time, 0, DURATION) * FPS));
     updateReadout(time);
   }
 
@@ -464,6 +545,7 @@
     const time = Math.min(DURATION, audio.currentTime || 0);
     updateTime(time);
     drawAt(time);
+
     if (audio.ended || time >= DURATION - 0.005) {
       stopPlayback();
       audio.currentTime = 0;
@@ -502,14 +584,13 @@
   function setExporting(value) {
     exporting = value;
     updateAssetCount();
-    playBtn.disabled = value || activeImages().length < 2;
-    exportBtn.disabled = value || activeImages().length < 2;
-    if (value) playBtn.textContent = 'Renderowanie…';
-    else playBtn.textContent = '▶ Odtwórz';
+    playBtn.disabled = value || loadedCount() < 2;
+    exportBtn.disabled = value || loadedCount() < 2;
+    playBtn.textContent = value ? 'Renderowanie…' : '▶ Odtwórz';
   }
 
   async function exportVideo() {
-    if (activeImages().length < 2) {
+    if (loadedCount() < 2) {
       setStatus('Dodaj co najmniej 2 obrazy przed eksportem.');
       return;
     }
@@ -529,6 +610,8 @@
       const graph = await getAudioGraph();
       destination = graph.context.createMediaStreamDestination();
       graph.source.connect(destination);
+
+      // Match the source reference cadence to reduce dropped frames on phones.
       stream = canvas.captureStream(FPS);
       destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
 
@@ -553,11 +636,13 @@
         const time = Math.min(DURATION, audio.currentTime || 0);
         drawAt(time);
         updateTime(time);
+
         const percent = Math.min(100, Math.round(time / DURATION * 100));
         if (percent !== lastPercent) {
           setStatus('Eksport filmu: ' + percent + '%');
           lastPercent = percent;
         }
+
         if (audio.ended || time >= DURATION - 0.005) {
           audio.pause();
           if (recorder.state === 'recording') recorder.stop();
@@ -565,6 +650,7 @@
         }
         exportRaf = requestAnimationFrame(render);
       };
+
       exportRaf = requestAnimationFrame(render);
       await completed;
 
@@ -623,7 +709,7 @@
   });
 
   playBtn.addEventListener('click', async () => {
-    if (activeImages().length < 2) {
+    if (loadedCount() < 2) {
       setStatus('Dodaj minimum 2 obrazy przed odtwarzaniem.');
       return;
     }
@@ -652,7 +738,6 @@
   });
 
   exportBtn.addEventListener('click', exportVideo);
-  if (colorInput) colorInput.addEventListener('input', drawCurrent);
 
   for (let i = 0; i < 12; i++) {
     const slot = document.createElement('div');
