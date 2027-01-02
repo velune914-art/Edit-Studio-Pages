@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cola Studio · rekonstrukcja wejścia produktów</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b0b0f;color:#f4f1f3;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1050px;margin:auto;padding:14px}h1{font-size:23px;margin:0 0 5px}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:14px 0 7px}p{color:#b9b2bf;margin:5px 0 10px}.intro{max-width:760px}.layout{display:grid;grid-template-columns:minmax(280px,540px) minmax(260px,1fr);gap:13px;align-items:start}.panel{background:#17171e;border:1px solid #33303b;border-radius:13px;padding:13px;margin-top:12px}.stage{position:relative;background:#000;border-radius:9px;overflow:hidden;aspect-ratio:3/4;width:100%;max-width:540px;margin:auto}.stage canvas{display:block;width:100%;height:100%;object-fit:contain}.status{display:flex;justify-content:space-between;gap:8px;color:#c9c1cf;font-size:12px;margin:8px 0 2px;font-variant-numeric:tabular-nums}.controls{display:flex;gap:8px;align-items:center;margin-top:9px}.controls button{border:0;border-radius:8px;padding:10px 13px;background:#d92d46;color:white;font:inherit;white-space:nowrap}.controls .ghost{background:#34313b}.controls input{min-width:40px;flex:1;accent-color:#e13b51}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}.timeline{display:flex;gap:3px;margin-top:10px;height:7px}.timeline span{display:block;border-radius:8px;background:#4a454f}.timeline .active{background:#e13b51}.eventlist{display:grid;grid-template-columns:1fr 1fr;gap:7px}.event{padding:9px;background:#22212a;border-radius:8px;min-height:64px}.event b{display:block;font-size:13px}.event span{font-size:12px;color:#b9b2bf}.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px}.stat{background:#22212a;padding:9px;border-radius:8px}.stat label{display:block;color:#b9b2bf;font-size:11px}.stat strong{font-size:18px;font-variant-numeric:tabular-nums}.strip{display:block;width:100%;height:auto;border-radius:7px;margin-top:8px}.muted{color:#9e97a5;font-size:12px}.caution{border-left:3px solid #d6a64c;padding-left:9px;color:#d6cbb9}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:7px 8px;border-bottom:1px solid #34313b;text-align:right}td:first-child,th:first-child{text-align:left}summary{cursor:pointer;padding:7px 0;color:#e5dfe8}code{color:#e9a1ad}#load{position:absolute;inset:0;display:grid;place-items:center;background:#050508;color:#c8c0cc;text-align:center;padding:20px}@media(max-width:760px){main{padding:10px}.layout{grid-template-columns:1fr}.stage{max-width:100%}.panel{padding:11px}.eventlist{grid-template-columns:1fr 1fr}}@media(max-width:380px){.controls button{padding:9px}.eventlist{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>Cola Studio · odtworzenie wejścia produktów</h1>
+<p class="intro">Rekonstrukcja pierwszych 3,4 sekundy z oryginalnego nagrania 1080 × 1440 / 30 kl./s. Ruch warstw został dopasowany do klatek referencyjnych, a nie wymyślony od zera.</p>
+<div class="layout">
+<div>
+<section class="panel">
+<h2>Podgląd animacji</h2>
+<div class="stage"><canvas id="view" width="540" height="720"></canvas><div id="load">Ładowanie wyciętych warstw…</div></div>
+<div class="status"><span id="scene">Początek · czarne tło</span><strong id="clock">0,000 / 3,400 s</strong></div>
+<input id="seek" type="range" min="0" max="3.4" step="0.001" value="0" style="width:100%;accent-color:#e13b51" aria-label="Pozycja animacji">
+<div class="controls"><button id="play">▶ Odtwórz</button><button id="restart" class="ghost">↺ Od początku</button></div>
+<div class="timeline" aria-hidden="true"><span style="width:39%" id="seg1"></span><span style="width:17%" id="seg2"></span><span style="width:20%" id="seg3"></span><span style="width:24%" id="seg4"></span></div>
+<p class="muted">Sterowanie klatka po klatce suwakiem. Podgląd odtwarza 30 kl./s, zgodnie z materiałem źródłowym.</p>
+</section>
+<section class="panel">
+<h2>Kluczowe momenty z oryginału</h2>
+<div class="eventlist"><div class="event"><b>1,2 s</b><span>Puszka na wejściu</span></div><div class="event"><b>1,6 s</b><span>Puszka pod kątem</span></div><div class="event"><b>2,2 s</b><span>Pełna pierwsza kompozycja</span></div><div class="event"><b>2,7 s</b><span>Wejście kolejnych produktów</span></div><div class="event"><b>3,4 s</b><span>Końcowy układ tego wejścia</span></div></div>
+</section>
+</div>
+<div>
+<section class="panel">
+<h2>Przebieg i pomiary</h2>
+<div class="eventlist">
+<div class="event"><b>0,80–1,35 s</b><span>Puszka wchodzi z lewej strony. Skala i przesunięcie dopasowane z SIFT.</span></div>
+<div class="event"><b>1,38–1,50 s</b><span>Krótki poziomy motion blur i zmiana kompozycji.</span></div>
+<div class="event"><b>1,50–1,95 s</b><span>Puszka pod kątem i nalewanie wchodzą z prawej.</span></div>
+<div class="event"><b>1,96–2,10 s</b><span>Rozmyta zmiana na układ z butelką, szkłem i puszką Classic.</span></div>
+<div class="event"><b>2,10–2,55 s</b><span>Produkty przesuwają się i zmniejszają. Warstwy mają osobne ścieżki.</span></div>
+<div class="event"><b>2,56–2,72 s</b><span>Drugi motion blur. Kolejne produkty wjeżdżają z boków.</span></div>
+<div class="event"><b>2,72–3,40 s</b><span>Duża puszka wchodzi z prawej, pozioma z lewej.</span></div>
+</div>
+<h3>Aktywne pomiary</h3>
+<div class="stats">
+<div class="stat"><label>Warstwa / grupa</label><strong id="activeLayer">Tło</strong></div>
+<div class="stat"><label>Skala transformacji</label><strong id="scale">100,0%</strong></div>
+<div class="stat"><label>Przesunięcie X</label><strong id="dx">0 px</strong></div>
+<div class="stat"><label>Przesunięcie Y</label><strong id="dy">0 px</strong></div>
+</div>
+<p class="muted">Wartości odnoszą się do transformacji danego wycinka względem klatki bazowej, w pikselach oryginalnego filmu.</p>
+<details><summary>Otwórz tabelę kluczowych transformacji</summary><div class="scroll"><table><thead><tr><th>Czas</th><th>Warstwa</th><th>Skala</th><th>ΔX</th><th>ΔY</th></tr></thead><tbody>
+<tr><td>0,8 s</td><td>Startowa puszka</td><td>106,58%</td><td>−375,1</td><td>−46,9</td></tr>
+<tr><td>1,0 s</td><td>Startowa puszka</td><td>101,90%</td><td>−108,6</td><td>−13,7</td></tr>
+<tr><td>1,2 s</td><td>Startowa puszka</td><td>100,00%</td><td>0</td><td>0</td></tr>
+<tr><td>1,3 s</td><td>Startowa puszka</td><td>94,71%</td><td>+300,9</td><td>+38,1</td></tr>
+<tr><td>1,5 s</td><td>Puszka pod kątem</td><td>101,10%</td><td>+6,1</td><td>−7,9</td></tr>
+<tr><td>1,8 s</td><td>Puszka pod kątem</td><td>98,00%</td><td>−10,8</td><td>+14,3</td></tr>
+<tr><td>2,1 s</td><td>Puszka pod kątem</td><td>82,40%</td><td>+56,9</td><td>+126,7</td></tr>
+<tr><td>2,2 s</td><td>Warstwa nalewania</td><td>100,00%</td><td>0</td><td>0</td></tr>
+<tr><td>2,5 s</td><td>Lewa grupa</td><td>96,51%</td><td>+197,9</td><td>+25,2</td></tr>
+<tr><td>2,7 s</td><td>Lewa grupa</td><td>83,51%</td><td>+413,8</td><td>+118,8</td></tr>
+<tr><td>2,7 s</td><td>Puszka z prawej</td><td>112,22%</td><td>+463,2</td><td>−87,5</td></tr>
+<tr><td>2,7 s</td><td>Puszka pozioma</td><td>115,28%</td><td>+163,2</td><td>−110,1</td></tr>
+<tr><td>3,4 s</td><td>Puszka z prawej</td><td>100,00%</td><td>0</td><td>0</td></tr>
+</tbody></table></div></details>
+</section>
+<section class="panel">
+<h2>Co zostało odtworzone</h2>
+<p>Osobne wycinki: tło, pierwsza puszka, puszka pod kątem, strumień i rozprysk, szkło, butelka, etykieta Classic oraz dwie puszki pojawiające się przy końcu wejścia. Dla każdej grupy zastosowano zmierzoną ścieżkę skali i przesunięcia.</p>
+<p class="caution">Oryginalny MP4 jest spłaszczony. Maski zostały wycięte z gotowych klatek, więc nie da się odzyskać pikseli zasłoniętych przez inne produkty ani oryginalnych masek alfa. W miejscach nakładania obiektów mogą być drobne artefakty krawędzi. To rekonstrukcja z pomiarów, nie odzyskany oryginalny plik projektu.</p>
+</section>
+</div>
+</div>
+</main>
+<script>
+'use strict';
+const W=540,H=720,DURATION=3.4,FPS=30;
+const ATLAS_SCALE=.8;
+const atlasParts=Array.from({length:9},(_,i)=>'cola-stage1/atlas-chunk-'+i+'.txt');
+const rects={initial:{x:0,y:0,w:235,h:458},glass:{x:0,y:468,w:108,h:147},classic:{x:0,y:625,w:140,h:132},horizontal:{x:0,y:767,w:215,h:178},can:{x:245,y:0,w:315,h:420},pour:{x:245,y:290,w:225,h:585},upright:{x:245,y:690,w:213,h:368},bottle:{x:470,y:0,w:99,h:597}};
+const imgs={};let ready=false,playing=false,raf=0,startAt=0,baseTime=0,lastPaint=-1;
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d',{alpha:false}),seek=document.getElementById('seek');
+const offA=document.createElement('canvas'),offB=document.createElement('canvas');offA.width=offB.width=W;offA.height=offB.height=H;
+const ca=offA.getContext('2d'),cb=offB.getContext('2d');
+const $=id=>document.getElementById(id);
+async function loadAll(){const chunks=await Promise.all(atlasParts.map(async path=>{const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw new Error('Nie udało się wczytać zasobu '+path+' ('+r.status+')');return (await r.text()).trim()}));const binary=atob(chunks.join(''));const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{imgs.atlas=im;resolve()};im.onerror=()=>reject(new Error('Nie można odczytać atlasu WebP'));im.src=url})}
+function lerp(a,b,p){return a+(b-a)*p}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function smooth(p){p=clamp(p,0,1);return p*p*(3-2*p)}
+function key(t,rows){if(t<=rows[0][0])return rows[0].slice(1);if(t>=rows[rows.length-1][0])return rows[rows.length-1].slice(1);for(let i=1;i<rows.length;i++){if(t<=rows[i][0]){const a=rows[i-1],b=rows[i],p=(t-a[0])/(b[0]-a[0]);return a.slice(1).map((v,j)=>lerp(v,b[j+1],p))}}return rows[rows.length-1].slice(1)}
+// Transform values are [time, scale, translateX, translateY] in original 1080x1440 source pixels.
+const initialKeys=[[.8,1.06583,-375.09,-46.95],[.9,1.03156,-179.42,-22.74],[1,1.01902,-108.63,-13.7],[1.1,1.01296,-74.62,-9.35],[1.2,1,0,0],[1.3,.94707,300.88,38.09]];
+const canKeys=[[1.5,1.011,6.1,-7.9],[1.6,1,0,0],[1.7,.994,-3.3,4.5],[1.8,.98,-10.8,14.3],[1.9,.941,-32.2,42.3],[2.1,.824,56.9,126.7],[2.2,.816,72.8,132.6],[2.3,.812,80.4,135.4]];
+const pourKeys=[[1.5,1.23,225,-165.7],[1.6,1.219,181,-157.5],[1.7,1.213,157.3,-153.1],[1.8,1.199,103.9,-143.7],[1.9,1.16,-50.2,-115.5],[2.1,1.013,-31.9,-9.2],[2.2,1,0,0],[2.3,.994,15.3,4.5],[2.5,.9582,105,30.8],[2.7,.8275,225,124.8],[2.9,.8111,208.1,135.5],[3.1,.7952,189.6,148],[3.4,.7385,126.3,189.3]];
+const leftKeys=[[2.1,1.011,16.9,-37.2],[2.2,1,0,0],[2.3,.995,28.9,3.6],[2.4,.986,76.9,9.8],[2.5,.9651,197.9,25.2],[2.7,.8351,413.8,118.8],[2.9,.8152,378.7,133],[3.1,.7958,342.9,147.1],[3.4,.7248,216.8,198.3]];
+const uprightKeys=[[2.7,1.1222,463.2,-87.5],[2.8,1.1074,407.2,-77.1],[2.9,1.1003,380.9,-72.1],[3,1.0938,356.2,-67.4],[3.1,1.0779,296.4,-56.1],[3.2,1.0125,47.5,-8.9],[3.4,1,0,0]];
+const horizontalKeys=[[2.7,1.1528,163.2,-110.1],[2.8,1.134,143.8,-96.5],[2.9,1.1256,133.8,-90.4],[3,1.1176,125.5,-84.8],[3.1,1.0974,104.2,-70.1],[3.2,1.0157,17,-11.4],[3.4,1,0,0]];
+const groupBase=[[2.7,.8351,413.8,118.8],[2.9,.8152,378.7,133],[3.1,.7958,342.9,147.1],[3.4,.7248,216.8,198.3]];
+function multiply(A,B){return [A[0]*B[0],A[1]*B[0]+B[1],A[2]*B[0]+B[2]]}
+function drawBG(g){g.drawImage(imgs.atlas,580*ATLAS_SCALE,0,270*ATLAS_SCALE,360*ATLAS_SCALE,0,0,W,H)}
+function drawBox(g,name,x,y,w,h,tr=[1,0,0],alpha=1){if(alpha<=0)return;const [s,tx,ty]=tr,r=rects[name];g.save();g.globalAlpha=alpha;g.drawImage(imgs.atlas,r.x*ATLAS_SCALE,r.y*ATLAS_SCALE,r.w*ATLAS_SCALE,r.h*ATLAS_SCALE,(x*s+tx)/2,(y*s+ty)/2,w*s/2,h*s/2);g.restore()}
+function drawInitial(g,t){drawBG(g);const tr=key(t,initialKeys);drawBox(g,'initial',0,286,471,916,tr)}
+function drawTilted(g,t){drawBG(g);const ct=key(t,canKeys),pt=key(t,pourKeys);drawBox(g,'can',130,320,630,840,ct);drawBox(g,'pour',630,170,450,1170,pt)}
+function drawLeftCluster(g,t,tr,alpha=1){drawBox(g,'bottle',263,121,198,1195,tr,alpha);drawBox(g,'glass',0,432,216,294,tr,alpha);drawBox(g,'classic',198,495,280,265,tr,alpha)}
+function drawFrontCan(g,t,alpha=1){let tr;if(t<=2.3)tr=key(t,canKeys);else{const base=key(2.2,canKeys),grp=key(t,leftKeys);tr=multiply(grp,base)}drawBox(g,'can',130,320,630,840,tr,alpha)}
+function drawStage2(g,t){drawBG(g);const lt=key(t,leftKeys),pt=key(t,pourKeys);drawLeftCluster(g,t,lt);drawFrontCan(g,t);drawBox(g,'pour',630,170,450,1170,pt)}
+function drawStage3(g,t){drawBG(g);const lt=key(t,groupBase),pt=key(t,pourKeys);drawLeftCluster(g,t,lt);const fA=1-smooth((t-2.72)/.42);drawFrontCan(g,t,fA);drawBox(g,'pour',630,170,450,1170,pt,.98);const ut=key(t,uprightKeys),ht=key(t,horizontalKeys);drawBox(g,'horizontal',0,866,431,357,ht);drawBox(g,'upright',490,409,427,737,ut)}
+function drawTransition(oldFn,newFn,p){const a=offA.getContext('2d'),b=offB.getContext('2d');a.clearRect(0,0,W,H);b.clearRect(0,0,W,H);oldFn(a);newFn(b);ctx.clearRect(0,0,W,H);const smear=1-p;ctx.save();for(let i=-2;i<=2;i++){ctx.globalAlpha=(1-p)*.12;ctx.filter='blur('+(1+smear*3)+'px)';ctx.drawImage(offA,i*7*smear,0)}ctx.restore();ctx.save();for(let i=-2;i<=2;i++){ctx.globalAlpha=p*.12;ctx.filter='blur('+(1+smear*3)+'px)';ctx.drawImage(offB,i*7*smear,0)}ctx.restore();ctx.save();ctx.filter='blur('+(2.8*Math.sin(Math.PI*p))+'px)';ctx.globalAlpha=.48;ctx.drawImage(offA,0,0);ctx.globalAlpha=.52;ctx.drawImage(offB,0,0);ctx.restore();ctx.filter='none';ctx.globalAlpha=1}
+function sceneLabel(t){if(t<1.36)return 'Puszka wchodzi z lewej';if(t<1.5)return 'Motion blur · pierwsza zmiana';if(t<1.96)return 'Puszka pod kątem + nalewanie';if(t<2.1)return 'Motion blur · układ produktów';if(t<2.55)return 'Szkło · butelka · Classic · nalewanie';if(t<2.72)return 'Motion blur · wejście kolejnych produktów';return 'Puszki wchodzą z obu stron'}
+function draw(t){t=clamp(t,0,DURATION);if(t<1.36)drawInitial(ctx,t);else if(t<1.5)drawTransition(c=>drawInitial(c,1.3),c=>drawTilted(c,1.5),(t-1.36)/.14);else if(t<1.96)drawTilted(ctx,t);else if(t<2.1)drawTransition(c=>drawTilted(c,1.95),c=>drawStage2(c,2.1),(t-1.96)/.14);else if(t<2.55)drawStage2(ctx,t);else if(t<2.72)drawTransition(c=>drawStage2(c,2.55),c=>drawStage3(c,2.72),(t-2.55)/.17);else drawStage3(ctx,t);updateInfo(t)}
+function updateInfo(t){$('scene').textContent=sceneLabel(t);$('clock').textContent=t.toFixed(3).replace('.',',')+' / 3,400 s';seek.value=t;let tr,name;if(t<1.36){tr=key(Math.max(.8,t),initialKeys);name='Startowa puszka'}else if(t<1.5){tr=key(1.3,initialKeys);name='Motion blur'}else if(t<1.96){tr=key(t,canKeys);name='Puszka pod kątem'}else if(t<2.1){tr=key(2.1,leftKeys);name='Przejście'}else if(t<2.55){tr=key(t,leftKeys);name='Lewa grupa'}else if(t<2.72){tr=key(2.7,leftKeys);name='Przejście'}else if(t<3.4){tr=key(t,uprightKeys);name='Puszka z prawej'}else{tr=[1,0,0];name='Koniec'}$('activeLayer').textContent=name;$('scale').textContent=(tr[0]*100).toFixed(2).replace('.',',')+'%';$('dx').textContent=(tr[1]>=0?'+':'')+tr[1].toFixed(1)+' px';$('dy').textContent=(tr[2]>=0?'+':'')+tr[2].toFixed(1)+' px';}
+function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ Odtwórz'}
+function tick(now){if(!playing)return;const t=baseTime+(now-startAt)/1000;if(t>=DURATION){draw(DURATION);stop();return}if(Math.abs(t-lastPaint)>1/FPS){draw(t);lastPaint=t}raf=requestAnimationFrame(tick)}
+$('play').addEventListener('click',()=>{if(!ready)return;if(playing){stop();baseTime=+seek.value;return}if(+seek.value>=DURATION)baseTime=0;else baseTime=+seek.value;startAt=performance.now();playing=true;$('play').textContent='Ⅱ Pauza';raf=requestAnimationFrame(tick)});
+$('restart').addEventListener('click',()=>{stop();baseTime=0;lastPaint=-1;draw(0)});
+seek.addEventListener('input',()=>{stop();baseTime=+seek.value;lastPaint=-1;draw(baseTime)});
+const debugTime=new URLSearchParams(location.search).get('t');loadAll().then(()=>{ready=true;$('load').remove();draw(debugTime===null?0:Number(debugTime))}).catch(e=>{$('load').textContent=e.message;console.error(e)});
+</script>
+</body></html>
